@@ -23,6 +23,10 @@ jobs:
           python-version: '3.12'
 
       - name: Run full-catalog price aggregator
+        env:
+          CJ_PERSONAL_TOKEN: ${{ secrets.CJ_PERSONAL_TOKEN }}
+          CJ_WEBSITE_ID: ${{ secrets.CJ_WEBSITE_ID }}
+          CJ_ADVERTISER_IDS: ${{ secrets.CJ_ADVERTISER_IDS }}
         run: python sync_catalog.py
 
       - name: Commit updated catalog.json
