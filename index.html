@@ -121,7 +121,7 @@
         </a>
 
         <!-- Search Bar -->
-        <div class="order-3 lg:order-2 w-full lg:w-[410px] xl:w-[470px]">
+        <div class="order-3 lg:order-2 w-full lg:w-[430px] xl:w-[490px]">
           <div class="relative">
             <svg class="w-4 h-4 text-brass-400/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>
@@ -151,10 +151,6 @@
             <span>Vetted Stores</span>
             <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">19</span>
           </button>
-
-          <button onclick="openAddModal()" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brass-500 hover:bg-brass-400 text-espresso-950 transition shadow-sm">
-            <span>+ Log Bottle</span>
-          </button>
         </div>
       </div>
     </div>
@@ -170,7 +166,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-hunter-700"></span>
           Authenticity Policy
         </span>
-        <span>Only authorized & vetted grey-market discounters listed. Amazon, Walmart & 3rd-party marketplaces are strictly excluded.</span>
+        <span>Only authorized & vetted grey-market discounters listed. 3rd-party marketplaces are strictly excluded.</span>
       </div>
       <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-[11px] font-medium text-espresso-700">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-brass-500"></span>
@@ -263,10 +259,11 @@
       <div id="emptyState" class="hidden rounded-2xl bg-parchment-50 border border-parchment-300 p-10 text-center space-y-3">
         <p class="font-serif text-2xl font-bold text-espresso-900">No matching bottle in the current shelf view</p>
         <p class="text-sm text-espresso-700 max-w-md mx-auto">
-          Try clearing your active filters, or log a new bottle quote across your 19 vetted discounters right now.
+          Try clearing your active filters or searching for another fragrance house or note.
         </p>
         <div class="pt-2 flex items-center justify-center gap-3">
-          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-parchment-200 text-espresso-900 hover:bg-parchment-300 transition">Clear All Filters</button
+          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">Clear All Filters</button>
+        </div>
       </div>
     </section>
   </main>
@@ -381,76 +378,15 @@
             <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Creator Affiliate Partners (10)</button>
             <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Other Vetted Stores (9)</button>
           </div>
-          <span class="text-[11px] text-espresso-700">Amazon & Walmart excluded</span>
+          <span class="text-[11px] text-espresso-700">3rd-party marketplaces excluded</span>
         </div>
         <div id="storesDirectoryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
     </div>
   </div>
 
-  <!-- Log Custom Bottle / Deal Modal -->
-  <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 backdrop-blur-xs p-4 overflow-y-auto">
-    <div class="bg-parchment-50 border border-brass-500/60 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden my-auto">
-      <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
-        <div>
-          <span class="text-[10px] uppercase tracking-widest text-brass-400 font-semibold">Custom Entry</span>
-          <h3 class="font-serif text-2xl font-bold">Log a Fragrance & Discounter Quote</h3>
-        </div>
-        <button onclick="closeAddModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg">×</button>
-      </div>
-      <form onsubmit="handleAddFragrance(event)" class="p-6 space-y-4 text-xs">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-espresso-900 mb-1">Fragrance House *</label>
-            <input id="addHouse" required placeholder="e.g. Parfums de Marly" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900" />
-          </div>
-          <div>
-            <label class="block font-semibold text-espresso-900 mb-1">Fragrance Name *</label>
-            <input id="addName" required placeholder="e.g. Althaïr" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900" />
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block font-semibold text-espresso-900 mb-1">Tier</label>
-            <select id="addTier" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900">
-              <option value="Niche">Niche</option>
-              <option value="High-End Designer">High-End</option>
-              <option value="Designer">Designer</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold text-espresso-900 mb-1">Size (ml) *</label>
-            <input id="addSize" type="number" required value="100" min="5" max="500" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900" />
-          </div>
-          <div>
-            <label class="block font-semibold text-espresso-900 mb-1">Retail MSRP ($)</label>
-            <input id="addRetail" type="number" required value="350" min="10" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-espresso-900 mb-1">Vetted Discounter *</label>
-            <select id="addStore" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900"></select>
-          </div>
-          <div>
-            <label class="block font-semibold text-espresso-900 mb-1">Current Price ($) *</label>
-            <input id="addPrice" type="number" step="0.01" required placeholder="189.99" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900" />
-          </div>
-        </div>
-        <div>
-          <label class="block font-semibold text-espresso-900 mb-1">Key Notes (comma separated)</label>
-          <input id="addNotes" placeholder="Bourbon Vanilla, Cinnamon, Cardamom, Praline" class="w-full px-3 py-2 rounded-lg bg-parchment-100 border border-parchment-300 text-espresso-900" />
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-lg font-semibold bg-parchment-200 text-espresso-900">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg font-semibold bg-espresso-900 text-parchment-50 hover:bg-espresso-800">Add to Library</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <script>
-    // 19 Vetted Discounters (10 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 Amazon/Walmart)
+    // 19 Vetted Discounters (10 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
     const VETTED_STORES = [
       { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
       { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner Link", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Customizable fragrances & unique scents" },
@@ -678,7 +614,7 @@
       }
     ];
 
-    let fragrances = JSON.parse(localStorage.getItem("itn_custom_fragrances") || "null") || [...STARTER_FRAGRANCES];
+    let fragrances = [...STARTER_FRAGRANCES];
     let selectedSizeIndex = {}; // { fragId: index }
     let watchlist = new Set(JSON.parse(localStorage.getItem("itn_watchlist") || "[]"));
     let watchlistOnly = false;
@@ -1130,55 +1066,6 @@
       `).join("");
     }
 
-      const sel = document.getElementById("addStore");
-      sel.innerHTML = VETTED_STORES.map(s => `<option value="${s.name}">${s.name} ${s.isAffiliate ? "(Partner)" : ""}</option>`).join("");
-      const m = document.getElementById("addModal");
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-    }
-
-    function closeAddModal() {
-      const m = document.getElementById("addModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-    }
-
-    function handleAddFragrance(e) {
-      e.preventDefault();
-      const house = document.getElementById("addHouse").value.trim();
-      const name = document.getElementById("addName").value.trim();
-      const tier = document.getElementById("addTier").value;
-      const ml = parseInt(document.getElementById("addSize").value, 10) || 100;
-      const retail = parseFloat(document.getElementById("addRetail").value) || 250;
-      const store = document.getElementById("addStore").value;
-      const price = parseFloat(document.getElementById("addPrice").value);
-      const notes = document.getElementById("addNotes").value.split(",").map(s => s.trim()).filter(Boolean);
-
-      const newFrag = {
-        id: `${house}-${name}-${Date.now()}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-        name,
-        house,
-        tier,
-        notes: notes.length ? notes : ["Custom Logged"],
-        sizes: [{
-          ml,
-          label: `${ml}ml`,
-          isTester: false,
-          retail,
-          histLow: price,
-          histHigh: retail,
-          rollingAvg: Math.round((price + retail) / 2),
-          offers: [makeOffer(store, price)]
-        }]
-      };
-
-      fragrances.unshift(newFrag);
-      localStorage.setItem("itn_custom_fragrances", JSON.stringify(fragrances));
-      closeAddModal();
-      e.target.reset();
-      applyFilters();
-    }
-
     function exportCatalogJSON() {
       const blob = new Blob([JSON.stringify({ updatedAt: new Date().toISOString(), fragrances }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1198,7 +1085,6 @@
       if (e.key === "Escape") {
         closeDetailModal();
         closeStoresModal();
-        closeAddModal();
       }
     });
 
