@@ -266,9 +266,7 @@
           Try clearing your active filters, or log a new bottle quote across your 19 vetted discounters right now.
         </p>
         <div class="pt-2 flex items-center justify-center gap-3">
-          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-parchment-200 text-espresso-900 hover:bg-parchment-300 transition">Clear All Filters</button>
-          <button onclick="openAddModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">+ Log This Bottle</button>
-        </div>
+          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-parchment-200 text-espresso-900 hover:bg-parchment-300 transition">Clear All Filters</button
       </div>
     </section>
   </main>
@@ -1132,7 +1130,6 @@
       `).join("");
     }
 
-    function openAddModal() {
       const sel = document.getElementById("addStore");
       sel.innerHTML = VETTED_STORES.map(s => `<option value="${s.name}">${s.name} ${s.isAffiliate ? "(Partner)" : ""}</option>`).join("");
       const m = document.getElementById("addModal");
