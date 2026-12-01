@@ -61,7 +61,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Three overhead brass gallery spotlights inspired by studio shelving */
     .library-header {
       background-color: #221913;
       background-image:
@@ -115,7 +114,7 @@
               </span>
             </div>
             <p class="text-[11px] text-parchment-200/75 tracking-wide mt-0.5">
-              19 Screened Discounters • Zero 3rd-Party Marketplaces
+              19 Screened Discounters • Full Bottles (30ml+) • Zero 3rd-Party Marketplaces
             </p>
           </div>
         </a>
@@ -166,7 +165,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-hunter-700"></span>
           Authenticity Policy
         </span>
-        <span>Only authorized & vetted grey-market discounters listed. 3rd-party marketplaces are strictly excluded.</span>
+        <span>Only authorized & vetted grey-market discounters listed (30ml+ full bottles). 3rd-party marketplaces are strictly excluded.</span>
       </div>
       <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-[11px] font-medium text-espresso-700">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-brass-500"></span>
@@ -211,8 +210,8 @@
 
           <!-- Bottle Size -->
           <select id="sizeFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
-            <option value="all">All Bottle Sizes</option>
-            <option value="small">30ml – 60ml (Travel / 1.7 oz)</option>
+            <option value="all">All Bottle Sizes (30ml+)</option>
+            <option value="small">30ml – 60ml (1.0 – 2.0 oz)</option>
             <option value="standard">70ml – 100ml (Standard 3.4 oz)</option>
             <option value="large">125ml – 200ml (Jumbo / Flacon)</option>
             <option value="tester">Testers Available</option>
@@ -386,6 +385,8 @@
   </div>
 
   <script>
+    const MIN_BOTTLE_ML = 30;
+
     // 19 Vetted Discounters (10 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
     const VETTED_STORES = [
       { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
@@ -422,7 +423,6 @@
       };
     }
 
-    // Starter Curated Catalog (used immediately and seamlessly replaced/merged if catalog.json exists)
     const STARTER_FRAGRANCES = [
       {
         id: "argos-triumph-of-bacchus",
@@ -453,12 +453,12 @@
             offers: [makeOffer("Aromatrail", 234), makeOffer("Olfactory Factory LLC", 239), makeOffer("Aura Fragrance", 242), makeOffer("Jomashop", 254.99)]
           },
           {
-            ml: 100, label: "100ml Tester", isTester: true, retail: 495, histLow: 199, histHigh: 259, rollingAvg: 229,
-            offers: [makeOffer("Olfactory Factory LLC", 204), makeOffer("Venba Fragrance", 209), makeOffer("FragranceLord", 215)]
-          },
-          {
             ml: 50, label: "50ml", isTester: false, retail: 365, histLow: 169, histHigh: 225, rollingAvg: 196,
             offers: [makeOffer("Jomashop", 174.99), makeOffer("Aura Fragrance", 179)]
+          },
+          {
+            ml: 100, label: "100ml Tester", isTester: true, retail: 495, histLow: 199, histHigh: 259, rollingAvg: 229,
+            offers: [makeOffer("Olfactory Factory LLC", 204), makeOffer("Venba Fragrance", 209), makeOffer("FragranceLord", 215)]
           }
         ]
       },
@@ -547,12 +547,12 @@
         notes: ["Iris", "Ambrette", "Virginia Cedar", "Lavender", "Vetiver"],
         sizes: [
           {
-            ml: 100, label: "100ml", isTester: false, retail: 165, histLow: 96, histHigh: 132, rollingAvg: 114,
-            offers: [makeOffer("Fragrancebuy", 99.50), makeOffer("PerfumeOnline", 102.00), makeOffer("Jomashop", 108.99)]
-          },
-          {
             ml: 150, label: "150ml", isTester: false, retail: 195, histLow: 122, histHigh: 158, rollingAvg: 139,
             offers: [makeOffer("Fragrancebuy", 125.00), makeOffer("Jomashop", 131.99)]
+          },
+          {
+            ml: 100, label: "100ml", isTester: false, retail: 165, histLow: 96, histHigh: 132, rollingAvg: 114,
+            offers: [makeOffer("Fragrancebuy", 99.50), makeOffer("PerfumeOnline", 102.00), makeOffer("Jomashop", 108.99)]
           }
         ]
       },
@@ -564,12 +564,12 @@
         notes: ["Saffron", "Amberwood", "Fir Resin", "Cedar"],
         sizes: [
           {
-            ml: 70, label: "70ml", isTester: false, retail: 335, histLow: 239, histHigh: 295, rollingAvg: 268,
-            offers: [makeOffer("Venba Fragrance", 244), makeOffer("Olfactory Factory LLC", 248), makeOffer("MaxAroma", 259)]
-          },
-          {
             ml: 200, label: "200ml", isTester: false, retail: 645, histLow: 445, histHigh: 535, rollingAvg: 489,
             offers: [makeOffer("Fragrance Nevaeh", 455), makeOffer("Venba Fragrance", 465)]
+          },
+          {
+            ml: 70, label: "70ml", isTester: false, retail: 335, histLow: 239, histHigh: 295, rollingAvg: 268,
+            offers: [makeOffer("Venba Fragrance", 244), makeOffer("Olfactory Factory LLC", 248), makeOffer("MaxAroma", 259)]
           }
         ]
       },
@@ -614,25 +614,39 @@
       }
     ];
 
-    let fragrances = [...STARTER_FRAGRANCES];
+    // Strip any sizes < 30ml and sort full retail bottles largest-first
+    function sanitizeFragrances(list) {
+      return list
+        .map(frag => {
+          const validSizes = (frag.sizes || [])
+            .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
+            .sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
+          return { ...frag, sizes: validSizes };
+        })
+        .filter(frag => frag.sizes.length > 0);
+    }
+
+    let fragrances = sanitizeFragrances(STARTER_FRAGRANCES);
     let selectedSizeIndex = {}; // { fragId: index }
     let watchlist = new Set(JSON.parse(localStorage.getItem("itn_watchlist") || "[]"));
     let watchlistOnly = false;
     let activeDealTab = "all";
     let activeModalFragId = null;
 
-    // Attempt to load live catalog.json generated by GitHub Actions
     async function loadLiveCatalog() {
       try {
         const res = await fetch("./catalog.json?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const payload = await res.json();
         if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
-          fragrances = payload.fragrances;
-          const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
-          document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
-          document.getElementById("syncStatusText").textContent = `Live Feed Active (${payload.totalFragrances || fragrances.length} bottles • Synced ${dt})`;
-          renderAll();
+          const cleaned = sanitizeFragrances(payload.fragrances);
+          if (cleaned.length > 0) {
+            fragrances = cleaned;
+            const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
+            document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
+            document.getElementById("syncStatusText").textContent = `Live Feed Active (${fragrances.length} full-size bottles • Synced ${dt})`;
+            renderAll();
+          }
         }
       } catch (e) {
         // Standalone fallback stays active silently
@@ -679,6 +693,7 @@
 
       fragrances.forEach(frag => {
         frag.sizes.forEach((sz, idx) => {
+          if (sz.ml < MIN_BOTTLE_ML) return;
           const metrics = getDealMetrics(frag, sz);
           if (!metrics) return;
           if (activeDealTab === "under120" && metrics.best.price > 120) return;
@@ -758,7 +773,7 @@
 
         if (sizeCat !== "all") {
           const matchesSize = frag.sizes.some(s => {
-            if (sizeCat === "small") return s.ml <= 60;
+            if (sizeCat === "small") return s.ml >= 30 && s.ml <= 60;
             if (sizeCat === "standard") return s.ml >= 70 && s.ml <= 105;
             if (sizeCat === "large") return s.ml >= 120;
             if (sizeCat === "tester") return s.isTester;
