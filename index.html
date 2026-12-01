@@ -114,7 +114,7 @@
               </span>
             </div>
             <p class="text-[11px] text-parchment-200/75 tracking-wide mt-0.5">
-              19 Screened Discounters • Full Bottles (30ml+) • Zero 3rd-Party Marketplaces
+              18 Screened Discounters • Full Bottles (30ml+) • Zero 3rd-Party Marketplaces
             </p>
           </div>
         </a>
@@ -148,7 +148,7 @@
 
           <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 hover:bg-espresso-800 border border-brass-500/35 text-parchment-100 transition">
             <span>Vetted Stores</span>
-            <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">19</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">18</span>
           </button>
         </div>
       </div>
@@ -219,8 +219,8 @@
 
           <!-- Store Scope -->
           <select id="storeScopeFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
-            <option value="all">All 19 Vetted Discounters</option>
-            <option value="affiliate">Creator Affiliate Partners Only (10)</option>
+            <option value="all">All 18 Vetted Discounters</option>
+            <option value="affiliate">Creator Affiliate Partners Only (9)</option>
           </select>
 
           <!-- Quick Note Chips -->
@@ -366,15 +366,15 @@
       <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
         <div>
           <span class="text-[10px] uppercase tracking-widest text-brass-400 font-semibold">Zero Fake Tolerance</span>
-          <h3 class="font-serif text-2xl font-bold">19 Vetted Grey-Market Discounters</h3>
+          <h3 class="font-serif text-2xl font-bold">18 Vetted Grey-Market Discounters</h3>
         </div>
         <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg">×</button>
       </div>
       <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex gap-1.5">
-            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50">All Vetted (19)</button>
-            <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Creator Affiliate Partners (10)</button>
+            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50">All Vetted (18)</button>
+            <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Creator Affiliate Partners (9)</button>
             <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Other Vetted Stores (9)</button>
           </div>
           <span class="text-[11px] text-espresso-700">3rd-party marketplaces excluded</span>
@@ -386,13 +386,13 @@
 
   <script>
     const MIN_BOTTLE_ML = 30;
+    const EXCLUDED_STORES = new Set(["mystic perfume"]);
 
-    // 19 Vetted Discounters (10 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
+    // 18 Vetted Discounters (9 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
     const VETTED_STORES = [
       { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
       { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner Link", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Customizable fragrances & unique scents" },
       { name: "HDYS Parfums", isAffiliate: true, badge: "Partner Discount", url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios", note: "Discounts on designer & niche fragrances" },
-      { name: "Mystic Perfume", isAffiliate: true, badge: "Partner Link", url: "https://mysticperfume.com/kelwinrios", note: "Great discounts on designer & niche" },
       { name: "The Perfume Spot", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.jdoqocy.com/click-101227765-15735425", note: "Established grey-market discounter" },
       { name: "Jomashop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Deep discounts on niche & designer" },
       { name: "FragranceShop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Top-brand fragrances at low prices" },
@@ -475,7 +475,7 @@
           },
           {
             ml: 75, label: "75ml", isTester: false, retail: 265, histLow: 134, histHigh: 175, rollingAvg: 155,
-            offers: [makeOffer("Mystic Perfume", 139), makeOffer("Jomashop", 144.99)]
+            offers: [makeOffer("Aromatrail", 139), makeOffer("Jomashop", 144.99)]
           }
         ]
       },
@@ -614,12 +614,17 @@
       }
     ];
 
-    // Strip any sizes < 30ml and sort full retail bottles largest-first
+    // Strip Mystic Perfume, strip any sizes < 30ml, and sort full retail bottles largest-first
     function sanitizeFragrances(list) {
       return list
         .map(frag => {
           const validSizes = (frag.sizes || [])
             .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
+            .map(s => ({
+              ...s,
+              offers: (s.offers || []).filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
+            }))
+            .filter(s => s.offers.length > 0)
             .sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
           return { ...frag, sizes: validSizes };
         })
