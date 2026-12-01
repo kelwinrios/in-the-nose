@@ -35,20 +35,20 @@ AFFILIATE_CONFIG = {
         "url_template": "https://parfums-hdys.myshopify.com?ref=kelwin_rios",
         "shopify": True,
     },
+    "fragflex": {
+        "name": "FragFlex",
+        "domain": "fragflex.com",
+        "is_affiliate": True,
+        "badge": "Partner Link",
+        "url_template": "https://i.refs.cc/oexkeSxR",
+        "shopify": True,
+    },
     "argos": {
         "name": "Argos Fragrances",
         "domain": "buyargos.com",
         "is_affiliate": True,
         "badge": "10% Off Link",
         "url_template": "https://refrr.app/Vkp3BS0dTM/92064",
-        "shopify": True,
-    },
-    "fragrancebuy": {
-        "name": "Fragrancebuy",
-        "domain": "fragrancebuy.ca",
-        "is_affiliate": True,
-        "badge": "$5 CAD Off First Order",
-        "url_template": "http://share.fragbuy.ca/Tf6DOdou?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODcyMTgxODE2fQ%3D%3D",
         "shopify": True,
     },
     "perfumeonline": {
@@ -89,14 +89,6 @@ AFFILIATE_CONFIG = {
         "is_affiliate": False,
         "badge": "Vetted Discounter",
         "url_template": "https://fragrancelord.com",
-        "shopify": True,
-    },
-    "fragflex": {
-        "name": "FragFlex",
-        "domain": "fragflex.com",
-        "is_affiliate": False,
-        "badge": "Vetted Discounter",
-        "url_template": "https://fragflex.com",
         "shopify": True,
     },
     "scentsangel": {
@@ -178,126 +170,128 @@ def normalize_cj_store_name(adv_name: str, link: str) -> str:
 
 
 def fetch_cj_products():
-    """Fetches live fragrance products & affiliate links from CJ Product Search GraphQL API."""
+    """Fetches live fragrance products & affiliate links per advertiser from CJ GraphQL API."""
     token = os.environ.get("CJ_PERSONAL_TOKEN", "").strip()
     company_id = os.environ.get("CJ_COMPANY_ID", "").strip()
     website_id = os.environ.get("CJ_WEBSITE_ID", "").strip()
     advertiser_raw = os.environ.get("CJ_ADVERTISER_IDS", "").strip()
 
     if not token or not company_id or not website_id:
-        print("[CJ API] Missing CJ_PERSONAL_TOKEN, CJ_COMPANY_ID, or CJ_WEBSITE_ID; skipping CJ sync.")
+        print("[CJ API] Missing credentials; skipping CJ sync.")
         return [], []
 
     advertiser_ids = [a.strip() for a in advertiser_raw.split(",") if a.strip()]
-    partner_filter = f"partnerIds: {json.dumps(advertiser_ids)}," if advertiser_ids else ""
+    targets = [[adv_id] for adv_id in advertiser_ids] if advertiser_ids else [[]]
 
     bottles = []
     decants = []
-    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait"]
+    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait", "perfume"]
 
-    for kw in keywords_list:
-        query = f"""
-        {{
-          products(
-            companyId: "{company_id}",
-            {partner_filter}
-            keywords: "{kw}",
-            limit: 100
-          ) {{
-            resultList {{
-              title
-              brand
-              advertiserName
-              price {{ amount }}
-              salePrice {{ amount }}
-              linkCode(pid: "{website_id}") {{
-                clickUrl
+    for partner_group in targets:
+        partner_filter = f"partnerIds: {json.dumps(partner_group)}," if partner_group else ""
+        for kw in keywords_list:
+            query = f"""
+            {{
+              products(
+                companyId: "{company_id}",
+                {partner_filter}
+                keywords: "{kw}",
+                limit: 100
+              ) {{
+                resultList {{
+                  title
+                  brand
+                  advertiserName
+                  price {{ amount }}
+                  salePrice {{ amount }}
+                  linkCode(pid: "{website_id}") {{
+                    clickUrl
+                  }}
+                }}
               }}
             }}
-          }}
-        }}
-        """
-        req = urllib.request.Request(
-            "https://ads.api.cj.com/query",
-            data=json.dumps({"query": query}).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Content-Type": "application/json",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except Exception as exc:
-            print(f"[CJ API] Query '{kw}' failed: {exc}")
-            continue
-
-        if data.get("errors"):
-            print(f"[CJ API] GraphQL error on '{kw}': {data['errors']}")
-            continue
-
-        results = (((data.get("data") or {}).get("products") or {}).get("resultList")) or []
-        for item in results:
-            title = (item.get("title") or "").strip()
-            brand = (item.get("brand") or "Designer").strip()
-            link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
-            adv_name = (item.get("advertiserName") or "").strip()
-            if not title or not link:
-                continue
-
-            if any(skip in title.lower() for skip in ["gift set", "lotion", "deodorant", "aftershave", "shower gel", "empty"]):
-                continue
-
+            """
+            req = urllib.request.Request(
+                "https://ads.api.cj.com/query",
+                data=json.dumps({"query": query}).encode("utf-8"),
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json",
+                },
+            )
             try:
-                reg_price = float(((item.get("price") or {}).get("amount")) or 0)
-                sale_price = float(((item.get("salePrice") or {}).get("amount")) or 0)
-            except ValueError:
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+            except Exception as exc:
+                print(f"[CJ API] Query '{kw}' failed: {exc}")
                 continue
 
-            price = sale_price if 0 < sale_price < reg_price else reg_price
-            if price <= 0 or price > 1500:
+            if data.get("errors"):
+                print(f"[CJ API] GraphQL error on '{kw}': {data['errors']}")
                 continue
 
-            store_name = normalize_cj_store_name(adv_name, link)
-            size_ml = extract_size_ml(title)
-            is_tester = "tester" in title.lower()
-            clean_name, slug = normalize_title(title, brand)
+            results = (((data.get("data") or {}).get("products") or {}).get("resultList")) or []
+            for item in results:
+                title = (item.get("title") or "").strip()
+                brand = (item.get("brand") or "Designer").strip()
+                link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
+                adv_name = (item.get("advertiserName") or "").strip()
+                if not title or not link:
+                    continue
 
-            if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-                decants.append({
-                    "slug": f"decant-{slug}",
-                    "house": brand,
-                    "name": clean_name,
-                    "notes": ["CJ Verified"],
-                    "option": {
-                        "ml": size_ml,
-                        "label": f"{size_ml}ml Sample",
-                        "price": round(price, 2),
-                        "store": store_name,
-                        "isAffiliate": True,
-                        "url": link,
-                    }
-                })
-            elif size_ml >= MIN_BOTTLE_ML and price >= 25:
-                retail = round(reg_price) if reg_price > price else round(price * 1.35)
-                bottles.append({
-                    "slug": slug,
-                    "name": clean_name,
-                    "house": brand,
-                    "tier": classify_tier(brand),
-                    "notes": ["CJ Partner Feed"],
-                    "size_ml": size_ml,
-                    "is_tester": is_tester,
-                    "retail": retail,
-                    "offer": {
-                        "store": store_name,
-                        "price": round(price, 2),
-                        "isAffiliate": True,
-                        "badge": "CJ Affiliate Deal",
-                        "url": link,
-                    }
-                })
-        time.sleep(0.4)
+                if any(skip in title.lower() for skip in ["gift set", "lotion", "deodorant", "aftershave", "shower gel", "empty"]):
+                    continue
+
+                try:
+                    reg_price = float(((item.get("price") or {}).get("amount")) or 0)
+                    sale_price = float(((item.get("salePrice") or {}).get("amount")) or 0)
+                except ValueError:
+                    continue
+
+                price = sale_price if 0 < sale_price < reg_price else reg_price
+                if price <= 0 or price > 1500:
+                    continue
+
+                store_name = normalize_cj_store_name(adv_name, link)
+                size_ml = extract_size_ml(title)
+                is_tester = "tester" in title.lower()
+                clean_name, slug = normalize_title(title, brand)
+
+                if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
+                    decants.append({
+                        "slug": f"decant-{slug}",
+                        "house": brand,
+                        "name": clean_name,
+                        "notes": ["CJ Verified"],
+                        "option": {
+                            "ml": size_ml,
+                            "label": f"{size_ml}ml Sample",
+                            "price": round(price, 2),
+                            "store": store_name,
+                            "isAffiliate": True,
+                            "url": link,
+                        }
+                    })
+                elif size_ml >= MIN_BOTTLE_ML and price >= 25:
+                    retail = round(reg_price) if reg_price > price else round(price * 1.35)
+                    bottles.append({
+                        "slug": slug,
+                        "name": clean_name,
+                        "house": brand,
+                        "tier": classify_tier(brand),
+                        "notes": ["CJ Partner Feed"],
+                        "size_ml": size_ml,
+                        "is_tester": is_tester,
+                        "retail": retail,
+                        "offer": {
+                            "store": store_name,
+                            "price": round(price, 2),
+                            "isAffiliate": True,
+                            "badge": "CJ Affiliate Deal",
+                            "url": link,
+                        }
+                    })
+            time.sleep(0.4)
 
     print(f"[CJ API] Collected {len(bottles)} full bottles and {len(decants)} samples")
     return bottles, decants
