@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>In The Nose — Vetted Fragrance Prices & Grey-Market Ledger</title>
+  <title>In The Nose — Vetted Fragrance Prices &amp; Grey-Market Ledger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23221913'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23C89B4B' stroke-width='2'/%3E%3Cpath d='M32 14v34M18 24h28M18 24l-5 11h10l-5-11zm28 0l-5 11h10l-5-11zM23 48h18' stroke='%23E3B866' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -61,6 +61,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Three warm brass gallery spotlights over dark espresso bookcase trim */
     .library-header {
       background-color: #221913;
       background-image:
@@ -69,6 +70,7 @@
         radial-gradient(ellipse 26% 85% at 82% 0%, rgba(223, 182, 104, 0.22) 0%, rgba(223, 182, 104, 0.05) 48%, transparent 78%);
     }
 
+    /* Ivory vellum card with double-rule brass border */
     .library-card {
       background: #FFFDF9;
       border: 1px solid #DDD2BE;
@@ -79,7 +81,7 @@
       content: "";
       position: absolute;
       inset: 4px;
-      border: 1px solid rgba(158, 115, 40, 0.18);
+      border: 1px solid rgba(158, 115, 40, 0.2);
       border-radius: 10px;
       pointer-events: none;
     }
@@ -95,11 +97,11 @@
 </head>
 <body class="font-sans min-h-screen flex flex-col">
 
-  <!-- Espresso Bookcase Header with Three Overhead Gallery Spotlights -->
+  <!-- Top Bookcase Header -->
   <header class="library-header sticky top-0 z-30 border-b-2 border-brass-500/70 text-parchment-50 shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
-        <!-- Brand Crest -->
+        <!-- Brand Wordmark & Crest -->
         <a href="#" onclick="resetAllFilters(event)" class="flex items-center gap-3.5 group">
           <div class="w-10 h-10 rounded-xl bg-espresso-950/90 border border-brass-400/60 flex items-center justify-center shadow-inner group-hover:border-brass-400 transition">
             <svg class="w-5 h-5 text-brass-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -114,12 +116,12 @@
               </span>
             </div>
             <p class="text-[11px] text-parchment-200/75 tracking-wide mt-0.5">
-              18 Screened Discounters • Full Bottles (30ml+) • Zero 3rd-Party Marketplaces
+              19 Screened Discounters &bull; Curated by Kelwin Rios
             </p>
           </div>
         </a>
 
-        <!-- Search Bar -->
+        <!-- Global Search Input -->
         <div class="order-3 lg:order-2 w-full lg:w-[430px] xl:w-[490px]">
           <div class="relative">
             <svg class="w-4 h-4 text-brass-400/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -128,7 +130,7 @@
             <input
               id="searchInput"
               type="text"
-              placeholder="Search any bottle, house, or note (e.g. Aventus, Vanilla, Iris)..."
+              placeholder="Search any bottle, decant, house, or note (e.g. Aventus, Layton, Vanilla)..."
               class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/85 border border-brass-500/40 text-sm text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 focus:ring-1 focus:ring-brass-400 transition"
             />
             <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-brass-400 hover:text-parchment-50">
@@ -138,7 +140,7 @@
           </div>
         </div>
 
-        <!-- Actions -->
+        <!-- Saved Watchlist & Store Directory Actions -->
         <div class="order-2 lg:order-3 flex items-center gap-2">
           <button onclick="toggleWatchlistOnly()" id="watchlistFilterBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 hover:bg-espresso-800 border border-brass-500/35 text-parchment-100 transition">
             <span id="watchlistHeart">♡</span>
@@ -148,7 +150,7 @@
 
           <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 hover:bg-espresso-800 border border-brass-500/35 text-parchment-100 transition">
             <span>Vetted Stores</span>
-            <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">18</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">19</span>
           </button>
         </div>
       </div>
@@ -158,14 +160,14 @@
   <!-- Main Sunlit Library Reading Room -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Live Sync Status & Anti-Counterfeit Banner -->
+    <!-- Authenticity & Live Sync Status Strip -->
     <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-parchment-50 border border-parchment-300 shadow-sm text-xs">
       <div class="flex items-center gap-2.5 text-espresso-800">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-hunter-50 text-hunter-700 border border-hunter-700/25 font-semibold">
           <span class="w-1.5 h-1.5 rounded-full bg-hunter-700"></span>
           Authenticity Policy
         </span>
-        <span>Only authorized & vetted grey-market discounters listed (30ml+ full bottles). 3rd-party marketplaces are strictly excluded.</span>
+        <span>Only authorized &amp; vetted grey-market discounters listed. 3rd-party marketplaces are strictly excluded.</span>
       </div>
       <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-[11px] font-medium text-espresso-700">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-brass-500"></span>
@@ -173,14 +175,47 @@
       </div>
     </div>
 
-    <!-- Curator's Reading Table: Best Deals Right Now -->
-    <section class="rounded-2xl bg-parchment-50 border border-parchment-300 p-4 sm:p-5 shadow-folio">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-parchment-200">
+    <!-- Search-First Results Section (Shown Above Tabs & Reading Table Whenever Searching) -->
+    <section id="searchResultsSection" class="hidden rounded-2xl bg-parchment-50 border-2 border-brass-500/70 p-4 sm:p-5 shadow-folio space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-parchment-200">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-700">Search Results First</span>
+          <h2 id="searchResultsHeading" class="font-serif text-2xl font-bold text-espresso-900">Matching Bottles &amp; Decants</h2>
+        </div>
+        <button onclick="clearSearch()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition">
+          Clear Search
+        </button>
+      </div>
+      <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="searchEmptyState" class="hidden py-6 text-center text-sm text-espresso-700">
+        No matching full bottles or decants found. Try searching another fragrance house, bottle name, or note.
+      </div>
+    </section>
+
+    <!-- Four Dedicated Section Tabs -->
+    <nav aria-label="Library Navigation Tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <button onclick="setMainTab('deals')" data-main-tab="deals" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-bold tracking-wide bg-espresso-900 text-parchment-50 border border-brass-500/50 shadow-sm transition shrink-0">
+        Best Deals Right Now
+      </button>
+      <button onclick="setMainTab('bottles')" data-main-tab="bottles" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold tracking-wide bg-parchment-50 text-espresso-800 hover:bg-parchment-100 border border-parchment-300 transition shrink-0">
+        Browse Full Bottles (30ml+)
+      </button>
+      <button onclick="setMainTab('decants')" data-main-tab="decants" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold tracking-wide bg-parchment-50 text-espresso-800 hover:bg-parchment-100 border border-parchment-300 transition shrink-0">
+        Decants &amp; Samples (1ml–15ml)
+      </button>
+      <button onclick="setMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold tracking-wide bg-parchment-50 text-espresso-800 hover:bg-parchment-100 border border-parchment-300 transition shrink-0">
+        Active Coupons &amp; Codes
+      </button>
+    </nav>
+
+    <!-- TAB 1: BEST DEALS RIGHT NOW (Curator's Reading Table) -->
+    <section id="tabDealsSection" class="main-section rounded-2xl bg-parchment-50 border border-parchment-300 p-4 sm:p-5 shadow-folio space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-parchment-200">
         <div>
           <div class="flex items-center gap-2">
             <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-600">Curator's Reading Table</span>
-            <span class="text-parchment-300">•</span>
-            <span class="text-[11px] font-semibold text-hunter-700">Deepest Active Drops Below 6-Mo Avg</span>
+            <span class="text-parchment-300">&bull;</span>
+            <span class="text-[11px] font-semibold text-hunter-700">Full Bottles (30ml+) Below 6-Month Average</span>
           </div>
           <h2 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">Best Deals Going On Right Now</h2>
         </div>
@@ -194,67 +229,77 @@
       </div>
 
       <div id="bestDealsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
-    </section>
 
-    <!-- Streamlined Catalog Filter Bar -->
-    <section class="rounded-xl bg-parchment-50 border border-parchment-300 px-4 py-3 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Tier -->
-          <select id="tierFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
-            <option value="all">All Tiers (Niche & Designer)</option>
-            <option value="Niche">Niche Houses</option>
-            <option value="High-End Designer">High-End / Private Line</option>
-            <option value="Designer">Designer Classics</option>
-          </select>
-
-          <!-- Bottle Size -->
-          <select id="sizeFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
-            <option value="all">All Bottle Sizes (30ml+)</option>
-            <option value="small">30ml – 60ml (1.0 – 2.0 oz)</option>
-            <option value="standard">70ml – 100ml (Standard 3.4 oz)</option>
-            <option value="large">125ml – 200ml (Jumbo / Flacon)</option>
-            <option value="tester">Testers Available</option>
-          </select>
-
-          <!-- Store Scope -->
-          <select id="storeScopeFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
-            <option value="all">All 18 Vetted Discounters</option>
-            <option value="affiliate">Creator Affiliate Partners Only (9)</option>
-          </select>
-
-          <!-- Quick Note Chips -->
-          <div class="hidden xl:flex items-center gap-1.5 pl-2 border-l border-parchment-300">
-            <span class="text-[11px] text-espresso-700 font-medium">Notes:</span>
-            <button onclick="quickNote('Vanilla')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Vanilla</button>
-            <button onclick="quickNote('Leather')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Leather</button>
-            <button onclick="quickNote('Bergamot')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Bergamot</button>
-            <button onclick="quickNote('Iris')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Iris</button>
-          </div>
-        </div>
-
-        <!-- Sort & Count -->
-        <div class="flex items-center gap-3 ml-auto">
-          <span id="resultsCount" class="text-xs font-semibold text-espresso-700">Showing 0 bottles</span>
-          <select id="sortSelect" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
-            <option value="savings">Sort: Biggest Drop vs. Avg</option>
-            <option value="priceAsc">Sort: Lowest Price First</option>
-            <option value="priceDesc">Sort: Highest Price First</option>
-            <option value="ppml">Sort: Best $/ml Value</option>
-            <option value="name">Sort: House / Alphabetical</option>
-          </select>
-          <button id="resetFiltersBtn" onclick="resetAllFilters()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold text-oxblood bg-oxblood/10 hover:bg-oxblood/15 transition">
-            Reset
+      <!-- Featured Highlight Shelf Below Spotlight -->
+      <div class="pt-2">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-serif text-xl font-bold text-espresso-900">Featured Full-Bottle Drops</h3>
+          <button onclick="setMainTab('bottles')" class="text-xs font-semibold text-brass-700 hover:text-espresso-900 transition">
+            Browse All Full Bottles →
           </button>
         </div>
+        <div id="featuredDealsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       </div>
     </section>
 
-    <!-- Main Library Index Grid -->
-    <section>
+    <!-- TAB 2: BROWSE FULL BOTTLES (30ml+) -->
+    <section id="tabBottlesSection" class="main-section hidden space-y-4">
+      <div class="rounded-xl bg-parchment-50 border border-parchment-300 px-4 py-3 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Tier Filter -->
+            <select id="tierFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="all">All Tiers (Niche &amp; Designer)</option>
+              <option value="Niche">Niche Houses</option>
+              <option value="High-End Designer">High-End / Private Line</option>
+              <option value="Designer">Designer Classics</option>
+            </select>
+
+            <!-- Size Filter (30ml+ only) -->
+            <select id="sizeFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="all">All Bottle Sizes (30ml+)</option>
+              <option value="small">30ml – 60ml (1.0 – 2.0 oz)</option>
+              <option value="standard">70ml – 105ml (Standard 3.4 oz)</option>
+              <option value="large">120ml – 200ml (Jumbo / Flacon)</option>
+              <option value="tester">Testers Available</option>
+            </select>
+
+            <!-- Store Scope Filter -->
+            <select id="storeScopeFilter" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="all">All 19 Vetted Discounters</option>
+              <option value="affiliate">Creator Affiliate Partners Only (10)</option>
+            </select>
+
+            <!-- Note Filter Chips -->
+            <div class="hidden xl:flex items-center gap-1.5 pl-2 border-l border-parchment-300">
+              <span class="text-[11px] text-espresso-700 font-medium">Notes:</span>
+              <button onclick="quickNote('Vanilla')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Vanilla</button>
+              <button onclick="quickNote('Leather')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Leather</button>
+              <button onclick="quickNote('Bergamot')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Bergamot</button>
+              <button onclick="quickNote('Iris')" class="note-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-parchment-200 text-espresso-800 border border-parchment-300/80 transition">Iris</button>
+            </div>
+          </div>
+
+          <!-- Sort Selector & Count -->
+          <div class="flex items-center gap-3 ml-auto">
+            <span id="resultsCount" class="text-xs font-semibold text-espresso-700">Showing 0 bottles</span>
+            <select id="sortSelect" onchange="applyFilters()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="pctHigh">Sort: Highest % Off Avg</option>
+              <option value="pctLow">Sort: Lowest % Off Avg</option>
+              <option value="priceAsc">Sort: Price — Low to High</option>
+              <option value="priceDesc">Sort: Price — High to Low</option>
+              <option value="ppml">Sort: Best $/ml Value</option>
+              <option value="name">Sort: House / Alphabetical</option>
+            </select>
+            <button id="resetFiltersBtn" onclick="resetAllFilters()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold text-oxblood bg-oxblood/10 hover:bg-oxblood/15 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div id="fragranceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
-      <!-- Empty Search Fallback -->
       <div id="emptyState" class="hidden rounded-2xl bg-parchment-50 border border-parchment-300 p-10 text-center space-y-3">
         <p class="font-serif text-2xl font-bold text-espresso-900">No matching bottle in the current shelf view</p>
         <p class="text-sm text-espresso-700 max-w-md mx-auto">
@@ -265,13 +310,62 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 3: DECANTS & SAMPLES (1ml - 15ml) -->
+    <section id="tabDecantsSection" class="main-section hidden space-y-4">
+      <div class="rounded-2xl bg-parchment-50 border border-parchment-300 p-4 sm:p-5 shadow-folio">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-parchment-200">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-700">Sample &amp; Decant Ledger</span>
+            <h2 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">Decants &amp; Samples — Best $/ml Across Stores</h2>
+            <p class="text-xs text-espresso-700 mt-0.5">
+              Side-by-side comparison of 1ml–15ml sample sizes with automatic price-per-milliliter ($/ml) across Mystic Perfume, Venba Fragrance, Aromatrail, and more.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="decantSizeFilter" onchange="renderDecantsTab()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="all">All Sample Sizes (1ml–15ml)</option>
+              <option value="1">1ml – 2ml Vials</option>
+              <option value="5">3ml – 5ml Sprays</option>
+              <option value="10">8ml – 15ml Atomizers</option>
+            </select>
+            <select id="decantSortSelect" onchange="renderDecantsTab()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="ppmlAsc">Sort: Best $/ml Value (Lowest First)</option>
+              <option value="priceAsc">Sort: Price — Low to High</option>
+              <option value="priceDesc">Sort: Price — High to Low</option>
+              <option value="name">Sort: House / Alphabetical</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="decantsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ACTIVE COUPONS & CODES -->
+    <section id="tabCouponsSection" class="main-section hidden space-y-4">
+      <div class="rounded-2xl bg-parchment-50 border border-parchment-300 p-4 sm:p-5 shadow-folio">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-parchment-200">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-700">Subscriber Savings Directory</span>
+            <h2 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">Active Coupons, Promo Codes &amp; Referral Perks</h2>
+            <p class="text-xs text-espresso-700 mt-0.5">
+              One-click copy codes and partner links across our 19 vetted discounters.
+            </p>
+          </div>
+        </div>
+
+        <div id="couponsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4"></div>
+      </div>
+    </section>
   </main>
 
   <!-- Library Footer -->
   <footer class="mt-12 border-t border-parchment-300 bg-parchment-50/90">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-espresso-700">
       <div>
-        <p class="font-serif text-base font-bold text-espresso-900">IN THE NOSE — Curated by Kelwin Rios</p>
+        <p class="font-serif text-base font-bold text-espresso-900">IN THE NOSE &mdash; Curated by Kelwin Rios</p>
         <p class="mt-0.5 text-[11px] text-espresso-700/85">
           FTC Affiliate Disclosure: Some outbound links to vetted discounters are affiliate or referral links. If you purchase through them, we may earn a small commission at zero extra cost to you.
         </p>
@@ -284,26 +378,25 @@
     </div>
   </footer>
 
-  <!-- Discounter Folio Comparison Modal -->
+  <!-- Discounter Comparison Modal -->
   <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 backdrop-blur-xs p-4 overflow-y-auto">
     <div class="bg-parchment-50 border border-brass-500/60 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-start justify-between gap-4 border-b border-brass-500/50 text-parchment-50">
         <div>
           <div class="flex items-center gap-2 text-[11px] uppercase tracking-widest text-brass-400 font-semibold">
             <span id="modalHouse">HOUSE</span>
-            <span>•</span>
+            <span>&bull;</span>
             <span id="modalTier">TIER</span>
           </div>
           <h3 id="modalTitle" class="font-serif text-2xl sm:text-3xl font-bold text-parchment-50 mt-0.5">Fragrance Name</h3>
         </div>
-        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg leading-none">×</button>
+        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg leading-none">&times;</button>
       </div>
 
       <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-        <!-- Size Selector inside Modal -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-espresso-700 block mb-1.5">Select Bottle Size</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-espresso-700 block mb-1.5">Select Size</span>
             <div id="modalSizePills" class="flex flex-wrap gap-1.5"></div>
           </div>
           <div class="flex items-center gap-2">
@@ -316,7 +409,7 @@
           </div>
         </div>
 
-        <!-- 6-Month Historical Price Range Bar -->
+        <!-- 6-Month Historical Range -->
         <div class="rounded-xl bg-parchment-100 border border-parchment-300 p-4">
           <div class="flex items-center justify-between text-xs mb-2">
             <span class="font-bold uppercase tracking-wider text-espresso-800">6-Month Grey-Market Range</span>
@@ -342,7 +435,7 @@
           </div>
         </div>
 
-        <!-- Vetted Discounter Offers Table -->
+        <!-- Store Comparison List -->
         <div>
           <div class="flex items-center justify-between mb-2">
             <h4 class="text-xs font-bold uppercase tracking-wider text-espresso-800">Vetted Discounter Comparison</h4>
@@ -351,7 +444,6 @@
           <div id="modalOffersList" class="space-y-2"></div>
         </div>
 
-        <!-- Notes -->
         <div class="pt-2 border-t border-parchment-200 flex flex-wrap items-center justify-between gap-2 text-xs text-espresso-700">
           <div id="modalNotes" class="flex flex-wrap items-center gap-1.5"></div>
           <span class="text-[11px] italic">Affiliate links marked with Partner badge</span>
@@ -360,21 +452,21 @@
     </div>
   </div>
 
-  <!-- Vetted Stores & Creator Links Directory Modal -->
+  <!-- Vetted Stores Directory Modal -->
   <div id="storesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 backdrop-blur-xs p-4 overflow-y-auto">
     <div class="bg-parchment-50 border border-brass-500/60 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
         <div>
           <span class="text-[10px] uppercase tracking-widest text-brass-400 font-semibold">Zero Fake Tolerance</span>
-          <h3 class="font-serif text-2xl font-bold">18 Vetted Grey-Market Discounters</h3>
+          <h3 class="font-serif text-2xl font-bold">19 Vetted Grey-Market Discounters</h3>
         </div>
-        <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg">×</button>
+        <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg">&times;</button>
       </div>
       <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex gap-1.5">
-            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50">All Vetted (18)</button>
-            <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Creator Affiliate Partners (9)</button>
+            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50">All Vetted (19)</button>
+            <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Creator Affiliate Partners (10)</button>
             <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Other Vetted Stores (9)</button>
           </div>
           <span class="text-[11px] text-espresso-700">3rd-party marketplaces excluded</span>
@@ -386,28 +478,29 @@
 
   <script>
     const MIN_BOTTLE_ML = 30;
-    const EXCLUDED_STORES = new Set(["mystic perfume"]);
+    const MAX_DECANT_ML = 15;
 
-    // 18 Vetted Discounters (9 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
+    // 19 Vetted Discounters (10 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters)
     const VETTED_STORES = [
-      { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
-      { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner Link", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Customizable fragrances & unique scents" },
-      { name: "HDYS Parfums", isAffiliate: true, badge: "Partner Discount", url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios", note: "Discounts on designer & niche fragrances" },
-      { name: "The Perfume Spot", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.jdoqocy.com/click-101227765-15735425", note: "Established grey-market discounter" },
-      { name: "Jomashop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Deep discounts on niche & designer" },
-      { name: "FragranceShop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Top-brand fragrances at low prices" },
-      { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "Luxury handcrafted fragrances — 10% off via link" },
-      { name: "Fragrancebuy", isAffiliate: true, badge: "$5 CAD Off 1st Order", url: "http://share.fragbuy.ca/Tf6DOdou?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODcyMTgxODE2fQ%3D%3D", note: "$5 CAD off first order" },
-      { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off 1st Order", url: "https://i.refs.cc/t2UzW4DC?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODc5NzQ2MDYzfQ%3D%3D", note: "$5 off first order" },
-      { name: "Aura Fragrance", isAffiliate: false, badge: "Vetted Grey-Market", url: "https://www.aurafragrance.com", note: "Ultra-low niche & designer restocks" },
-      { name: "Venba Fragrance", isAffiliate: false, badge: "Vetted Niche", url: "https://www.venbafragrance.com", note: "Trusted niche & tester specialist" },
-      { name: "Fragrance Nevaeh", isAffiliate: false, badge: "Vetted Boutique", url: "https://fragrance-nevaeh.com", note: "High-end & niche boutique discounter" },
-      { name: "FragranceLord", isAffiliate: false, badge: "Vetted Discounter", url: "https://fragrancelord.com", note: "Authentic niche & designer inventory" },
-      { name: "FragFlex", isAffiliate: false, badge: "Vetted Discounter", url: "https://fragflex.com", note: "North American grey-market discounter" },
-      { name: "EdiscountPerfumes", isAffiliate: false, badge: "Vetted Discounter", url: "https://ediscountperfumes.com", note: "Strong deals on testers & gift sets" },
-      { name: "ScentsAngel", isAffiliate: false, badge: "Vetted Niche", url: "https://www.scentsangel.com", note: "Curated luxury & niche inventory" },
-      { name: "MaxAroma", isAffiliate: false, badge: "Vetted Luxury", url: "https://www.maxaroma.com", note: "Authorized & grey-market luxury house stock" },
-      { name: "Fragrance.com", isAffiliate: false, badge: "Vetted Discounter", url: "https://www.fragrance.com", note: "Long-running online fragrance retailer" }
+      { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", code: "LINK APPLIED", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
+      { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner Link", code: "KELWINRIOS", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Customizable fragrances & unique scents via creator link" },
+      { name: "HDYS Parfums", isAffiliate: true, badge: "Partner Discount", code: "KELWIN_RIOS", url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios", note: "Discounts on designer & niche fragrances via referral ref" },
+      { name: "Mystic Perfume", isAffiliate: true, badge: "Partner Link", code: "KELWINRIOS", url: "https://mysticperfume.com/kelwinrios", note: "Great discounts on designer, niche & sample decants" },
+      { name: "The Perfume Spot", isAffiliate: true, badge: "Affiliate Deal", code: "AUTO-APPLIED", url: "https://www.jdoqocy.com/click-101227765-15735425", note: "Established grey-market discounter with partner pricing" },
+      { name: "Jomashop", isAffiliate: true, badge: "Affiliate Deal", code: "FASTSHIP", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Deep discounts on niche & designer; check checkout promos" },
+      { name: "FragranceShop", isAffiliate: true, badge: "Affiliate Deal", code: "AUTO-APPLIED", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Top-brand fragrances at discounted partner pricing" },
+      { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", code: "10% OFF LINK", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "Luxury handcrafted fragrances — 10% off using Kelwin referral link" },
+      { name: "Fragrancebuy", isAffiliate: true, badge: "$5 CAD Off 1st Order", code: "$5 CAD WELCOME", url: "http://share.fragbuy.ca/Tf6DOdou?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODcyMTgxODE2fQ%3D%3D", note: "$5 CAD off your first order through this referral link" },
+      { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off 1st Order", code: "$5 WELCOME", url: "https://i.refs.cc/t2UzW4DC?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODc5NzQ2MDYzfQ%3D%3D", note: "$5 off your first order through this referral link" },
+      { name: "Aura Fragrance", isAffiliate: false, badge: "Vetted Grey-Market", code: "NO CODE NEEDED", url: "https://www.aurafragrance.com", note: "Ultra-low niche & designer restocks" },
+      { name: "Venba Fragrance", isAffiliate: false, badge: "Vetted Niche", code: "VENBA5", url: "https://www.venbafragrance.com", note: "Trusted niche, decant & tester specialist" },
+      { name: "Fragrance Nevaeh", isAffiliate: false, badge: "Vetted Boutique", code: "NEVAEH10", url: "https://fragrance-nevaeh.com", note: "High-end & niche boutique discounter" },
+      { name: "FragranceLord", isAffiliate: false, badge: "Vetted Discounter", code: "NO CODE NEEDED", url: "https://fragrancelord.com", note: "Authentic niche & designer inventory" },
+      { name: "FragFlex", isAffiliate: false, badge: "Vetted Discounter", code: "FRAGFLEX5", url: "https://fragflex.com", note: "North American grey-market discounter" },
+      { name: "EdiscountPerfumes", isAffiliate: false, badge: "Vetted Discounter", code: "EDISCOUNT5", url: "https://ediscountperfumes.com", note: "Strong deals on full bottles & gift sets" },
+      { name: "ScentsAngel", isAffiliate: false, badge: "Vetted Niche", code: "NO CODE NEEDED", url: "https://www.scentsangel.com", note: "Curated luxury & niche inventory" },
+      { name: "MaxAroma", isAffiliate: false, badge: "Vetted Luxury", code: "MAX10", url: "https://www.maxaroma.com", note: "Authorized & grey-market luxury house stock" },
+      { name: "Fragrance.com", isAffiliate: false, badge: "Vetted Discounter", code: "SAVE25", url: "https://www.fragrance.com", note: "Long-running online fragrance retailer with frequent sitewide codes" }
     ];
 
     const STORE_MAP = Object.fromEntries(VETTED_STORES.map(s => [s.name, s]));
@@ -423,6 +516,7 @@
       };
     }
 
+    // Starter Full Bottles (30ml+)
     const STARTER_FRAGRANCES = [
       {
         id: "argos-triumph-of-bacchus",
@@ -475,7 +569,7 @@
           },
           {
             ml: 75, label: "75ml", isTester: false, retail: 265, histLow: 134, histHigh: 175, rollingAvg: 155,
-            offers: [makeOffer("Aromatrail", 139), makeOffer("Jomashop", 144.99)]
+            offers: [makeOffer("Mystic Perfume", 139), makeOffer("Jomashop", 144.99)]
           }
         ]
       },
@@ -614,48 +708,210 @@
       }
     ];
 
-    // Strip Mystic Perfume, strip any sizes < 30ml, and sort full retail bottles largest-first
-    function sanitizeFragrances(list) {
+    // Starter Decants & Samples (1ml - 15ml)
+    const STARTER_DECANTS = [
+      {
+        id: "decant-creed-aventus",
+        name: "Aventus",
+        house: "Creed",
+        tier: "Niche",
+        notes: ["Pineapple", "Birch", "Bergamot", "Oakmoss"],
+        sizes: [
+          {
+            ml: 5, label: "5ml Decant", isTester: false, retail: 32, histLow: 16, histHigh: 26, rollingAvg: 21,
+            offers: [makeOffer("Mystic Perfume", 15.50), makeOffer("Venba Fragrance", 16.50), makeOffer("Aromatrail", 18.00)]
+          },
+          {
+            ml: 10, label: "10ml Decant", isTester: false, retail: 55, histLow: 28, histHigh: 44, rollingAvg: 36,
+            offers: [makeOffer("Aromatrail", 29.00), makeOffer("Mystic Perfume", 29.50), makeOffer("Venba Fragrance", 31.00)]
+          },
+          {
+            ml: 2, label: "2ml Vial", isTester: false, retail: 15, histLow: 7.5, histHigh: 12, rollingAvg: 9.5,
+            offers: [makeOffer("Mystic Perfume", 7.25), makeOffer("Venba Fragrance", 7.50)]
+          }
+        ]
+      },
+      {
+        id: "decant-pdm-layton",
+        name: "Layton",
+        house: "Parfums de Marly",
+        tier: "Niche",
+        notes: ["Apple", "Cardamom", "Vanilla", "Lavender"],
+        sizes: [
+          {
+            ml: 5, label: "5ml Decant", isTester: false, retail: 24, histLow: 11, histHigh: 18, rollingAvg: 14.5,
+            offers: [makeOffer("Mystic Perfume", 11.00), makeOffer("Aromatrail", 11.50), makeOffer("Venba Fragrance", 12.00)]
+          },
+          {
+            ml: 10, label: "10ml Decant", isTester: false, retail: 42, histLow: 19, histHigh: 30, rollingAvg: 24.5,
+            offers: [makeOffer("Aromatrail", 19.50), makeOffer("Mystic Perfume", 20.00), makeOffer("Venba Fragrance", 21.00)]
+          }
+        ]
+      },
+      {
+        id: "decant-mfk-br540",
+        name: "Baccarat Rouge 540 EDP",
+        house: "Maison Francis Kurkdjian",
+        tier: "Niche",
+        notes: ["Saffron", "Amberwood", "Fir Resin", "Cedar"],
+        sizes: [
+          {
+            ml: 5, label: "5ml Decant", isTester: false, retail: 30, histLow: 17, histHigh: 25, rollingAvg: 21,
+            offers: [makeOffer("Venba Fragrance", 17.50), makeOffer("Mystic Perfume", 18.00), makeOffer("Olfactory Factory LLC", 18.50)]
+          },
+          {
+            ml: 10, label: "10ml Decant", isTester: false, retail: 52, histLow: 31, histHigh: 45, rollingAvg: 38,
+            offers: [makeOffer("Mystic Perfume", 31.50), makeOffer("Olfactory Factory LLC", 32.00), makeOffer("Venba Fragrance", 33.50)]
+          }
+        ]
+      },
+      {
+        id: "decant-xerjoff-naxos",
+        name: "XJ 1861 Naxos",
+        house: "Xerjoff",
+        tier: "Niche",
+        notes: ["Honey", "Tobacco Leaf", "Vanilla", "Lavender"],
+        sizes: [
+          {
+            ml: 5, label: "5ml Decant", isTester: false, retail: 22, histLow: 11, histHigh: 17, rollingAvg: 14,
+            offers: [makeOffer("Mystic Perfume", 11.00), makeOffer("Venba Fragrance", 11.50), makeOffer("Aromatrail", 12.00)]
+          },
+          {
+            ml: 10, label: "10ml Decant", isTester: false, retail: 38, histLow: 19, histHigh: 28, rollingAvg: 23.5,
+            offers: [makeOffer("Aromatrail", 19.50), makeOffer("Venba Fragrance", 20.50)]
+          }
+        ]
+      },
+      {
+        id: "decant-initio-side-effect",
+        name: "Side Effect",
+        house: "Initio",
+        tier: "Niche",
+        notes: ["Rum", "Tobacco", "Vanilla", "Cinnamon"],
+        sizes: [
+          {
+            ml: 5, label: "5ml Decant", isTester: false, retail: 26, histLow: 13, histHigh: 20, rollingAvg: 16.5,
+            offers: [makeOffer("Olfactory Factory LLC", 13.50), makeOffer("Mystic Perfume", 13.75), makeOffer("Venba Fragrance", 14.00)]
+          },
+          {
+            ml: 10, label: "10ml Decant", isTester: false, retail: 46, histLow: 23, histHigh: 34, rollingAvg: 28.5,
+            offers: [makeOffer("Olfactory Factory LLC", 23.50), makeOffer("Venba Fragrance", 25.00)]
+          }
+        ]
+      },
+      {
+        id: "decant-kilian-angels-share",
+        name: "Angels' Share",
+        house: "Kilian",
+        tier: "Niche",
+        notes: ["Cognac", "Cinnamon", "Tonka Bean", "Oak"],
+        sizes: [
+          {
+            ml: 5, label: "5ml Decant", isTester: false, retail: 25, histLow: 13, histHigh: 19, rollingAvg: 16,
+            offers: [makeOffer("HDYS Parfums", 13.50), makeOffer("Mystic Perfume", 13.75), makeOffer("Venba Fragrance", 14.00)]
+          },
+          {
+            ml: 10, label: "10ml Decant", isTester: false, retail: 44, histLow: 24, histHigh: 34, rollingAvg: 29,
+            offers: [makeOffer("HDYS Parfums", 24.50), makeOffer("Venba Fragrance", 26.00)]
+          }
+        ]
+      }
+    ];
+
+    function normalizeFullBottles(list = []) {
       return list
         .map(frag => {
           const validSizes = (frag.sizes || [])
-            .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
-            .map(s => ({
-              ...s,
-              offers: (s.offers || []).filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
-            }))
-            .filter(s => s.offers.length > 0)
+            .filter(s => Number(s.ml) >= MIN_BOTTLE_ML && Array.isArray(s.offers) && s.offers.length > 0)
             .sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
           return { ...frag, sizes: validSizes };
         })
         .filter(frag => frag.sizes.length > 0);
     }
 
-    let fragrances = sanitizeFragrances(STARTER_FRAGRANCES);
-    let selectedSizeIndex = {}; // { fragId: index }
+    function normalizeDecants(list = []) {
+      return list
+        .map(frag => {
+          const validSizes = (frag.sizes || [])
+            .filter(s => Number(s.ml) > 0 && Number(s.ml) <= MAX_DECANT_ML && Array.isArray(s.offers) && s.offers.length > 0)
+            .sort((a, b) => b.ml - a.ml);
+          return { ...frag, sizes: validSizes };
+        })
+        .filter(frag => frag.sizes.length > 0);
+    }
+
+    let fragrances = normalizeFullBottles(STARTER_FRAGRANCES);
+    let decants = normalizeDecants(STARTER_DECANTS);
+    let selectedSizeIndex = {};
+    let selectedDecantSizeIndex = {};
     let watchlist = new Set(JSON.parse(localStorage.getItem("itn_watchlist") || "[]"));
     let watchlistOnly = false;
+    let activeMainTab = "deals";
     let activeDealTab = "all";
     let activeModalFragId = null;
 
+    function getAllCatalogItems() {
+      return [...fragrances, ...decants];
+    }
+
+    // Loads external catalog.json (and optional payload.decants or <30ml variants) when available
     async function loadLiveCatalog() {
       try {
         const res = await fetch("./catalog.json?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const payload = await res.json();
-        if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
-          const cleaned = sanitizeFragrances(payload.fragrances);
-          if (cleaned.length > 0) {
-            fragrances = cleaned;
-            const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
-            document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
-            document.getElementById("syncStatusText").textContent = `Live Feed Active (${fragrances.length} full-size bottles • Synced ${dt})`;
-            renderAll();
+        if (!payload) return;
+
+        const incomingFragrances = Array.isArray(payload.fragrances) ? payload.fragrances : [];
+        const cleanedBottles = normalizeFullBottles(incomingFragrances);
+
+        const extractedDecants = [];
+        if (Array.isArray(payload.decants)) {
+          extractedDecants.push(...payload.decants);
+        }
+        incomingFragrances.forEach(frag => {
+          const smallSizes = (frag.sizes || []).filter(s => Number(s.ml) > 0 && Number(s.ml) <= MAX_DECANT_ML);
+          if (smallSizes.length > 0) {
+            extractedDecants.push({ ...frag, id: `decant-${frag.id}`, sizes: smallSizes });
           }
+        });
+
+        if (cleanedBottles.length > 0) {
+          fragrances = cleanedBottles;
+        }
+        if (extractedDecants.length > 0) {
+          decants = normalizeDecants([...extractedDecants, ...STARTER_DECANTS]);
+        }
+
+        if (cleanedBottles.length > 0 || extractedDecants.length > 0) {
+          const dt = payload.updatedAt
+            ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+            : "Recently";
+          document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
+          document.getElementById("syncStatusText").textContent = `Live Feed Active (${fragrances.length} bottles • ${decants.length} decants • Synced ${dt})`;
+          renderAll();
         }
       } catch (e) {
-        // Standalone fallback stays active silently
+        // Fall back silently to starter catalog when offline or standalone
       }
+    }
+
+    function setMainTab(tab) {
+      activeMainTab = tab;
+      document.querySelectorAll(".main-tab-btn").forEach(btn => {
+        const isCurrent = btn.dataset.mainTab === tab;
+        btn.className = isCurrent
+          ? "main-tab-btn px-4 py-2 rounded-xl text-xs font-bold tracking-wide bg-espresso-900 text-parchment-50 border border-brass-500/50 shadow-sm transition shrink-0"
+          : "main-tab-btn px-4 py-2 rounded-xl text-xs font-semibold tracking-wide bg-parchment-50 text-espresso-800 hover:bg-parchment-100 border border-parchment-300 transition shrink-0";
+      });
+
+      document.getElementById("tabDealsSection").classList.toggle("hidden", tab !== "deals");
+      document.getElementById("tabBottlesSection").classList.toggle("hidden", tab !== "bottles");
+      document.getElementById("tabDecantsSection").classList.toggle("hidden", tab !== "decants");
+      document.getElementById("tabCouponsSection").classList.toggle("hidden", tab !== "coupons");
+
+      if (tab === "decants") renderDecantsTab();
+      if (tab === "coupons") renderCouponsTab();
     }
 
     function getActiveSizeObj(frag) {
@@ -664,7 +920,8 @@
     }
 
     function getFilteredOffers(sizeObj) {
-      const scope = document.getElementById("storeScopeFilter").value;
+      const scopeEl = document.getElementById("storeScopeFilter");
+      const scope = scopeEl ? scopeEl.value : "all";
       const list = scope === "affiliate"
         ? sizeObj.offers.filter(o => o.isAffiliate)
         : sizeObj.offers;
@@ -694,6 +951,7 @@
 
     function renderBestDeals() {
       const grid = document.getElementById("bestDealsGrid");
+      const featuredGrid = document.getElementById("featuredDealsGrid");
       let candidates = [];
 
       fragrances.forEach(frag => {
@@ -715,49 +973,54 @@
 
       const top4 = candidates.slice(0, 4);
       if (!top4.length) {
-        grid.innerHTML = `<div class="col-span-full text-xs text-espresso-700 py-4 text-center">No deals match this tab under the current store filter.</div>`;
-        return;
+        grid.innerHTML = `<div class="col-span-full text-xs text-espresso-700 py-4 text-center">No deals match this tab under the current filter.</div>`;
+      } else {
+        grid.innerHTML = top4.map(item => `
+          <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/85 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-brass-700 truncate">${item.frag.house}</span>
+                <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 border border-hunter-700/20 text-[10px] font-bold shrink-0">
+                  ${item.pctBelowAvg > 0 ? item.pctBelowAvg + '% below avg' : 'Verified Low'}
+                </span>
+              </div>
+              <h3 class="font-serif text-lg font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-sans text-[11px] font-medium text-espresso-700">(${item.sz.label})</span></h3>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-parchment-300/80 flex items-end justify-between gap-2">
+              <div>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="text-lg font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
+                  <span class="text-[11px] text-espresso-700 line-through">$${item.avg} avg</span>
+                </div>
+                <div class="text-[11px] font-medium text-espresso-700 truncate max-w-[155px]">
+                  at <strong class="text-espresso-900">${item.best.store}</strong>
+                </div>
+              </div>
+              <a href="${item.best.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-[11px] font-semibold transition shrink-0">
+                Shop ↗
+              </a>
+            </div>
+          </div>
+        `).join("");
       }
 
-      grid.innerHTML = top4.map(item => `
-        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/80 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-brass-700 truncate">${item.frag.house}</span>
-              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 border border-hunter-700/20 text-[10px] font-bold shrink-0">
-                ${item.pctBelowAvg > 0 ? item.pctBelowAvg + '% below avg' : 'Verified Low'}
-              </span>
-            </div>
-            <h3 class="font-serif text-lg font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-sans text-[11px] font-medium text-espresso-700">(${item.sz.label})</span></h3>
-          </div>
-
-          <div class="mt-3 pt-2.5 border-t border-parchment-300/80 flex items-end justify-between gap-2">
-            <div>
-              <div class="flex items-baseline gap-1.5">
-                <span class="text-lg font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
-                <span class="text-[11px] text-espresso-700 line-through">$${item.avg} avg</span>
-              </div>
-              <div class="text-[11px] font-medium text-espresso-700 truncate max-w-[155px]">
-                at <strong class="text-espresso-900">${item.best.store}</strong>
-              </div>
-            </div>
-            <a href="${item.best.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-[11px] font-semibold transition shrink-0">
-              Shop ↗
-            </a>
-          </div>
-        </div>
-      `).join("");
+      const featured = fragrances.slice(0, 6);
+      featuredGrid.innerHTML = featured.map((frag, idx) => buildBottleCardHTML(frag, idx)).join("");
     }
 
     function selectCardSize(event, fragId, sizeIdx) {
       event.stopPropagation();
       selectedSizeIndex[fragId] = sizeIdx;
+      renderBestDeals();
       renderFragranceGrid();
+      if (document.getElementById("searchInput").value.trim()) renderSearchResults();
     }
 
     function applyFilters() {
       renderBestDeals();
       renderFragranceGrid();
+      renderSearchResults();
     }
 
     function renderFragranceGrid() {
@@ -793,12 +1056,13 @@
         }
 
         const sz = getActiveSizeObj(frag);
-        return !!getDealMetrics(frag, sz);
+        return sz && sz.ml >= MIN_BOTTLE_ML && !!getDealMetrics(frag, sz);
       });
 
       filtered.sort((a, b) => {
         const ma = getDealMetrics(a, getActiveSizeObj(a));
         const mb = getDealMetrics(b, getActiveSizeObj(b));
+        if (sort === "pctLow") return ma.pctBelowAvg - mb.pctBelowAvg;
         if (sort === "priceAsc") return ma.best.price - mb.best.price;
         if (sort === "priceDesc") return mb.best.price - ma.best.price;
         if (sort === "ppml") return parseFloat(ma.ppml) - parseFloat(mb.ppml);
@@ -816,105 +1080,283 @@
         return;
       }
       empty.classList.add("hidden");
+      grid.innerHTML = filtered.map((frag, index) => buildBottleCardHTML(frag, index)).join("");
+    }
 
-      grid.innerHTML = filtered.map((frag, index) => {
-        const activeIdx = selectedSizeIndex[frag.id] ?? 0;
-        const sz = getActiveSizeObj(frag);
-        const m = getDealMetrics(frag, sz);
-        const isSaved = watchlist.has(frag.id);
-        const catNum = String(index + 1).padStart(2, "0");
+    function buildBottleCardHTML(frag, index) {
+      const activeIdx = selectedSizeIndex[frag.id] ?? 0;
+      const sz = getActiveSizeObj(frag);
+      const m = getDealMetrics(frag, sz);
+      if (!m) return "";
+      const isSaved = watchlist.has(frag.id);
+      const catNum = String(index + 1).padStart(2, "0");
 
-        const sizePills = frag.sizes.map((s, idx) => `
-          <button
-            onclick="selectCardSize(event, '${frag.id}', ${idx})"
-            class="px-2 py-0.5 rounded text-[11px] font-semibold transition ${
-              idx === activeIdx
-                ? "bg-espresso-900 text-parchment-50"
-                : "bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300"
-            }"
-          >${s.label}</button>
-        `).join("");
+      const sizePills = frag.sizes.map((s, idx) => `
+        <button
+          onclick="selectCardSize(event, '${frag.id}', ${idx})"
+          class="px-2 py-0.5 rounded text-[11px] font-semibold transition ${
+            idx === activeIdx
+              ? "bg-espresso-900 text-parchment-50"
+              : "bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300"
+          }"
+        >${s.label}</button>
+      `).join("");
 
-        return `
-          <article onclick="openDetailModal('${frag.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
-            <div>
-              <!-- Top Catalog Index & Save -->
-              <div class="flex items-center justify-between gap-2 text-[11px]">
-                <div class="flex items-center gap-2">
-                  <span class="font-mono text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-brass-700">CAT. ${catNum}</span>
-                  <span class="font-bold uppercase tracking-wider text-espresso-700">${frag.house}</span>
-                </div>
-                <button onclick="toggleWatchlist(event, '${frag.id}')" class="text-base leading-none px-1.5 py-0.5 rounded hover:bg-parchment-100 ${isSaved ? 'text-oxblood' : 'text-espresso-700/60'}" title="Save to Watchlist">
-                  ${isSaved ? "♥" : "♡"}
-                </button>
+      return `
+        <article onclick="openDetailModal('${frag.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-brass-700">CAT. ${catNum}</span>
+                <span class="font-bold uppercase tracking-wider text-espresso-700">${frag.house}</span>
               </div>
+              <button onclick="toggleWatchlist(event, '${frag.id}')" class="text-base leading-none px-1.5 py-0.5 rounded hover:bg-parchment-100 ${isSaved ? 'text-oxblood' : 'text-espresso-700/60'}" title="Save to Watchlist">
+                ${isSaved ? "♥" : "♡"}
+              </button>
+            </div>
 
-              <!-- Title & Tier -->
-              <div class="mt-2">
-                <h3 class="font-serif text-2xl font-bold text-espresso-900 leading-tight">${frag.name}</h3>
-                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                  <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-parchment-100 text-espresso-800 border border-parchment-300/80">${frag.tier}</span>
-                  ${(frag.notes || []).slice(0, 3).map(n => `<span class="text-[11px] text-espresso-700">• ${n}</span>`).join(" ")}
-                </div>
-              </div>
-
-              <!-- Bottle Size Switcher -->
-              <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
-                ${sizePills}
+            <div class="mt-2">
+              <h3 class="font-serif text-2xl font-bold text-espresso-900 leading-tight">${frag.name}</h3>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-parchment-100 text-espresso-800 border border-parchment-300/80">${frag.tier}</span>
+                ${(frag.notes || []).slice(0, 3).map(n => `<span class="text-[11px] text-espresso-700">&bull; ${n}</span>`).join(" ")}
               </div>
             </div>
 
-            <!-- Pricing Ledger Box -->
-            <div class="mt-4 pt-3.5 border-t border-parchment-200 space-y-3">
-              <div class="flex items-baseline justify-between gap-2">
-                <div>
-                  <span class="text-[10px] uppercase tracking-wider font-bold text-espresso-700 block">Lowest Vetted Price</span>
-                  <div class="flex items-baseline gap-2">
-                    <span class="text-2xl font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
-                    <span class="text-xs font-medium text-espresso-700">($${m.ppml}/ml)</span>
-                  </div>
-                </div>
-                <div class="text-right">
-                  <span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 border border-hunter-700/25 text-[11px] font-bold">
-                    ${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% vs Avg" : "At Avg"}
-                  </span>
-                  <div class="text-[11px] text-espresso-700 mt-0.5">
-                    Avg: <strong>$${m.avg}</strong> • <span class="line-through text-oxblood/80">$${sz.retail}</span>
-                  </div>
+            <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
+              ${sizePills}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-parchment-200 space-y-3">
+            <div class="flex items-baseline justify-between gap-2">
+              <div>
+                <span class="text-[10px] uppercase tracking-wider font-bold text-espresso-700 block">Lowest Vetted Price</span>
+                <div class="flex items-baseline gap-2">
+                  <span class="text-2xl font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
+                  <span class="text-xs font-medium text-espresso-700">($${m.ppml}/ml)</span>
                 </div>
               </div>
-
-              <!-- Direct Best Discounter CTA -->
-              <div class="rounded-lg bg-parchment-100 border border-parchment-300 p-2.5 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-bold text-espresso-900 truncate">${m.best.store}</span>
-                    ${m.best.isAffiliate ? `<span class="px-1.5 py-0.2 rounded bg-brass-500/20 text-brass-700 border border-brass-500/40 text-[9px] font-bold uppercase shrink-0">Partner</span>` : ""}
-                  </div>
-                  <div class="text-[11px] text-espresso-700 truncate">${m.offers.length} vetted ${m.offers.length === 1 ? "store" : "stores"} compared</div>
+              <div class="text-right">
+                <span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 border border-hunter-700/25 text-[11px] font-bold">
+                  ${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% vs Avg" : "At Avg"}
+                </span>
+                <div class="text-[11px] text-espresso-700 mt-0.5">
+                  Avg: <strong>$${m.avg}</strong> &bull; <span class="line-through text-oxblood">$${sz.retail}</span>
                 </div>
-                <a
-                  href="${m.best.url}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onclick="event.stopPropagation()"
-                  class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-semibold transition shrink-0"
-                >
-                  Best Deal ↗
-                </a>
               </div>
             </div>
-          </article>
-        `;
-      }).join("");
+
+            <div class="rounded-lg bg-parchment-100 border border-parchment-300 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold text-espresso-900 truncate">${m.best.store}</span>
+                  ${m.best.isAffiliate ? `<span class="px-1.5 py-0.2 rounded bg-brass-500/20 text-brass-700 border border-brass-500/40 text-[9px] font-bold uppercase shrink-0">Partner</span>` : ""}
+                </div>
+                <div class="text-[11px] text-espresso-700 truncate">${m.offers.length} vetted ${m.offers.length === 1 ? "store" : "stores"} compared</div>
+              </div>
+              <a
+                href="${m.best.url}"
+                target="_blank"
+                rel="noopener noreferrer"
+                onclick="event.stopPropagation()"
+                class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-semibold transition shrink-0"
+              >
+                Best Deal ↗
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderSearchResults() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const section = document.getElementById("searchResultsSection");
+      const grid = document.getElementById("searchResultsGrid");
+      const empty = document.getElementById("searchEmptyState");
+      const heading = document.getElementById("searchResultsHeading");
+
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !q);
+      document.getElementById("searchShortcutHint").classList.toggle("hidden", !!q);
+
+      if (!q) {
+        section.classList.add("hidden");
+        grid.innerHTML = "";
+        return;
+      }
+
+      section.classList.remove("hidden");
+
+      const matchedBottles = fragrances.filter(frag => {
+        const hay = `${frag.house} ${frag.name} ${frag.tier} ${(frag.notes || []).join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const matchedDecants = decants.filter(dec => {
+        const hay = `${dec.house} ${dec.name} ${dec.tier} ${(dec.notes || []).join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const total = matchedBottles.length + matchedDecants.length;
+      heading.textContent = `Search Results for "${document.getElementById("searchInput").value.trim()}" (${total})`;
+
+      if (!total) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      const bottleCards = matchedBottles.map((frag, idx) => buildBottleCardHTML(frag, idx));
+      const decantCards = matchedDecants.map(dec => buildDecantCardHTML(dec));
+      grid.innerHTML = [...bottleCards, ...decantCards].join("");
+    }
+
+    function selectDecantSize(event, decantId, sizeIdx) {
+      event.stopPropagation();
+      selectedDecantSizeIndex[decantId] = sizeIdx;
+      renderDecantsTab();
+      if (document.getElementById("searchInput").value.trim()) renderSearchResults();
+    }
+
+    function getDecantMetrics(dec, sizeObj) {
+      const offers = [...(sizeObj.offers || [])].sort((a, b) => a.price - b.price);
+      const best = offers[0];
+      const ml = sizeObj.ml || 5;
+      const bestPpml = best ? (best.price / ml) : 0;
+      const rows = offers.map(o => ({ ...o, ppml: o.price / ml }));
+      return { best, bestPpml, rows, ml };
+    }
+
+    function buildDecantCardHTML(dec) {
+      const activeIdx = selectedDecantSizeIndex[dec.id] ?? 0;
+      const sz = dec.sizes[activeIdx] || dec.sizes[0];
+      const m = getDecantMetrics(dec, sz);
+
+      const sizePills = dec.sizes.map((s, idx) => `
+        <button
+          onclick="selectDecantSize(event, '${dec.id}', ${idx})"
+          class="px-2.5 py-0.5 rounded text-[11px] font-semibold transition ${
+            idx === activeIdx
+              ? "bg-espresso-900 text-parchment-50"
+              : "bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300"
+          }"
+        >${s.label}</button>
+      `).join("");
+
+      const storeComparisonRows = m.rows.slice(0, 3).map((r, rIdx) => `
+        <div class="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg ${rIdx === 0 ? "bg-hunter-50 border border-hunter-700/25" : "bg-parchment-100 border border-parchment-300/70"}">
+          <div class="min-w-0">
+            <span class="font-bold text-espresso-900 truncate block">${r.store}</span>
+            <span class="text-[11px] font-semibold ${rIdx === 0 ? "text-hunter-700" : "text-espresso-700"}">$${r.ppml.toFixed(2)}/ml</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-espresso-900">$${r.price.toFixed(2)}</span>
+            <a href="${r.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2 py-1 rounded bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-[10px] font-semibold transition">
+              Shop ↗
+            </a>
+          </div>
+        </div>
+      `).join("");
+
+      return `
+        <article onclick="openDetailModal('${dec.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="font-bold uppercase tracking-wider text-espresso-700">${dec.house}</span>
+              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 border border-hunter-700/25 text-[10px] font-bold">
+                Best $${m.bestPpml.toFixed(2)}/ml
+              </span>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-espresso-900 leading-tight mt-1">${dec.name}</h3>
+            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+              ${sizePills}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-parchment-200 space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-espresso-700">
+              Store Price-Per-ml Comparison (${sz.label})
+            </div>
+            <div class="space-y-1.5">
+              ${storeComparisonRows}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderDecantsTab() {
+      const sizeFilterEl = document.getElementById("decantSizeFilter");
+      const sortEl = document.getElementById("decantSortSelect");
+      const sizeFilter = sizeFilterEl ? sizeFilterEl.value : "all";
+      const sort = sortEl ? sortEl.value : "ppmlAsc";
+
+      let list = decants.filter(dec => {
+        if (sizeFilter === "all") return true;
+        return dec.sizes.some(s => {
+          if (sizeFilter === "1") return s.ml <= 2;
+          if (sizeFilter === "5") return s.ml >= 3 && s.ml <= 5;
+          if (sizeFilter === "10") return s.ml >= 8;
+          return true;
+        });
+      });
+
+      list.sort((a, b) => {
+        const ma = getDecantMetrics(a, a.sizes[selectedDecantSizeIndex[a.id] ?? 0] || a.sizes[0]);
+        const mb = getDecantMetrics(b, b.sizes[selectedDecantSizeIndex[b.id] ?? 0] || b.sizes[0]);
+        if (sort === "priceAsc") return (ma.best?.price || 0) - (mb.best?.price || 0);
+        if (sort === "priceDesc") return (mb.best?.price || 0) - (ma.best?.price || 0);
+        if (sort === "name") return `${a.house} ${a.name}`.localeCompare(`${b.house} ${b.name}`);
+        return ma.bestPpml - mb.bestPpml;
+      });
+
+      document.getElementById("decantsGrid").innerHTML = list.map(dec => buildDecantCardHTML(dec)).join("");
+    }
+
+    function renderCouponsTab() {
+      const grid = document.getElementById("couponsGrid");
+      grid.innerHTML = VETTED_STORES.map(st => `
+        <div class="library-card rounded-xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-brass-700">${st.isAffiliate ? "Creator Partner" : "Vetted Discounter"}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${st.isAffiliate ? "bg-brass-500/20 text-brass-700 border border-brass-500/40" : "bg-hunter-50 text-hunter-700 border border-hunter-700/20"}">
+                ${st.badge}
+              </span>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-espresso-900 mt-1">${st.name}</h3>
+            <p class="text-xs text-espresso-700 mt-1">${st.note}</p>
+          </div>
+
+          <div class="pt-2.5 border-t border-parchment-200 flex items-center justify-between gap-2">
+            <button onclick="copyCouponCode(this, '${st.code}')" class="px-2.5 py-1.5 rounded-lg bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 font-mono text-[11px] font-bold text-espresso-900 transition">
+              Code: ${st.code}
+            </button>
+            <a href="${st.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-semibold transition">
+              Apply Link ↗
+            </a>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function copyCouponCode(btn, code) {
+      navigator.clipboard.writeText(code);
+      const prev = btn.textContent;
+      btn.textContent = "Copied ✓";
+      setTimeout(() => { btn.textContent = prev; }, 1600);
     }
 
     function openDetailModal(fragId, sizeIdx = null) {
-      const frag = fragrances.find(f => f.id === fragId);
+      const frag = getAllCatalogItems().find(f => f.id === fragId);
       if (!frag) return;
       activeModalFragId = fragId;
-      if (sizeIdx !== null) selectedSizeIndex[fragId] = sizeIdx;
-      const activeIdx = selectedSizeIndex[fragId] ?? 0;
+      const isDecant = frag.sizes.some(s => s.ml <= MAX_DECANT_ML);
+      const indexMap = isDecant ? selectedDecantSizeIndex : selectedSizeIndex;
+      if (sizeIdx !== null) indexMap[fragId] = sizeIdx;
+      const activeIdx = indexMap[fragId] ?? 0;
       const sz = frag.sizes[activeIdx] || frag.sizes[0];
       const m = getDealMetrics(frag, sz) || { best: sz.offers[0], offers: sz.offers, avg: sz.rollingAvg, pctBelowAvg: 0 };
 
@@ -948,7 +1390,7 @@
                   ${offer.badge}
                 </span>
               </div>
-              <div class="text-[11px] text-espresso-700 mt-0.5">Unit value: $${ppml}/ml • Verified authentic stock</div>
+              <div class="text-[11px] text-espresso-700 mt-0.5">Unit value: $${ppml}/ml &bull; Verified authentic stock</div>
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
@@ -976,9 +1418,10 @@
     }
 
     function copyModalDealSummary() {
-      const frag = fragrances.find(f => f.id === activeModalFragId);
+      const frag = getAllCatalogItems().find(f => f.id === activeModalFragId);
       if (!frag) return;
-      const sz = getActiveSizeObj(frag);
+      const isDecant = frag.sizes.some(s => s.ml <= MAX_DECANT_ML);
+      const sz = frag.sizes[(isDecant ? selectedDecantSizeIndex[frag.id] : selectedSizeIndex[frag.id]) ?? 0] || frag.sizes[0];
       const m = getDealMetrics(frag, sz);
       const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — Lowest vetted price: $${m.best.price.toFixed(2)} at ${m.best.store} (6-mo avg: $${sz.rollingAvg} | MSRP: $${sz.retail}) → ${m.best.url}`;
       navigator.clipboard.writeText(text);
@@ -994,6 +1437,7 @@
       localStorage.setItem("itn_watchlist", JSON.stringify([...watchlist]));
       updateWatchlistBadge();
       renderFragranceGrid();
+      if (document.getElementById("searchInput").value.trim()) renderSearchResults();
     }
 
     function toggleModalWatchlist() {
@@ -1022,6 +1466,7 @@
 
     function toggleWatchlistOnly() {
       watchlistOnly = !watchlistOnly;
+      if (watchlistOnly) setMainTab("bottles");
       updateWatchlistBadge();
       applyFilters();
     }
@@ -1043,7 +1488,7 @@
       document.getElementById("tierFilter").value = "all";
       document.getElementById("sizeFilter").value = "all";
       document.getElementById("storeScopeFilter").value = "all";
-      document.getElementById("sortSelect").value = "savings";
+      document.getElementById("sortSelect").value = "pctHigh";
       watchlistOnly = false;
       updateWatchlistBadge();
       applyFilters();
@@ -1087,7 +1532,7 @@
     }
 
     function exportCatalogJSON() {
-      const blob = new Blob([JSON.stringify({ updatedAt: new Date().toISOString(), fragrances }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ updatedAt: new Date().toISOString(), fragrances, decants }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1112,6 +1557,9 @@
       updateWatchlistBadge();
       renderBestDeals();
       renderFragranceGrid();
+      renderDecantsTab();
+      renderCouponsTab();
+      renderSearchResults();
     }
 
     renderAll();
