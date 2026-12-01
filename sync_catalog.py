@@ -158,12 +158,10 @@ def classify_tier(house: str) -> str:
     return "Designer"
 
 
-def normalize_cj_store_name(adv_name: str, link: str) -> str:
+def normalize_cj_store_name(adv_name: str, link: str, adv_id: str = "") -> str:
     text = f"{adv_name} {link}".lower()
-    if "jomashop" in text:
+    if "jomashop" in text or adv_id == "2746548":
         return "Jomashop"
-    if "perfumespot" in text or "perfume spot" in text:
-        return "The Perfume Spot"
     if "fragranceshop" in text or "fragrance shop" in text:
         return "FragranceShop"
     return adv_name.strip() or "CJ Partner"
@@ -180,15 +178,18 @@ def fetch_cj_products():
         print("[CJ API] Missing credentials; skipping CJ sync.")
         return [], []
 
-    advertiser_ids = [a.strip() for a in advertiser_raw.split(",") if a.strip()]
-    targets = [[adv_id] for adv_id in advertiser_ids] if advertiser_ids else [[]]
+    advertiser_ids = [a.strip() for a in advertiser_raw.split(",") if a.strip().isdigit()]
+    targets = advertiser_ids if advertiser_ids else [""]
 
     bottles = []
     decants = []
-    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait", "perfume"]
+    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait"]
 
-    for partner_group in targets:
-        partner_filter = f"partnerIds: {json.dumps(partner_group)}," if partner_group else ""
+    for adv_id in targets:
+        adv_bottles = 0
+        adv_decants = 0
+        partner_filter = f"partnerIds: [{adv_id}]," if adv_id else ""
+
         for kw in keywords_list:
             query = f"""
             {{
@@ -196,8 +197,9 @@ def fetch_cj_products():
                 companyId: "{company_id}",
                 {partner_filter}
                 keywords: "{kw}",
-                limit: 100
+                limit: 1000
               ) {{
+                totalCount
                 resultList {{
                   title
                   brand
@@ -220,17 +222,19 @@ def fetch_cj_products():
                 },
             )
             try:
-                with urllib.request.urlopen(req, timeout=25) as resp:
+                with urllib.request.urlopen(req, timeout=30) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
             except Exception as exc:
-                print(f"[CJ API] Query '{kw}' failed: {exc}")
+                print(f"[CJ API][{adv_id or 'ALL'}] Query '{kw}' failed: {exc}")
                 continue
 
             if data.get("errors"):
-                print(f"[CJ API] GraphQL error on '{kw}': {data['errors']}")
+                print(f"[CJ API][{adv_id or 'ALL'}] GraphQL error on '{kw}': {data['errors']}")
                 continue
 
-            results = (((data.get("data") or {}).get("products") or {}).get("resultList")) or []
+            products_node = (data.get("data") or {}).get("products") or {}
+            results = products_node.get("resultList") or []
+
             for item in results:
                 title = (item.get("title") or "").strip()
                 brand = (item.get("brand") or "Designer").strip()
@@ -239,7 +243,7 @@ def fetch_cj_products():
                 if not title or not link:
                     continue
 
-                if any(skip in title.lower() for skip in ["gift set", "lotion", "deodorant", "aftershave", "shower gel", "empty"]):
+                if any(skip in title.lower() for skip in ["gift set", "lotion", "deodorant", "aftershave", "shower gel", "empty", "watch", "sunglasses"]):
                     continue
 
                 try:
@@ -252,7 +256,7 @@ def fetch_cj_products():
                 if price <= 0 or price > 1500:
                     continue
 
-                store_name = normalize_cj_store_name(adv_name, link)
+                store_name = normalize_cj_store_name(adv_name, link, adv_id)
                 size_ml = extract_size_ml(title)
                 is_tester = "tester" in title.lower()
                 clean_name, slug = normalize_title(title, brand)
@@ -272,6 +276,7 @@ def fetch_cj_products():
                             "url": link,
                         }
                     })
+                    adv_decants += 1
                 elif size_ml >= MIN_BOTTLE_ML and price >= 25:
                     retail = round(reg_price) if reg_price > price else round(price * 1.35)
                     bottles.append({
@@ -291,9 +296,12 @@ def fetch_cj_products():
                             "url": link,
                         }
                     })
+                    adv_bottles += 1
             time.sleep(0.4)
 
-    print(f"[CJ API] Collected {len(bottles)} full bottles and {len(decants)} samples")
+        print(f"[CJ API][Advertiser {adv_id or 'ALL'}] Collected {adv_bottles} bottles & {adv_decants} samples")
+
+    print(f"[CJ API Total] Collected {len(bottles)} full bottles and {len(decants)} samples")
     return bottles, decants
 
 
