@@ -1,7 +1,0 @@
-in-the-nose/
-├── index.html                          <-- Download from the Canvas card above
-├── sync_catalog.py                     <-- Full-catalog scraper & normalizer (below)
-├── feeds/                              <-- Optional folder for CJ Affiliate CSV product feeds
-└── .github/
-    └── workflows/
-        └── update-prices.yml           <-- Scheduled GitHub Action (below)
