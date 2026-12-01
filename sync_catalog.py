@@ -36,14 +36,6 @@ AFFILIATE_CONFIG = {
         "url_template": "https://parfums-hdys.myshopify.com?ref=kelwin_rios",
         "shopify": True,
     },
-    "mystic": {
-        "name": "Mystic Perfume",
-        "domain": "mysticperfume.com",
-        "is_affiliate": True,
-        "badge": "Partner Link",
-        "url_template": "https://mysticperfume.com/kelwinrios",
-        "shopify": True,
-    },
     "perfumespot": {
         "name": "The Perfume Spot",
         "domain": "theperfumespot.com",
@@ -407,7 +399,6 @@ def build_catalog():
     final_fragrances = []
     for slug, frag in grouped.items():
         sizes_list = []
-        # Sort standard retail full bottles first, largest size first (100ml/125ml before 50ml/30ml)
         sorted_sizes = sorted(
             frag["sizes_map"].items(),
             key=lambda x: (x[1]["isTester"], -x[1]["ml"])
