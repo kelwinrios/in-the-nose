@@ -180,15 +180,16 @@ def normalize_cj_store_name(adv_name: str, link: str) -> str:
 def fetch_cj_products():
     """Fetches live fragrance products & affiliate links from CJ Product Search GraphQL API."""
     token = os.environ.get("CJ_PERSONAL_TOKEN", "").strip()
+    company_id = os.environ.get("CJ_COMPANY_ID", "").strip()
     website_id = os.environ.get("CJ_WEBSITE_ID", "").strip()
     advertiser_raw = os.environ.get("CJ_ADVERTISER_IDS", "").strip()
 
-    if not token or not website_id:
-        print("[CJ API] Missing CJ_PERSONAL_TOKEN or CJ_WEBSITE_ID; skipping CJ sync.")
+    if not token or not company_id or not website_id:
+        print("[CJ API] Missing CJ_PERSONAL_TOKEN, CJ_COMPANY_ID, or CJ_WEBSITE_ID; skipping CJ sync.")
         return [], []
 
     advertiser_ids = [a.strip() for a in advertiser_raw.split(",") if a.strip()]
-    partner_filter = f'partnerIds: {json.dumps(advertiser_ids)},' if advertiser_ids else ""
+    partner_filter = f"partnerIds: {json.dumps(advertiser_ids)}," if advertiser_ids else ""
 
     bottles = []
     decants = []
@@ -198,7 +199,7 @@ def fetch_cj_products():
         query = f"""
         {{
           products(
-            companyId: "{website_id}",
+            companyId: "{company_id}",
             {partner_filter}
             keywords: "{kw}",
             limit: 100
@@ -207,9 +208,11 @@ def fetch_cj_products():
               title
               brand
               advertiserName
-              link
               price {{ amount }}
               salePrice {{ amount }}
+              linkCode(pid: "{website_id}") {{
+                clickUrl
+              }}
             }}
           }}
         }}
@@ -229,11 +232,15 @@ def fetch_cj_products():
             print(f"[CJ API] Query '{kw}' failed: {exc}")
             continue
 
+        if data.get("errors"):
+            print(f"[CJ API] GraphQL error on '{kw}': {data['errors']}")
+            continue
+
         results = (((data.get("data") or {}).get("products") or {}).get("resultList")) or []
         for item in results:
             title = (item.get("title") or "").strip()
             brand = (item.get("brand") or "Designer").strip()
-            link = (item.get("link") or "").strip()
+            link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
             adv_name = (item.get("advertiserName") or "").strip()
             if not title or not link:
                 continue
@@ -293,97 +300,6 @@ def fetch_cj_products():
         time.sleep(0.4)
 
     print(f"[CJ API] Collected {len(bottles)} full bottles and {len(decants)} samples")
-    return bottles, decants
-
-
-def fetch_shopify_store(store_key: str, cfg: dict):
-    bottles = []
-    decants = []
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; InTheNoseCatalogSync/1.0)"}
-
-    for page in range(1, 15):
-        url = f"https://{cfg['domain']}/products.json?limit=250&page={page}"
-        try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except Exception as exc:
-            print(f"[{cfg['name']}] Page {page} stopped: {exc}")
-            break
-
-        products = data.get("products", [])
-        if not products:
-            break
-
-        for prod in products:
-            title = prod.get("title", "").strip()
-            vendor = prod.get("vendor", "").strip() or "Fragrance House"
-            handle = prod.get("handle", "")
-            tags = [t.strip() for t in prod.get("tags", []) if isinstance(t, str)]
-
-            if any(skip in title.lower() for skip in ["gift card", "empty bottle", "atomizer case"]):
-                continue
-
-            for var in prod.get("variants", []):
-                if not var.get("available", False):
-                    continue
-                try:
-                    price = float(var.get("price", 0))
-                    compare_at = float(var.get("compare_at_price") or 0)
-                except ValueError:
-                    continue
-
-                var_title = var.get("title", "")
-                combined_text = f"{title} {var_title}"
-                size_ml = extract_size_ml(combined_text)
-                is_tester = "tester" in combined_text.lower()
-                clean_name, slug = normalize_title(title, vendor)
-
-                product_url = f"https://{cfg['domain']}/products/{handle}"
-                if cfg["is_affiliate"]:
-                    base = cfg["url_template"]
-                    if "?" in base and ("sca_ref=" in base or "ref=" in base):
-                        ref_query = base.split("?", 1)[1]
-                        product_url = f"https://{cfg['domain']}/products/{handle}?{ref_query}"
-                    else:
-                        product_url = base
-
-                if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-                    decants.append({
-                        "slug": f"decant-{slug}",
-                        "house": vendor,
-                        "name": clean_name,
-                        "notes": tags[:3] if tags else ["Vetted Sample"],
-                        "option": {
-                            "ml": size_ml,
-                            "label": f"{size_ml}ml Decant",
-                            "price": round(price, 2),
-                            "store": cfg["name"],
-                            "isAffiliate": cfg["is_affiliate"],
-                            "url": product_url,
-                        }
-                    })
-                elif size_ml >= MIN_BOTTLE_ML and 25 <= price <= 1500:
-                    bottles.append({
-                        "slug": slug,
-                        "name": clean_name,
-                        "house": vendor,
-                        "tier": classify_tier(vendor),
-                        "notes": tags[:4] if tags else ["Verified Stock"],
-                        "size_ml": size_ml,
-                        "is_tester": is_tester,
-                        "retail": round(compare_at) if compare_at > price else round(price * 1.32),
-                        "offer": {
-                            "store": cfg["name"],
-                            "price": round(price, 2),
-                            "isAffiliate": cfg["is_affiliate"],
-                            "badge": cfg["badge"],
-                            "url": product_url,
-                        }
-                    })
-        time.sleep(0.5)
-
-    print(f"[{cfg['name']}] Collected {len(bottles)} full bottles & {len(decants)} samples")
     return bottles, decants
 
 
