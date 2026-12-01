@@ -4,14 +4,13 @@ import json
 import os
 import re
 import time
-import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
 OUTPUT_FILE = "catalog.json"
 HISTORY_FILE = "price_history.json"
+MIN_BOTTLE_ML = 30  # Strictly exclude decants/samples under 30ml
 
-# Your 10 Creator Affiliate & Referral Partners
 AFFILIATE_CONFIG = {
     "aromatrail": {
         "name": "Aromatrail",
@@ -93,7 +92,6 @@ AFFILIATE_CONFIG = {
         "url_template": "https://i.refs.cc/t2UzW4DC?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODc5NzQ2MDYzfQ%3D%3D",
         "shopify": True,
     },
-    # Additional Vetted Grey-Market Discounters (No Amazon/Walmart)
     "aura": {
         "name": "Aura Fragrance",
         "domain": "aurafragrance.com",
@@ -187,14 +185,18 @@ def extract_size_ml(text: str) -> int:
     ml_match = re.search(r"(\d+(?:\.\d+)?)\s*ml\b", t)
     if ml_match:
         val = int(round(float(ml_match.group(1))))
-        if 5 <= val <= 500:
+        if 1 <= val <= 500:
             return val
     oz_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b", t)
     if oz_match:
         oz = float(oz_match.group(1))
-        mapping = {1.0: 30, 1.7: 50, 2.0: 60, 2.5: 75, 3.0: 90, 3.3: 100, 3.4: 100, 4.2: 125, 5.0: 150, 6.7: 200, 6.8: 200}
+        mapping = {
+            0.17: 5, 0.27: 8, 0.33: 10, 0.34: 10, 0.5: 15,
+            1.0: 30, 1.7: 50, 2.0: 60, 2.5: 75, 3.0: 90,
+            3.3: 100, 3.4: 100, 4.2: 125, 5.0: 150, 6.7: 200, 6.8: 200
+        }
         for k, v in mapping.items():
-            if abs(oz - k) <= 0.15:
+            if abs(oz - k) <= 0.08:
                 return v
         return int(round(oz * 29.57))
     return 100
@@ -204,7 +206,7 @@ def normalize_title(raw_title: str, vendor: str = ""):
     """Normalizes product titles so identical fragrances merge across stores."""
     clean = re.sub(r"\(.*?\)|\[.*?\]", " ", raw_title)
     clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|tester|new in box|nib|sealed|spray|for men|for women|unisex|by\s+" + re.escape(vendor) + r")\b",
+        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|new in box|nib|sealed|spray|for men|for women|unisex|by\s+" + re.escape(vendor) + r")\b",
         " ",
         clean,
         flags=re.IGNORECASE,
@@ -224,10 +226,10 @@ def classify_tier(house: str) -> str:
 
 
 def fetch_shopify_store(store_key: str, cfg: dict):
-    """Fetches active in-stock products from Shopify /products.json endpoints."""
+    """Fetches active in-stock full bottles (>= 30ml) from Shopify /products.json endpoints."""
     items = []
     headers = {"User-Agent": "Mozilla/5.0 (compatible; InTheNoseCatalogSync/1.0)"}
-    for page in range(1, 15):  # Up to 3,750 products per store
+    for page in range(1, 15):
         url = f"https://{cfg['domain']}/products.json?limit=250&page={page}"
         try:
             req = urllib.request.Request(url, headers=headers)
@@ -247,8 +249,7 @@ def fetch_shopify_store(store_key: str, cfg: dict):
             handle = prod.get("handle", "")
             tags = [t.strip() for t in prod.get("tags", []) if isinstance(t, str)]
 
-            # Skip obvious non-bottle accessories
-            if any(skip in title.lower() for skip in ["sample pack", "gift card", "empty bottle", "atomizer case"]):
+            if any(skip in title.lower() for skip in ["sample", "decant", "vial", "gift card", "empty bottle", "atomizer case"]):
                 continue
 
             for var in prod.get("variants", []):
@@ -259,18 +260,25 @@ def fetch_shopify_store(store_key: str, cfg: dict):
                     compare_at = float(var.get("compare_at_price") or 0)
                 except ValueError:
                     continue
-                if price < 15 or price > 1500:
-                    continue
 
                 var_title = var.get("title", "")
                 combined_text = f"{title} {var_title}"
+
+                if any(skip in var_title.lower() for skip in ["sample", "decant", "vial", "travel"]):
+                    continue
+
                 size_ml = extract_size_ml(combined_text)
+                if size_ml < MIN_BOTTLE_ML:
+                    continue
+
+                if price < 25 or price > 1500:
+                    continue
+
                 is_tester = "tester" in combined_text.lower()
                 clean_name, slug = normalize_title(title, vendor)
 
                 product_url = f"https://{cfg['domain']}/products/{handle}"
                 if cfg["is_affiliate"]:
-                    # Preserve affiliate referral parameters while deep-linking when supported
                     base = cfg["url_template"]
                     if "?" in base and ("sca_ref=" in base or "ref=" in base):
                         ref_query = base.split("?", 1)[1]
@@ -296,7 +304,7 @@ def fetch_shopify_store(store_key: str, cfg: dict):
                     },
                 })
         time.sleep(0.5)
-    print(f"[{cfg['name']}] Collected {len(items)} active variants")
+    print(f"[{cfg['name']}] Collected {len(items)} active full-bottle variants (>= {MIN_BOTTLE_ML}ml)")
     return items
 
 
@@ -315,13 +323,18 @@ def load_cj_feeds():
                     retail = float(row.get("RETAILPRICE") or 0)
                 except ValueError:
                     continue
-                if not title or not buy_url or price < 15:
+                if not title or not buy_url or price < 25:
+                    continue
+                if any(skip in title.lower() for skip in ["sample", "decant", "vial"]):
+                    continue
+
+                size_ml = extract_size_ml(title)
+                if size_ml < MIN_BOTTLE_ML:
                     continue
 
                 store_name = "Jomashop" if "jomashop" in buy_url.lower() else (
                     "The Perfume Spot" if "perfumespot" in buy_url.lower() else "FragranceShop"
                 )
-                size_ml = extract_size_ml(title)
                 is_tester = "tester" in title.lower()
                 clean_name, slug = normalize_title(title, brand)
 
@@ -359,6 +372,8 @@ def build_catalog():
 
     grouped = {}
     for entry in raw_entries:
+        if entry["size_ml"] < MIN_BOTTLE_ML:
+            continue
         slug = entry["slug"]
         if slug not in grouped:
             grouped[slug] = {
@@ -392,7 +407,12 @@ def build_catalog():
     final_fragrances = []
     for slug, frag in grouped.items():
         sizes_list = []
-        for s_key, s_data in sorted(frag["sizes_map"].items(), key=lambda x: (x[1]["ml"], x[1]["isTester"])):
+        # Sort standard retail full bottles first, largest size first (100ml/125ml before 50ml/30ml)
+        sorted_sizes = sorted(
+            frag["sizes_map"].items(),
+            key=lambda x: (x[1]["isTester"], -x[1]["ml"])
+        )
+        for s_key, s_data in sorted_sizes:
             offers = sorted(s_data["offers_by_store"].values(), key=lambda o: o["price"])
             if not offers:
                 continue
@@ -430,7 +450,6 @@ def build_catalog():
                 "sizes": sizes_list,
             })
 
-    # Prioritize bottles listed across multiple discounters first
     final_fragrances.sort(key=lambda f: (-max(len(s["offers"]) for s in f["sizes"]), f["house"], f["name"]))
 
     with open(HISTORY_FILE, "w", encoding="utf-8") as f:
