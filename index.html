@@ -1,4 +1,4 @@
-\<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -114,7 +114,7 @@
               </span>
             </div>
             <p class="text-[11px] text-parchment-200/75 tracking-wide mt-0.5">
-              18 Screened Discounters • Full Bottles & Decants • Zero 3rd-Party Marketplaces
+              17 Screened Discounters • Full Bottles & Decants • Zero 3rd-Party Marketplaces
             </p>
           </div>
         </a>
@@ -148,7 +148,7 @@
 
           <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 hover:bg-espresso-800 border border-brass-500/35 text-parchment-100 transition">
             <span>Vetted Stores</span>
-            <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">18</span>
+            <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">17</span>
           </button>
         </div>
       </div>
@@ -264,7 +264,7 @@
             </select>
 
             <select id="storeScopeFilter" onchange="renderBrowseGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
-              <option value="all">All 18 Vetted Discounters</option>
+              <option value="all">All 17 Vetted Discounters</option>
               <option value="affiliate">Creator Affiliate Partners Only (9)</option>
             </select>
 
@@ -448,16 +448,16 @@
       <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
         <div>
           <span class="text-[10px] uppercase tracking-widest text-brass-400 font-semibold">Zero Fake Tolerance</span>
-          <h3 class="font-serif text-2xl font-bold">18 Vetted Grey-Market Discounters</h3>
+          <h3 class="font-serif text-2xl font-bold">17 Vetted Grey-Market Discounters</h3>
         </div>
         <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg">×</button>
       </div>
       <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex gap-1.5">
-            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50">All Vetted (18)</button>
+            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50">All Vetted (17)</button>
             <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Creator Affiliate Partners (9)</button>
-            <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Other Vetted Stores (9)</button>
+            <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Other Vetted Stores (8)</button>
           </div>
           <span class="text-[11px] text-espresso-700">3rd-party marketplaces excluded</span>
         </div>
@@ -468,24 +468,23 @@
 
   <script>
     const MIN_BOTTLE_ML = 30;
-    const EXCLUDED_STORES = new Set(["mystic perfume"]);
+    const EXCLUDED_STORES = new Set(["mystic perfume", "fragrancebuy"]);
 
-    // 18 Vetted Discounters (9 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
+    // 17 Vetted Discounters (9 Creator Affiliate Partners + 8 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
     const VETTED_STORES = [
       { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
       { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner Link", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Customizable fragrances & unique scents" },
       { name: "HDYS Parfums", isAffiliate: true, badge: "Partner Discount", url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios", note: "Discounts on designer & niche fragrances" },
+      { name: "FragFlex", isAffiliate: true, badge: "Partner Link", url: "https://i.refs.cc/oexkeSxR", note: "North American grey-market discounter — partner link" },
       { name: "The Perfume Spot", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.jdoqocy.com/click-101227765-15735425", note: "Established grey-market discounter" },
       { name: "Jomashop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Deep discounts on niche & designer" },
       { name: "FragranceShop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Top-brand fragrances at low prices" },
       { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "Luxury handcrafted fragrances — 10% off via link" },
-      { name: "Fragrancebuy", isAffiliate: true, badge: "$5 CAD Off 1st Order", url: "http://share.fragbuy.ca/Tf6DOdou?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODcyMTgxODE2fQ%3D%3D", note: "$5 CAD off first order" },
       { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off 1st Order", url: "https://i.refs.cc/t2UzW4DC?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODc5NzQ2MDYzfQ%3D%3D", note: "$5 off first order" },
       { name: "Aura Fragrance", isAffiliate: false, badge: "Vetted Grey-Market", url: "https://www.aurafragrance.com", note: "Ultra-low niche & designer restocks" },
       { name: "Venba Fragrance", isAffiliate: false, badge: "Vetted Niche", url: "https://www.venbafragrance.com", note: "Trusted niche & tester specialist" },
       { name: "Fragrance Nevaeh", isAffiliate: false, badge: "Vetted Boutique", url: "https://fragrance-nevaeh.com", note: "High-end & niche boutique discounter" },
       { name: "FragranceLord", isAffiliate: false, badge: "Vetted Discounter", url: "https://fragrancelord.com", note: "Authentic niche & designer inventory" },
-      { name: "FragFlex", isAffiliate: false, badge: "Vetted Discounter", url: "https://fragflex.com", note: "North American grey-market discounter" },
       { name: "EdiscountPerfumes", isAffiliate: false, badge: "Vetted Discounter", url: "https://ediscountperfumes.com", note: "Strong deals on testers & gift sets" },
       { name: "ScentsAngel", isAffiliate: false, badge: "Vetted Niche", url: "https://www.scentsangel.com", note: "Curated luxury & niche inventory" },
       { name: "MaxAroma", isAffiliate: false, badge: "Vetted Luxury", url: "https://www.maxaroma.com", note: "Authorized & grey-market luxury house stock" },
@@ -503,13 +502,13 @@
         url: "https://refrr.app/Vkp3BS0dTM/92064"
       },
       {
-        store: "Fragrancebuy",
-        code: "$5 CAD Referral Credit",
+        store: "FragFlex",
+        code: "Partner Link Active",
         copyText: null,
-        discount: "$5 CAD Off 1st Order",
-        details: "Unlocks a $5 CAD reward voucher on your first order through the partner invite.",
+        discount: "Partner Referral Perk",
+        details: "Opens FragFlex with your creator referral link applied.",
         isAffiliate: true,
-        url: "http://share.fragbuy.ca/Tf6DOdou?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODcyMTgxODE2fQ%3D%3D"
+        url: "https://i.refs.cc/oexkeSxR"
       },
       {
         store: "PerfumeOnline",
@@ -714,11 +713,11 @@
         sizes: [
           {
             ml: 150, label: "150ml", isTester: false, retail: 195, histLow: 122, histHigh: 158, rollingAvg: 139,
-            offers: [makeOffer("Fragrancebuy", 125.00), makeOffer("Jomashop", 131.99)]
+            offers: [makeOffer("FragFlex", 125.00), makeOffer("Jomashop", 131.99)]
           },
           {
             ml: 100, label: "100ml", isTester: false, retail: 165, histLow: 96, histHigh: 132, rollingAvg: 114,
-            offers: [makeOffer("Fragrancebuy", 99.50), makeOffer("PerfumeOnline", 102.00), makeOffer("Jomashop", 108.99)]
+            offers: [makeOffer("FragFlex", 99.50), makeOffer("PerfumeOnline", 102.00), makeOffer("Jomashop", 108.99)]
           }
         ]
       },
@@ -848,6 +847,20 @@
       }
     ];
 
+    function normalizeOffer(o) {
+      const storeName = (o.store || "").trim();
+      const mapped = STORE_MAP[storeName];
+      if (mapped) {
+        return {
+          ...o,
+          isAffiliate: mapped.isAffiliate,
+          badge: mapped.badge,
+          url: mapped.isAffiliate && (!o.url || o.url.includes("fragflex.com")) ? mapped.url : (o.url || mapped.url)
+        };
+      }
+      return o;
+    }
+
     function sanitizeFragrances(list) {
       return list
         .map(frag => {
@@ -855,7 +868,9 @@
             .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
             .map(s => ({
               ...s,
-              offers: (s.offers || []).filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
+              offers: (s.offers || [])
+                .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
+                .map(normalizeOffer)
             }))
             .filter(s => s.offers.length > 0)
             .sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
@@ -891,7 +906,9 @@
         if (payload && Array.isArray(payload.decants) && payload.decants.length > 0) {
           decants = payload.decants.map(d => ({
             ...d,
-            options: (d.options || []).filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
+            options: (d.options || [])
+              .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
+              .map(normalizeOffer)
           })).filter(d => d.options.length > 0);
           renderDecantsGrid();
         }
@@ -1198,12 +1215,13 @@
         (item.options || []).forEach(opt => {
           if (EXCLUDED_STORES.has((opt.store || "").toLowerCase().trim())) return;
           if (sizeFilter !== "all" && String(opt.ml) !== sizeFilter) return;
+          const normalized = normalizeOffer(opt);
           rows.push({
             house: item.house,
             name: item.name,
             notes: item.notes || [],
-            ...opt,
-            ppml: opt.price / (opt.ml || 1)
+            ...normalized,
+            ppml: normalized.price / (normalized.ml || 1)
           });
         });
       });
@@ -1248,7 +1266,7 @@
 
     function renderCouponsGrid() {
       const grid = document.getElementById("couponsGrid");
-      grid.innerHTML = ACTIVE_COUPONS.map((c, idx) => `
+      grid.innerHTML = ACTIVE_COUPONS.map(c => `
         <div class="rounded-xl bg-parchment-100/85 border border-parchment-300 p-4 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
