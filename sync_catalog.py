@@ -129,12 +129,29 @@ BRAND_ALIASES = {
     "giorgio armani": "Giorgio Armani",
     "armani": "Giorgio Armani",
     "dolce & gabbana": "Dolce & Gabbana",
+    "dolce and gabbana": "Dolce & Gabbana",
     "dolce gabbana": "Dolce & Gabbana",
     "jean paul gaultier": "Jean Paul Gaultier",
     "jpg": "Jean Paul Gaultier",
     "paco rabanne": "Rabanne",
     "rabanne": "Rabanne",
     "viktor & rolf": "Viktor & Rolf",
+    "viktor and rolf": "Viktor & Rolf",
+    "frederic malle": "Frederic Malle",
+    "editions de parfums frederic malle": "Frederic Malle",
+    "roja parfums": "Roja",
+    "roja dove": "Roja",
+    "roja": "Roja",
+    "maison margiela": "Maison Margiela",
+    "replica": "Maison Margiela",
+    "acqua di parma": "Acqua di Parma",
+    "bond no 9": "Bond No. 9",
+    "bond no. 9": "Bond No. 9",
+    "penhaligons": "Penhaligon's",
+    "penhaligon's": "Penhaligon's",
+    "tiziana terenzi": "Tiziana Terenzi",
+    "bdk": "BDK Parfums",
+    "bdk parfums": "BDK Parfums",
 }
 
 NICHE_BRANDS = {
@@ -142,12 +159,16 @@ NICHE_BRANDS = {
     "nishane", "xerjoff", "amouage", "byredo", "le labo", "kilian", "argos",
     "roja", "clive christian", "memo paris", "pdm", "mancera", "montale",
     "bdk parfums", "ex nihilo", "frederic malle", "penhaligon's", "tiziana terenzi",
-    "acqua di parma", "diptyque", "jo malone", "bond no. 9", "maison margiela"
+    "acqua di parma", "diptyque", "jo malone", "bond no. 9", "maison margiela",
+    "ortoparisi", "orto parisi", "nasomatto", "sospiro", "casamorati",
+    "electimuss", "stephane humbert lucas", "zoologist", "mind games", "ath",
+    "aaron terence hughes", "vilhelm", "fragrance du bois", "thameen", "ormonde jayne"
 }
 
 HIGH_END_BRANDS = {
     "tom ford", "louis vuitton", "chanel", "guerlain", "celine", "ysl",
-    "yves saint laurent", "dior", "christian dior"
+    "yves saint laurent", "dior", "christian dior", "hermes", "cartier", "loewe",
+    "bvlgari", "bulgari", "givenchy", "valentino", "prada"
 }
 
 STORE_VENDOR_NAMES = {
@@ -155,7 +176,8 @@ STORE_VENDOR_NAMES = {
     "fragflex", "perfumeonline", "aura fragrance", "venba fragrance",
     "fragrance nevaeh", "fragrancelord", "scentsangel", "jomashop",
     "fragranceshop", "the perfume spot", "maxaroma", "fragrance.com",
-    "ediscountperfumes", "fragrance house"
+    "ediscountperfumes", "fragrance house", "designer house", "default",
+    "warehouse", "store", "perfume", "fragrance", "niche"
 }
 
 KNOWN_HOUSES = sorted(
@@ -164,14 +186,20 @@ KNOWN_HOUSES = sorted(
         "paco rabanne", "rabanne", "valentino", "prada", "gucci", "burberry",
         "dolce & gabbana", "dolce gabbana", "givenchy", "hermes", "guerlain",
         "azzaro", "viktor & rolf", "montblanc", "bvlgari", "acqua di parma",
-        "diptyque", "jo malone", "bond no. 9", "maison margiela", "marly"
+        "diptyque", "jo malone", "bond no. 9", "maison margiela", "marly",
+        "carolina herrera", "hugo boss", "boss", "calvin klein", "davidoff",
+        "issey miyake", "kenzo", "lacoste", "lancome", "mugler", "thierry mugler",
+        "narciso rodriguez", "ralph lauren", "coach", "jimmy choo", "mercedes-benz",
+        "bentley", "ferrari", "dunhill", "john varvatos", "abercrombie & fitch",
+        "hollister", "nautica", "salvatore ferragamo", "ferragamo", "moschino",
+        "missoni", "rochas", "lalique", "boucheron", "van cleef & arpels"
     },
     key=len,
     reverse=True,
 )
 
 STRICT_CONCENTRATION_RE = re.compile(
-    r"\b(eau de parfum|edp|eau de toilette|edt|eau de cologne|edc|parfum|extrait|cologne|eau fraiche)\b",
+    r"\b(eau de parfum|edp|eau de toilette|edt|eau de cologne|edc|parfum|extrait|cologne|eau fraiche|elixir)\b",
     re.IGNORECASE,
 )
 
@@ -199,6 +227,8 @@ NON_FRAGRANCE_EXCLUDE_TERMS = (
     "body wash", "body spray", "body mist", "hair mist", "candle", "diffuser",
     "soap", "powder", "balm", "oil", "empty", "case", "refill"
 )
+
+CONC_SUFFIXES = ("-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir")
 
 
 def get_cad_to_usd_rate() -> float:
@@ -228,13 +258,20 @@ def strip_accents(text: str) -> str:
 
 def resolve_house(raw_vendor: str, raw_title: str = "") -> str:
     v_clean = strip_accents(raw_vendor).strip()
-    if v_clean and v_clean.lower() not in STORE_VENDOR_NAMES:
-        return BRAND_ALIASES.get(v_clean.lower(), v_clean)
+    v_low = v_clean.lower()
+    if v_low in BRAND_ALIASES:
+        return BRAND_ALIASES[v_low]
+    for h in KNOWN_HOUSES:
+        if v_low == h.lower():
+            return BRAND_ALIASES.get(h.lower(), h.title() if h.islower() else h)
 
     t_clean = strip_accents(raw_title).lower()
     for h in KNOWN_HOUSES:
-        if re.search(rf"\b{re.escape(h)}\b", t_clean):
-            return BRAND_ALIASES.get(h, h.title())
+        if re.search(rf"\b{re.escape(h.lower())}\b", t_clean):
+            return BRAND_ALIASES.get(h.lower(), h.title() if h.islower() else h)
+
+    if v_clean and v_low not in STORE_VENDOR_NAMES:
+        return v_clean
     return "Designer House"
 
 
@@ -331,6 +368,8 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
         clean = re.sub(rf"\b{re.escape(strip_accents(house))}\b", " ", clean, flags=re.IGNORECASE)
     if raw_vendor:
         clean = re.sub(rf"\b{re.escape(strip_accents(raw_vendor))}\b", " ", clean, flags=re.IGNORECASE)
+    for alias in BRAND_ALIASES:
+        clean = re.sub(rf"\b{re.escape(alias)}\b", " ", clean, flags=re.IGNORECASE)
 
     conc_map = [
         (r"\beau\s+de\s+parfum\b", "EDP"),
@@ -345,42 +384,62 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     for pattern, repl in conc_map:
         clean = re.sub(pattern, repl, clean, flags=re.IGNORECASE)
 
-    # Strip sizes, packaging descriptors, and all gender labels (including "For Man/Woman")
     clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|new in box|nib|sealed|in box|no box|spray|vaporisateur|natural|for\s+(?:men|women|man|woman|him|her)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*/\s*(?:man|woman|men|women)|men's|women's|ladies|unisex|pour\s+(?:homme|femme)|by)\b",
+        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|millesime|authentic|100%|for\s+(?:men|women|man|woman|him|her)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*/\s*(?:man|woman|men|women)|men's|women's|mens|womens|ladies|unisex|pour\s+(?:homme|femme)|by)\b",
         " ",
         clean,
         flags=re.IGNORECASE,
     )
-    clean = re.sub(r"['’`/]", " ", clean)
-    clean = re.sub(r"\s+", " ", clean).strip(" -–—|:,.")
+    clean = re.sub(r"['’`/&\-–—|:,.*]", " ", clean)
+    clean = re.sub(r"\s+", " ", clean).strip()
+
+    if re.search(r"\bfor\s+her\b", strip_accents(raw_title), flags=re.IGNORECASE) and "for her" not in clean.lower():
+        clean = f"{clean} For Her".strip()
 
     display_name = clean or raw_title
     slug_key = re.sub(r"[^a-z0-9]+", "-", f"{house.lower()}-{display_name.lower()}").strip("-")
     return display_name, slug_key
 
 
-def merge_concentration_duplicates(grouped_bottles: dict) -> dict:
-    conc_suffixes = ("-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir")
-    base_to_targets = {}
+def strip_conc_from_slug(slug: str) -> str:
+    for suf in CONC_SUFFIXES:
+        if slug.endswith(suf):
+            return slug[: -len(suf)]
+    return slug
 
-    for slug in grouped_bottles:
-        for suf in conc_suffixes:
-            if slug.endswith(suf):
-                base = slug[: -len(suf)]
-                base_to_targets.setdefault(base, []).append(slug)
-                break
 
-    for base_slug, targets in base_to_targets.items():
-        if base_slug in grouped_bottles and len(targets) == 1:
-            target_slug = targets[0]
-            src = grouped_bottles.pop(base_slug)
-            dst = grouped_bottles[target_slug]
+def merge_catalog_duplicates(grouped_bottles: dict) -> dict:
+    """Catalog-wide deduplication across ALL houses: merges bare vs. concentration entries and collapses identical house+base-name pairs."""
+    base_to_slugs = {}
+    for slug in list(grouped_bottles.keys()):
+        base = strip_conc_from_slug(slug)
+        base_to_slugs.setdefault(base, []).append(slug)
+
+    for base_slug, slugs in base_to_slugs.items():
+        if len(slugs) <= 1:
+            continue
+
+        # Prefer a concentration-labeled slug if one exists (e.g., '-edp', '-edt', '-parfum', '-extrait')
+        conc_slugs = [s for s in slugs if s != base_slug]
+        if base_slug in grouped_bottles and len(conc_slugs) == 1:
+            keeper_slug = conc_slugs[0]
+            merge_sources = [base_slug]
+        else:
+            # Collapse multiple slugs sharing the exact same house + base name into the first/longest slug
+            ordered = sorted(slugs, key=lambda s: (-len(s), s))
+            keeper_slug = ordered[0]
+            merge_sources = ordered[1:]
+
+        keeper = grouped_bottles[keeper_slug]
+        for src_slug in merge_sources:
+            src = grouped_bottles.pop(src_slug, None)
+            if not src:
+                continue
             for s_key, s_bucket in src["sizes_map"].items():
-                if s_key not in dst["sizes_map"]:
-                    dst["sizes_map"][s_key] = s_bucket
+                if s_key not in keeper["sizes_map"]:
+                    keeper["sizes_map"][s_key] = s_bucket
                 else:
-                    dst_bucket = dst["sizes_map"][s_key]
+                    dst_bucket = keeper["sizes_map"][s_key]
                     dst_bucket["retail"] = max(dst_bucket["retail"], s_bucket["retail"])
                     for store, offer in s_bucket["offers_by_store"].items():
                         if store not in dst_bucket["offers_by_store"] or offer["price"] < dst_bucket["offers_by_store"][store]["price"]:
@@ -704,7 +763,7 @@ def build_catalog():
         if store not in s_bucket["offers_by_store"] or entry["offer"]["price"] < s_bucket["offers_by_store"][store]["price"]:
             s_bucket["offers_by_store"][store] = entry["offer"]
 
-    grouped_bottles = merge_concentration_duplicates(grouped_bottles)
+    grouped_bottles = merge_catalog_duplicates(grouped_bottles)
 
     final_fragrances = []
     for slug, frag in grouped_bottles.items():
