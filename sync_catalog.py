@@ -118,6 +118,11 @@ FRAGRANCE_INCLUDE_TERMS = (
     "parfum", "extrait", "cologne", "fragrance", "perfume", "eau fraiche", "elixir"
 )
 
+DECANT_KEYWORDS = (
+    "decant", "sample", "vial", "mini", "miniature", "splash", "dabber",
+    "rollerball", "roll-on", "travel spray", "travel size", "atomizer"
+)
+
 NON_FRAGRANCE_EXCLUDE_TERMS = (
     "watch", "watches", "automatic", "quartz", "chronograph", "dial", "strap",
     "bracelet", "sunglasses", "eyeglasses", "eyewear", "frame", "polarized",
@@ -130,26 +135,62 @@ NON_FRAGRANCE_EXCLUDE_TERMS = (
 )
 
 
-def extract_size_ml(text: str, default_if_missing: int = 100) -> int:
+def parse_single_size_ml(text: str) -> int:
+    """Extracts an explicit ml or fl oz volume from a single string; returns -1 if none found."""
     t = text.lower()
-    ml_match = re.search(r"(\d+(?:\.\d+)?)\s*ml\b", t)
-    if ml_match:
-        val = int(round(float(ml_match.group(1))))
-        if 1 <= val <= 500:
-            return val
-    oz_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b", t)
-    if oz_match:
-        oz = float(oz_match.group(1))
+    ml_matches = re.findall(r"(\d+(?:\.\d+)?)\s*ml\b", t)
+    if ml_matches:
+        vals = [int(round(float(m))) for m in ml_matches if 1 <= float(m) <= 500]
+        if vals:
+            # If multiple ml numbers appear, prefer the smallest to avoid decants listed under a 100ml parent title
+            return min(vals)
+
+    oz_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b", t)
+    if oz_matches:
         mapping = {
-            0.07: 2, 0.17: 5, 0.27: 8, 0.33: 10, 0.34: 10, 0.5: 15,
+            0.03: 1, 0.05: 2, 0.07: 2, 0.10: 3, 0.17: 5, 0.27: 8,
+            0.33: 10, 0.34: 10, 0.5: 15, 0.67: 20,
             1.0: 30, 1.7: 50, 2.0: 60, 2.5: 75, 3.0: 90,
             3.3: 100, 3.4: 100, 4.2: 125, 5.0: 150, 6.7: 200, 6.8: 200
         }
-        for k, v in mapping.items():
-            if abs(oz - k) <= 0.08:
-                return v
-        return int(round(oz * 29.57))
-    return default_if_missing
+        parsed = []
+        for raw_oz in oz_matches:
+            oz = float(raw_oz)
+            matched = None
+            for k, v in mapping.items():
+                if abs(oz - k) <= 0.06:
+                    matched = v
+                    break
+            parsed.append(matched if matched is not None else int(round(oz * 29.57)))
+        if parsed:
+            return min(parsed)
+    return -1
+
+
+def resolve_variant_size_ml(title: str, var_title: str = "") -> int:
+    """Checks variant title first so a 5ml variant under a 100ml product title is never misclassified."""
+    if var_title and var_title.lower().strip() not in ("default title", "default"):
+        v_ml = parse_single_size_ml(var_title)
+        if v_ml > 0:
+            return v_ml
+    return parse_single_size_ml(title)
+
+
+def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
+    combined = f"{title} {var_title}".lower()
+    if any(dk in combined for dk in DECANT_KEYWORDS):
+        return False
+    if size_ml < MIN_BOTTLE_ML:
+        return False
+    if price < 28 or price > 1500:
+        return False
+    # Price-per-ml floor prevents mislabeled decants/minis from posing as 100ml full bottles
+    ppml = price / float(size_ml)
+    if tier in ("Niche", "High-End Designer") and ppml < 0.45:
+        return False
+    if ppml < 0.25:
+        return False
+    return True
 
 
 def is_strict_fragrance(title: str, category: str = "") -> bool:
@@ -158,8 +199,7 @@ def is_strict_fragrance(title: str, category: str = "") -> bool:
         return False
     if not any(good in t for good in FRAGRANCE_INCLUDE_TERMS):
         return False
-    # Must explicitly state a liquid volume (ml or oz) so accessories/watches never pass
-    return extract_size_ml(title, default_if_missing=-1) > 0
+    return parse_single_size_ml(title) > 0
 
 
 def normalize_title(raw_title: str, vendor: str = ""):
@@ -284,10 +324,11 @@ def fetch_cj_products():
                     continue
 
                 store_name = normalize_cj_store_name(adv_name, link, adv_id)
-                size_ml = extract_size_ml(title, default_if_missing=-1)
+                size_ml = parse_single_size_ml(title)
                 if size_ml <= 0:
                     continue
 
+                tier = classify_tier(brand)
                 is_tester = "tester" in title.lower()
                 clean_name, slug = normalize_title(title, brand)
 
@@ -307,13 +348,13 @@ def fetch_cj_products():
                         }
                     })
                     adv_decants += 1
-                elif size_ml >= MIN_BOTTLE_ML and price >= 25:
+                elif is_valid_full_bottle(title, "", size_ml, price, tier):
                     retail = round(reg_price) if reg_price > price else round(price * 1.35)
                     bottles.append({
                         "slug": slug,
                         "name": clean_name,
                         "house": brand,
-                        "tier": classify_tier(brand),
+                        "tier": tier,
                         "notes": ["CJ Partner Feed"],
                         "size_ml": size_ml,
                         "is_tester": is_tester,
@@ -363,6 +404,8 @@ def fetch_shopify_store(store_key: str, cfg: dict):
             if any(bad in title.lower() for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
                 continue
 
+            tier = classify_tier(vendor)
+
             for var in prod.get("variants", []):
                 if not var.get("available", False):
                     continue
@@ -372,10 +415,13 @@ def fetch_shopify_store(store_key: str, cfg: dict):
                 except ValueError:
                     continue
 
-                var_title = var.get("title", "")
-                combined_text = f"{title} {var_title}"
-                size_ml = extract_size_ml(combined_text)
-                is_tester = "tester" in combined_text.lower()
+                var_title = var.get("title", "").strip()
+                combined_text = f"{title} {var_title}".lower()
+                size_ml = resolve_variant_size_ml(title, var_title)
+                if size_ml <= 0:
+                    continue
+
+                is_tester = "tester" in combined_text
                 clean_name, slug = normalize_title(title, vendor)
 
                 product_url = f"https://{cfg['domain']}/products/{handle}"
@@ -387,7 +433,7 @@ def fetch_shopify_store(store_key: str, cfg: dict):
                     else:
                         product_url = base
 
-                if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
+                if (1 <= size_ml <= MAX_DECANT_ML or any(dk in combined_text for dk in DECANT_KEYWORDS)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
                     decants.append({
                         "slug": f"decant-{slug}",
                         "house": vendor,
@@ -402,12 +448,12 @@ def fetch_shopify_store(store_key: str, cfg: dict):
                             "url": product_url,
                         }
                     })
-                elif size_ml >= MIN_BOTTLE_ML and 25 <= price <= 1500:
+                elif is_valid_full_bottle(title, var_title, size_ml, price, tier):
                     bottles.append({
                         "slug": slug,
                         "name": clean_name,
                         "house": vendor,
-                        "tier": classify_tier(vendor),
+                        "tier": tier,
                         "notes": tags[:4] if tags else ["Verified Stock"],
                         "size_ml": size_ml,
                         "is_tester": is_tester,
