@@ -113,7 +113,6 @@ HIGH_END_BRANDS = {
     "yves saint laurent", "dior", "christian dior"
 }
 
-# Exact word-boundary match required in the product TITLE itself
 STRICT_CONCENTRATION_RE = re.compile(
     r"\b(eau de parfum|edp|eau de toilette|edt|eau de cologne|edc|parfum|extrait|cologne|eau fraiche)\b",
     re.IGNORECASE,
@@ -125,18 +124,26 @@ DECANT_KEYWORDS = (
 )
 
 NON_FRAGRANCE_EXCLUDE_TERMS = (
+    # Apparel / clothing / textiles
+    "cape", "tuxedo", "blazer", "jacket", "coat", "parka", "trench", "gown",
+    "dress", "skirt", "trousers", "pants", "jeans", "shorts", "jumpsuit",
+    "suit", "shirt", "blouse", "sweater", "cardigan", "hoodie", "pullover",
+    "silk", "wool", "cashmere", "satin", "crepe", "denim", "linen", "velvet",
+    "fleece", "nylon", "polyester", "cotton", "ladies", "womens", "women's",
+    # Watches / eyewear / jewelry / accessories
     "watch", "watches", "automatic", "quartz", "chronograph", "dial", "strap",
     "bracelet", "sunglasses", "eyeglasses", "eyewear", "frame", "polarized",
     "handbag", "wallet", "tote", "crossbody", "backpack", "pouch", "clutch",
     "belt", "pen", "rollerball", "ballpoint", "fountain", "ring", "necklace",
     "earrings", "pendant", "cufflinks", "bangle", "shoe", "sneaker", "boot",
-    "loafer", "sandal", "scarf", "tie", "hat", "cap", "gift set", "set ",
-    "lotion", "cream", "serum", "cleanser", "moisturizer", "sunscreen", "spf",
-    "shampoo", "conditioner", "mask", "mascara", "lipstick", "lip gloss",
-    "foundation", "concealer", "blush", "eyeshadow", "eyeliner", "nail",
-    "deodorant", "aftershave", "after shave", "shower gel", "body wash",
-    "body spray", "body mist", "hair mist", "candle", "diffuser", "soap",
-    "powder", "balm", "oil", "empty", "case", "refill"
+    "loafer", "sandal", "scarf", "tie", "hat", "cap",
+    # Sets / skincare / haircare / bath / home
+    "gift set", "set ", "lotion", "cream", "serum", "cleanser", "moisturizer",
+    "sunscreen", "spf", "shampoo", "conditioner", "mask", "mascara",
+    "lipstick", "lip gloss", "foundation", "concealer", "blush", "eyeshadow",
+    "eyeliner", "nail", "deodorant", "aftershave", "after shave", "shower gel",
+    "body wash", "body spray", "body mist", "hair mist", "candle", "diffuser",
+    "soap", "powder", "balm", "oil", "empty", "case", "refill"
 )
 
 
@@ -181,6 +188,8 @@ def resolve_variant_size_ml(title: str, var_title: str = "") -> int:
 
 def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
     combined = f"{title} {var_title}".lower()
+    if any(bad in combined for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
+        return False
     if any(dk in combined for dk in DECANT_KEYWORDS):
         return False
     if size_ml < MIN_BOTTLE_ML:
@@ -199,21 +208,14 @@ def is_strict_fragrance(title: str, category: str = "", adv_category: str = "") 
     t_low = title.lower()
     cat_low = f"{category} {adv_category}".lower()
 
-    # 1. Block any non-fragrance term in title or category
     if any(bad in t_low for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
         return False
-    if any(bad in cat_low for bad in ("watch", "eyewear", "sunglasses", "jewelry", "handbag", "apparel", "shoe", "skin care", "hair care", "makeup", "cosmetics")):
+    if any(bad in cat_low for bad in ("watch", "eyewear", "sunglasses", "jewelry", "handbag", "apparel", "clothing", "shoe", "skin care", "hair care", "makeup", "cosmetics")):
         return False
-
-    # 2. If CJ provided a category string, require it to explicitly say fragrance/perfume/cologne
     if cat_low.strip() and not any(w in cat_low for w in ("fragrance", "perfume", "cologne")):
         return False
-
-    # 3. Require an exact fragrance concentration in the product TITLE itself
     if not STRICT_CONCENTRATION_RE.search(title):
         return False
-
-    # 4. Require an explicit liquid bottle size (ml or oz)
     return parse_single_size_ml(title) > 0
 
 
