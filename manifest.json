@@ -1,0 +1,19 @@
+{
+  "name": "In The Nose — Vetted Fragrance Ledger",
+  "short_name": "In The Nose",
+  "description": "Compare vetted grey-market fragrance prices across 17 screened discounters.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F1E6",
+  "theme_color": "#1F1510",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231F1510'/%3E%3Crect x='36' y='36' width='440' height='440' rx='84' fill='none' stroke='%23C89B4B' stroke-width='14'/%3E%3Cpath d='M256 112v272M144 192h224M144 192l-40 88h80l-40-88zm224 0l-40 88h80l-40-88zM184 384h144' stroke='%23E3B866' stroke-width='18' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
