@@ -203,7 +203,6 @@ DECANT_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Whole-word exclusion regex so substrings like "Capri", "Sunset", "Voile", or "Penhaligon's" are NEVER falsely blocked
 NON_FRAGRANCE_RE = re.compile(
     r"\b("
     r"cape|tuxedo|blazer|jacket|coat|parka|trench|gown|dress|skirt|trousers|pants|jeans|shorts|jumpsuit|suit|shirt|blouse|sweater|cardigan|hoodie|pullover|"
@@ -284,7 +283,8 @@ def parse_single_size_ml(text: str) -> int:
     if ml_matches:
         vals = [int(round(float(m))) for m in ml_matches if 1 <= float(m) <= 500]
         if vals:
-            return min(vals)
+            full_vals = [v for v in vals if v >= MIN_BOTTLE_ML]
+            return max(full_vals) if full_vals else min(vals)
 
     oz_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b", t)
     if oz_matches:
@@ -304,20 +304,21 @@ def parse_single_size_ml(text: str) -> int:
                     break
             parsed.append(matched if matched is not None else int(round(oz * 29.57)))
         if parsed:
-            return min(parsed)
+            full_parsed = [v for v in parsed if v >= MIN_BOTTLE_ML]
+            return max(full_parsed) if full_parsed else min(parsed)
     return -1
 
 
 def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0) -> int:
-    if var_title and var_title.lower().strip() not in ("default title", "default"):
-        v_ml = parse_single_size_ml(var_title)
-        if v_ml > 0:
-            return v_ml
+    v_ml = parse_single_size_ml(var_title) if (var_title and var_title.lower().strip() not in ("default title", "default")) else -1
     t_ml = parse_single_size_ml(title)
+    if v_ml >= MIN_BOTTLE_ML and t_ml >= MIN_BOTTLE_ML:
+        return max(v_ml, t_ml)
+    if v_ml > 0:
+        return v_ml
     if t_ml > 0:
         return t_ml
 
-    # If a store omits ml/oz from a full bottle listing (e.g. "Creed Aventus", price >= $45, not a sample), default to 100ml
     combined = f"{title} {var_title}"
     if not DECANT_RE.search(combined) and price >= 45:
         return 100
@@ -332,12 +333,12 @@ def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float,
         return False
     if size_ml < MIN_BOTTLE_ML:
         return False
-    if price < 28 or price > 1500:
+    if price < 25 or price > 2500:
         return False
     ppml = price / float(size_ml)
-    if tier in ("Niche", "High-End Designer") and ppml < 0.42:
+    if tier in ("Niche", "High-End Designer") and ppml < 0.30:
         return False
-    if ppml < 0.22:
+    if ppml < 0.18:
         return False
     return True
 
@@ -402,19 +403,14 @@ def strip_conc_from_slug(slug: str) -> str:
 
 
 def token_canonical_key(house: str, slug: str) -> str:
-    """Produces a word-order-independent key (e.g. 'Creed:absolu+aventus' == 'Creed:aventus+absolu')."""
     base = strip_conc_from_slug(slug)
     h_slug = re.sub(r"[^a-z0-9]+", "-", house.lower()).strip("-")
-    if base.startswith(h_slug + "-"):
-        name_part = base[len(h_slug) + 1 :]
-    else:
-        name_part = base
+    name_part = base[len(h_slug) + 1 :] if base.startswith(h_slug + "-") else base
     tokens = sorted(set(t for t in name_part.split("-") if t))
     return f"{h_slug}:{'+'.join(tokens)}"
 
 
 def merge_catalog_duplicates(grouped_bottles: dict) -> dict:
-    """Merges bare vs concentration slugs AND word-order inversions ('Absolu Aventus' vs 'Aventus Absolu') across all houses."""
     groups = {}
     for slug, item in list(grouped_bottles.items()):
         tkey = token_canonical_key(item["house"], slug)
@@ -424,7 +420,6 @@ def merge_catalog_duplicates(grouped_bottles: dict) -> dict:
         if len(slugs) <= 1:
             continue
 
-        # Prefer concentration-labeled slug if unambiguous, otherwise longest clean slug
         conc_slugs = [s for s in slugs if strip_conc_from_slug(s) != s]
         if len(conc_slugs) == 1:
             keeper_slug = conc_slugs[0]
@@ -558,7 +553,7 @@ def fetch_cj_products():
                     continue
 
                 price = sale_price if 0 < sale_price < reg_price else reg_price
-                if price <= 0 or price > 1500:
+                if price <= 0 or price > 2500:
                     continue
 
                 store_name = normalize_cj_store_name(adv_name, link, adv_id)
