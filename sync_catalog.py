@@ -113,9 +113,10 @@ HIGH_END_BRANDS = {
     "yves saint laurent", "dior", "christian dior"
 }
 
-FRAGRANCE_INCLUDE_TERMS = (
-    "eau de parfum", "edp", "eau de toilette", "edt", "eau de cologne", "edc",
-    "parfum", "extrait", "cologne", "fragrance", "perfume", "eau fraiche", "elixir"
+# Exact word-boundary match required in the product TITLE itself
+STRICT_CONCENTRATION_RE = re.compile(
+    r"\b(eau de parfum|edp|eau de toilette|edt|eau de cologne|edc|parfum|extrait|cologne|eau fraiche)\b",
+    re.IGNORECASE,
 )
 
 DECANT_KEYWORDS = (
@@ -129,9 +130,13 @@ NON_FRAGRANCE_EXCLUDE_TERMS = (
     "handbag", "wallet", "tote", "crossbody", "backpack", "pouch", "clutch",
     "belt", "pen", "rollerball", "ballpoint", "fountain", "ring", "necklace",
     "earrings", "pendant", "cufflinks", "bangle", "shoe", "sneaker", "boot",
-    "loafer", "sandal", "scarf", "tie", "hat", "cap", "gift set", "lotion",
+    "loafer", "sandal", "scarf", "tie", "hat", "cap", "gift set", "set ",
+    "lotion", "cream", "serum", "cleanser", "moisturizer", "sunscreen", "spf",
+    "shampoo", "conditioner", "mask", "mascara", "lipstick", "lip gloss",
+    "foundation", "concealer", "blush", "eyeshadow", "eyeliner", "nail",
     "deodorant", "aftershave", "after shave", "shower gel", "body wash",
-    "body cream", "body mist", "hair mist", "candle", "diffuser", "empty", "case"
+    "body spray", "body mist", "hair mist", "candle", "diffuser", "soap",
+    "powder", "balm", "oil", "empty", "case", "refill"
 )
 
 
@@ -142,7 +147,6 @@ def parse_single_size_ml(text: str) -> int:
     if ml_matches:
         vals = [int(round(float(m))) for m in ml_matches if 1 <= float(m) <= 500]
         if vals:
-            # If multiple ml numbers appear, prefer the smallest to avoid decants listed under a 100ml parent title
             return min(vals)
 
     oz_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b", t)
@@ -168,7 +172,6 @@ def parse_single_size_ml(text: str) -> int:
 
 
 def resolve_variant_size_ml(title: str, var_title: str = "") -> int:
-    """Checks variant title first so a 5ml variant under a 100ml product title is never misclassified."""
     if var_title and var_title.lower().strip() not in ("default title", "default"):
         v_ml = parse_single_size_ml(var_title)
         if v_ml > 0:
@@ -184,7 +187,6 @@ def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float,
         return False
     if price < 28 or price > 1500:
         return False
-    # Price-per-ml floor prevents mislabeled decants/minis from posing as 100ml full bottles
     ppml = price / float(size_ml)
     if tier in ("Niche", "High-End Designer") and ppml < 0.45:
         return False
@@ -193,12 +195,25 @@ def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float,
     return True
 
 
-def is_strict_fragrance(title: str, category: str = "") -> bool:
-    t = f"{title} {category}".lower()
-    if any(bad in t for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
+def is_strict_fragrance(title: str, category: str = "", adv_category: str = "") -> bool:
+    t_low = title.lower()
+    cat_low = f"{category} {adv_category}".lower()
+
+    # 1. Block any non-fragrance term in title or category
+    if any(bad in t_low for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
         return False
-    if not any(good in t for good in FRAGRANCE_INCLUDE_TERMS):
+    if any(bad in cat_low for bad in ("watch", "eyewear", "sunglasses", "jewelry", "handbag", "apparel", "shoe", "skin care", "hair care", "makeup", "cosmetics")):
         return False
+
+    # 2. If CJ provided a category string, require it to explicitly say fragrance/perfume/cologne
+    if cat_low.strip() and not any(w in cat_low for w in ("fragrance", "perfume", "cologne")):
+        return False
+
+    # 3. Require an exact fragrance concentration in the product TITLE itself
+    if not STRICT_CONCENTRATION_RE.search(title):
+        return False
+
+    # 4. Require an explicit liquid bottle size (ml or oz)
     return parse_single_size_ml(title) > 0
 
 
@@ -269,6 +284,7 @@ def fetch_cj_products():
                   title
                   brand
                   advertiserName
+                  advertiserCategory
                   googleProductCategory {{ name }}
                   price {{ amount }}
                   salePrice {{ amount }}
@@ -305,12 +321,13 @@ def fetch_cj_products():
                 title = (item.get("title") or "").strip()
                 brand = (item.get("brand") or "Designer").strip()
                 category = (((item.get("googleProductCategory") or {}).get("name")) or "").strip()
+                adv_category = (item.get("advertiserCategory") or "").strip()
                 link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
                 adv_name = (item.get("advertiserName") or "").strip()
                 if not title or not link:
                     continue
 
-                if not is_strict_fragrance(title, category):
+                if not is_strict_fragrance(title, category, adv_category):
                     continue
 
                 try:
