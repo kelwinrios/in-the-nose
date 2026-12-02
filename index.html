@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>In The Nose — Vetted Fragrance Prices & Grey-Market Ledger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F1510'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23C89B4B' stroke-width='2'/%3E%3Cpath d='M32 14v34M18 24h28M18 24l-5 11h10l-5-11zm28 0l-5 11h10l-5-11zM23 48h18' stroke='%23E3B866' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#1F1510" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231F1510'/%3E%3Crect x='12' y='12' width='156' height='156' rx='28' fill='none' stroke='%23C89B4B' stroke-width='5'/%3E%3Cpath d='M90 40v96M50 68h80M50 68l-14 31h28L50 68zm80 0l-14 31h28l-14-31zM64 136h52' stroke='%23E3B866' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1882,6 +1887,11 @@
 
     renderActiveViews();
     loadLiveCatalog();
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
