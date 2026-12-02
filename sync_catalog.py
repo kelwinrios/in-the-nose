@@ -202,7 +202,6 @@ NON_FRAGRANCE_EXCLUDE_TERMS = (
 
 
 def get_cad_to_usd_rate() -> float:
-    """Fetches live CAD -> USD exchange rate with a safe fallback."""
     fallback = 0.701
     try:
         req = urllib.request.Request(
@@ -239,8 +238,21 @@ def resolve_house(raw_vendor: str, raw_title: str = "") -> str:
     return "Designer House"
 
 
+def clean_shopify_tags(tags: list) -> list:
+    cleaned = []
+    for t in tags:
+        s = str(t).strip()
+        if not s or len(s) > 22:
+            continue
+        if "_" in s or any(ch.isdigit() for ch in s):
+            continue
+        if s.lower() in ("b2s", "men", "women", "unisex", "niche", "designer", "perfume", "cologne", "fragrance", "tester", "new"):
+            continue
+        cleaned.append(s)
+    return cleaned[:3] if cleaned else ["Verified Stock"]
+
+
 def parse_single_size_ml(text: str) -> int:
-    """Extracts an explicit ml or fl oz volume from a single string; returns -1 if none found."""
     t = text.lower()
     ml_matches = re.findall(r"(\d+(?:\.\d+)?)\s*ml\b", t)
     if ml_matches:
@@ -333,13 +345,14 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     for pattern, repl in conc_map:
         clean = re.sub(pattern, repl, clean, flags=re.IGNORECASE)
 
+    # Strip sizes, packaging descriptors, and all gender labels (including "For Man/Woman")
     clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|new in box|nib|sealed|in box|no box|spray|vaporisateur|natural|for men|for women|men's|women's|ladies|unisex|by)\b",
+        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|new in box|nib|sealed|in box|no box|spray|vaporisateur|natural|for\s+(?:men|women|man|woman|him|her)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*/\s*(?:man|woman|men|women)|men's|women's|ladies|unisex|pour\s+(?:homme|femme)|by)\b",
         " ",
         clean,
         flags=re.IGNORECASE,
     )
-    clean = re.sub(r"['’`]", "", clean)
+    clean = re.sub(r"['’`/]", " ", clean)
     clean = re.sub(r"\s+", " ", clean).strip(" -–—|:,.")
 
     display_name = clean or raw_title
@@ -348,7 +361,6 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
 
 
 def merge_concentration_duplicates(grouped_bottles: dict) -> dict:
-    """Merges bare-name entries (e.g. 'creed-centaurus') into their matching concentration card ('creed-centaurus-edp') when unambiguous."""
     conc_suffixes = ("-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir")
     base_to_targets = {}
 
@@ -396,7 +408,6 @@ def normalize_cj_store_name(adv_name: str, link: str, adv_id: str = "") -> str:
 
 
 def fetch_cj_products():
-    """Fetches strictly verified fragrance bottles & samples from CJ GraphQL API."""
     token = os.environ.get("CJ_PERSONAL_TOKEN", "").strip()
     company_id = os.environ.get("CJ_COMPANY_ID", "").strip()
     website_id = os.environ.get("CJ_WEBSITE_ID", "").strip()
@@ -520,7 +531,7 @@ def fetch_cj_products():
                         "name": clean_name,
                         "house": house,
                         "tier": tier,
-                        "notes": ["CJ Partner Feed"],
+                        "notes": ["Verified Stock"],
                         "size_ml": size_ml,
                         "is_tester": is_tester,
                         "retail": retail,
@@ -566,7 +577,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
             raw_vendor = prod.get("vendor", "").strip()
             house = resolve_house(raw_vendor, title)
             handle = prod.get("handle", "")
-            tags = [t.strip() for t in prod.get("tags", []) if isinstance(t, str)]
+            notes = clean_shopify_tags(prod.get("tags", []))
 
             if any(bad in title.lower() for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
                 continue
@@ -608,7 +619,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                         "slug": f"decant-{slug}",
                         "house": house,
                         "name": clean_name,
-                        "notes": tags[:3] if tags else ["Vetted Sample"],
+                        "notes": notes,
                         "option": {
                             "ml": size_ml,
                             "label": f"{size_ml}ml Decant",
@@ -624,7 +635,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                         "name": clean_name,
                         "house": house,
                         "tier": tier,
-                        "notes": tags[:4] if tags else ["Verified Stock"],
+                        "notes": notes,
                         "size_ml": size_ml,
                         "is_tester": is_tester,
                         "retail": round(compare_at) if compare_at > price else round(price * 1.32),
