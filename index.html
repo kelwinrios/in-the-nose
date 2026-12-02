@@ -942,8 +942,69 @@
       return o;
     }
 
+    function mergeDuplicateEntries(list) {
+      const byId = new Map();
+      list.forEach(frag => {
+        if (!byId.has(frag.id)) {
+          byId.set(frag.id, { ...frag, sizes: frag.sizes.map(s => ({ ...s, offers: [...s.offers] })) });
+        } else {
+          const existing = byId.get(frag.id);
+          frag.sizes.forEach(sz => {
+            const matchSz = existing.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
+            if (!matchSz) {
+              existing.sizes.push({ ...sz, offers: [...sz.offers] });
+            } else {
+              matchSz.retail = Math.max(matchSz.retail, sz.retail);
+              sz.offers.forEach(off => {
+                const idx = matchSz.offers.findIndex(o => o.store === off.store);
+                if (idx === -1) matchSz.offers.push(off);
+                else if (off.price < matchSz.offers[idx].price) matchSz.offers[idx] = off;
+              });
+            }
+          });
+        }
+      });
+
+      // Merge bare names (e.g. "creed-centaurus") into single concentration match ("creed-centaurus-edp")
+      const concSuffixes = ["-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir"];
+      const baseMap = new Map();
+      for (const id of byId.keys()) {
+        for (const suf of concSuffixes) {
+          if (id.endsWith(suf)) {
+            const base = id.slice(0, -suf.length);
+            if (!baseMap.has(base)) baseMap.set(base, []);
+            baseMap.get(base).push(id);
+            break;
+          }
+        }
+      }
+
+      for (const [baseId, targets] of baseMap.entries()) {
+        if (byId.has(baseId) && targets.length === 1) {
+          const src = byId.get(baseId);
+          const dst = byId.get(targets[0]);
+          byId.delete(baseId);
+          src.sizes.forEach(sz => {
+            const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
+            if (!matchSz) {
+              dst.sizes.push({ ...sz, offers: [...sz.offers] });
+            } else {
+              matchSz.retail = Math.max(matchSz.retail, sz.retail);
+              sz.offers.forEach(off => {
+                const idx = matchSz.offers.findIndex(o => o.store === off.store);
+                if (idx === -1) matchSz.offers.push(off);
+                else if (off.price < matchSz.offers[idx].price) matchSz.offers[idx] = off;
+              });
+            }
+          });
+        }
+      }
+
+      return Array.from(byId.values());
+    }
+
     function sanitizeFragrances(list) {
-      return list
+      const cleaned = list
         .map(frag => {
           const validSizes = (frag.sizes || [])
             .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
@@ -958,6 +1019,8 @@
           return { ...frag, sizes: validSizes };
         })
         .filter(frag => frag.sizes.length > 0);
+
+      return mergeDuplicateEntries(cleaned);
     }
 
     let fragrances = sanitizeFragrances(STARTER_FRAGRANCES);
