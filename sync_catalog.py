@@ -116,6 +116,7 @@ AFFILIATE_CONFIG = {
 BRAND_ALIASES = {
     "pdm": "Parfums de Marly",
     "parfums de marly": "Parfums de Marly",
+    "marly": "Parfums de Marly",
     "mfk": "Maison Francis Kurkdjian",
     "maison francis kurkdjian": "Maison Francis Kurkdjian",
     "ysl": "Yves Saint Laurent",
@@ -125,19 +126,49 @@ BRAND_ALIASES = {
     "kilian paris": "Kilian",
     "by kilian": "Kilian",
     "kilian": "Kilian",
+    "giorgio armani": "Giorgio Armani",
+    "armani": "Giorgio Armani",
+    "dolce & gabbana": "Dolce & Gabbana",
+    "dolce gabbana": "Dolce & Gabbana",
+    "jean paul gaultier": "Jean Paul Gaultier",
+    "jpg": "Jean Paul Gaultier",
+    "paco rabanne": "Rabanne",
+    "rabanne": "Rabanne",
+    "viktor & rolf": "Viktor & Rolf",
 }
 
 NICHE_BRANDS = {
     "creed", "parfums de marly", "maison francis kurkdjian", "mfk", "initio",
     "nishane", "xerjoff", "amouage", "byredo", "le labo", "kilian", "argos",
     "roja", "clive christian", "memo paris", "pdm", "mancera", "montale",
-    "bdk parfums", "ex nihilo", "frederic malle", "penhaligon's", "tiziana terenzi"
+    "bdk parfums", "ex nihilo", "frederic malle", "penhaligon's", "tiziana terenzi",
+    "acqua di parma", "diptyque", "jo malone", "bond no. 9", "maison margiela"
 }
 
 HIGH_END_BRANDS = {
     "tom ford", "louis vuitton", "chanel", "guerlain", "celine", "ysl",
     "yves saint laurent", "dior", "christian dior"
 }
+
+STORE_VENDOR_NAMES = {
+    "aromatrail", "olfactory factory", "olfactory factory llc", "hdys parfums",
+    "fragflex", "perfumeonline", "aura fragrance", "venba fragrance",
+    "fragrance nevaeh", "fragrancelord", "scentsangel", "jomashop",
+    "fragranceshop", "the perfume spot", "maxaroma", "fragrance.com",
+    "ediscountperfumes", "fragrance house"
+}
+
+KNOWN_HOUSES = sorted(
+    set(BRAND_ALIASES.values()) | NICHE_BRANDS | HIGH_END_BRANDS | {
+        "versace", "giorgio armani", "armani", "jean paul gaultier", "jpg",
+        "paco rabanne", "rabanne", "valentino", "prada", "gucci", "burberry",
+        "dolce & gabbana", "dolce gabbana", "givenchy", "hermes", "guerlain",
+        "azzaro", "viktor & rolf", "montblanc", "bvlgari", "acqua di parma",
+        "diptyque", "jo malone", "bond no. 9", "maison margiela", "marly"
+    },
+    key=len,
+    reverse=True,
+)
 
 STRICT_CONCENTRATION_RE = re.compile(
     r"\b(eau de parfum|edp|eau de toilette|edt|eau de cologne|edc|parfum|extrait|cologne|eau fraiche)\b",
@@ -196,9 +227,16 @@ def strip_accents(text: str) -> str:
     )
 
 
-def normalize_house(vendor: str) -> str:
-    v = strip_accents(vendor).strip()
-    return BRAND_ALIASES.get(v.lower(), v or "Fragrance House")
+def resolve_house(raw_vendor: str, raw_title: str = "") -> str:
+    v_clean = strip_accents(raw_vendor).strip()
+    if v_clean and v_clean.lower() not in STORE_VENDOR_NAMES:
+        return BRAND_ALIASES.get(v_clean.lower(), v_clean)
+
+    t_clean = strip_accents(raw_title).lower()
+    for h in KNOWN_HOUSES:
+        if re.search(rf"\b{re.escape(h)}\b", t_clean):
+            return BRAND_ALIASES.get(h, h.title())
+    return "Designer House"
 
 
 def parse_single_size_ml(text: str) -> int:
@@ -273,14 +311,14 @@ def is_strict_fragrance(title: str, category: str = "", adv_category: str = "") 
     return parse_single_size_ml(title) > 0
 
 
-def normalize_title(raw_title: str, vendor: str = ""):
-    house = normalize_house(vendor)
+def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     clean = strip_accents(raw_title)
     clean = re.sub(r"\(.*?\)|\[.*?\]", " ", clean)
 
-    clean = re.sub(rf"\b{re.escape(house)}\b", " ", clean, flags=re.IGNORECASE)
-    if vendor:
-        clean = re.sub(rf"\b{re.escape(strip_accents(vendor))}\b", " ", clean, flags=re.IGNORECASE)
+    if house:
+        clean = re.sub(rf"\b{re.escape(strip_accents(house))}\b", " ", clean, flags=re.IGNORECASE)
+    if raw_vendor:
+        clean = re.sub(rf"\b{re.escape(strip_accents(raw_vendor))}\b", " ", clean, flags=re.IGNORECASE)
 
     conc_map = [
         (r"\beau\s+de\s+parfum\b", "EDP"),
@@ -395,8 +433,8 @@ def fetch_cj_products():
 
             for item in results:
                 title = (item.get("title") or "").strip()
-                raw_brand = (item.get("brand") or "Designer").strip()
-                house = normalize_house(raw_brand)
+                raw_brand = (item.get("brand") or "").strip()
+                house = resolve_house(raw_brand, title)
                 category = (((item.get("googleProductCategory") or {}).get("name")) or "").strip()
                 adv_category = (item.get("advertiserCategory") or "").strip()
                 link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
@@ -424,7 +462,7 @@ def fetch_cj_products():
 
                 tier = classify_tier(house)
                 is_tester = "tester" in title.lower()
-                clean_name, slug = normalize_title(title, house)
+                clean_name, slug = normalize_title(title, house, raw_brand)
 
                 if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
                     decants.append({
@@ -492,8 +530,8 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
 
         for prod in products:
             title = prod.get("title", "").strip()
-            raw_vendor = prod.get("vendor", "").strip() or "Fragrance House"
-            house = normalize_house(raw_vendor)
+            raw_vendor = prod.get("vendor", "").strip()
+            house = resolve_house(raw_vendor, title)
             handle = prod.get("handle", "")
             tags = [t.strip() for t in prod.get("tags", []) if isinstance(t, str)]
 
@@ -521,7 +559,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                     continue
 
                 is_tester = "tester" in combined_text
-                clean_name, slug = normalize_title(title, house)
+                clean_name, slug = normalize_title(title, house, raw_vendor)
 
                 product_url = f"https://{cfg['domain']}/products/{handle}"
                 if cfg["is_affiliate"]:
