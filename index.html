@@ -16,7 +16,7 @@
           fontFamily: {
             serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
             sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            mono: ['"JetBrains+Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
           },
           colors: {
             espresso: {
@@ -77,7 +77,6 @@
         radial-gradient(ellipse 26% 90% at 82% 0%, rgba(224, 184, 106, 0.24) 0%, rgba(224, 184, 106, 0.06) 50%, transparent 80%);
     }
 
-    /* Ralph Lauren Black Watch Hunter-Green & Navy Tartan Ribbon Trim */
     .tartan-trim {
       height: 7px;
       background-color: #143B28;
@@ -274,7 +273,7 @@
       <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- TAB 1: Best Deals Going On Right Now (Framed with Black Watch Tartan Trim) -->
+    <!-- TAB 1: Best Deals Going On Right Now -->
     <section id="tab-deals" class="tab-panel space-y-5">
       <div class="club-panel rounded-2xl overflow-hidden">
         <div class="tartan-trim" aria-hidden="true"></div>
@@ -557,6 +556,20 @@
       { name: "ScentsAngel", isAffiliate: false, badge: "Vetted Niche", url: "https://www.scentsangel.com", note: "Curated luxury & niche inventory" },
       { name: "MaxAroma", isAffiliate: false, badge: "Vetted Luxury", url: "https://www.maxaroma.com", note: "Authorized & grey-market luxury house stock" },
       { name: "Fragrance.com", isAffiliate: false, badge: "Vetted Discounter", url: "https://www.fragrance.com", note: "Long-running online fragrance retailer" }
+    ];
+
+    const STORE_NAMES_LOWER = new Set(VETTED_STORES.map(s => s.name.toLowerCase()));
+    const CURATED_HOUSES = [
+      "Creed",
+      "Parfums de Marly",
+      "Xerjoff",
+      "Maison Francis Kurkdjian",
+      "Initio",
+      "Nishane",
+      "Tom Ford",
+      "Dior",
+      "Amouage",
+      "Argos"
     ];
 
     const ACTIVE_COUPONS = [
@@ -986,9 +999,14 @@
     }
 
     function renderLedgerStrip() {
-      const houses = new Set(fragrances.map(f => f.house));
+      const realHouses = new Set(
+        fragrances
+          .map(f => (f.house || "").trim())
+          .filter(h => h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house")
+      );
+
       document.getElementById("ledgerBottleCount").textContent = fragrances.length;
-      document.getElementById("ledgerHouseCount").textContent = houses.size;
+      document.getElementById("ledgerHouseCount").textContent = realHouses.size;
 
       let bestPct = 0;
       fragrances.forEach(frag => {
@@ -999,17 +1017,21 @@
       });
       document.getElementById("ledgerTopDrop").textContent = bestPct > 0 ? `${bestPct}% Off` : "Verified";
 
-      // Count frequency of houses to show top 7 quick pills
       const counts = {};
       fragrances.forEach(f => {
-        counts[f.house] = (counts[f.house] || 0) + 1;
+        const h = (f.house || "").trim();
+        if (h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house") {
+          counts[h] = (counts[h] || 0) + 1;
+        }
       });
-      const topHouses = Object.entries(counts)
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .slice(0, 7)
-        .map(([h]) => h);
 
-      document.getElementById("houseQuickIndex").innerHTML = topHouses.map(h => `
+      const activeCurated = CURATED_HOUSES.filter(h => counts[h] > 0);
+      const displayHouses = (activeCurated.length >= 5
+        ? activeCurated
+        : Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([h]) => h)
+      ).slice(0, 8);
+
+      document.getElementById("houseQuickIndex").innerHTML = displayHouses.map(h => `
         <button
           onclick="quickNote('${h.replace(/'/g, "\\'")}')"
           class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-parchment-50 hover:bg-espresso-900 hover:text-parchment-50 text-espresso-900 border border-parchment-300 transition shrink-0"
