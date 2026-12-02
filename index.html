@@ -109,7 +109,9 @@
       background: linear-gradient(180deg, #FFFDF9 0%, #FCF9F2 100%);
       border: 1px solid #D8CBB4;
       position: relative;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      content-visibility: auto;
+      contain-intrinsic-size: 290px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
     .library-card::before {
       content: "";
@@ -259,7 +261,7 @@
           <h2 id="searchResultsHeading" class="font-serif text-2xl font-bold text-espresso-900">Search Results</h2>
         </div>
         <div class="flex items-center gap-2">
-          <select id="searchSortSelect" onchange="renderSearchResults()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
+          <select id="searchSortSelect" onchange="resetSearchLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
             <option value="savings">Sort: Highest % Off Avg</option>
             <option value="priceAsc">Sort: Price Low to High</option>
             <option value="priceDesc">Sort: Price High to Low</option>
@@ -271,6 +273,11 @@
         </div>
       </div>
       <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="searchLoadMoreWrap" class="hidden text-center pt-2">
+        <button onclick="loadMoreSearch()" id="searchLoadMoreBtn" class="px-5 py-2.5 rounded-xl bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-semibold shadow-sm transition">
+          Load More Results
+        </button>
+      </div>
     </section>
 
     <!-- TAB 1: Best Deals Going On Right Now -->
@@ -314,14 +321,14 @@
       <div class="club-panel rounded-xl px-4 py-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <select id="tierFilter" onchange="renderBrowseGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <select id="tierFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="all">All Tiers (Niche & Designer)</option>
               <option value="Niche">Niche Houses</option>
               <option value="High-End Designer">High-End / Private Line</option>
               <option value="Designer">Designer Classics</option>
             </select>
 
-            <select id="sizeFilter" onchange="renderBrowseGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <select id="sizeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="all">All Bottle Sizes (30ml+)</option>
               <option value="small">30ml – 60ml (1.0 – 2.0 oz)</option>
               <option value="standard">70ml – 100ml (Standard 3.4 oz)</option>
@@ -329,7 +336,7 @@
               <option value="tester">Testers Available</option>
             </select>
 
-            <select id="storeScopeFilter" onchange="renderBrowseGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <select id="storeScopeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="all">All 17 Vetted Discounters</option>
               <option value="affiliate">Creator Affiliate Partners Only (8)</option>
             </select>
@@ -345,7 +352,7 @@
 
           <div class="flex items-center gap-3 ml-auto">
             <span id="resultsCount" class="font-mono text-xs font-semibold text-espresso-700">Showing 0 bottles</span>
-            <select id="sortSelect" onchange="renderBrowseGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <select id="sortSelect" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="pctDesc">Sort: Highest % Off Avg</option>
               <option value="pctAsc">Sort: Lowest % Off Avg</option>
               <option value="priceAsc">Sort: Price Low to High</option>
@@ -361,6 +368,12 @@
       </div>
 
       <div id="fragranceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <div id="browseLoadMoreWrap" class="hidden text-center pt-2">
+        <button onclick="loadMoreBrowse()" id="browseLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-semibold shadow-sm transition">
+          Load More Bottles
+        </button>
+      </div>
 
       <div id="emptyState" class="hidden club-panel rounded-2xl p-10 text-center space-y-3">
         <p class="font-serif text-2xl font-bold text-espresso-900">No matching bottle in the current shelf view</p>
@@ -383,13 +396,13 @@
             <p class="text-xs text-espresso-700 mt-0.5">Compare sample sizes and exact price-per-milliliter ($/ml) across vetted decant sources before committing to a full bottle.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="decantSizeFilter" onchange="renderDecantsGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
+            <select id="decantSizeFilter" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
               <option value="all">All Sample Sizes (1ml–15ml)</option>
               <option value="2">2ml Sprays</option>
               <option value="5">5ml Decants</option>
               <option value="10">10ml Travel Decants</option>
             </select>
-            <select id="decantSortSelect" onchange="renderDecantsGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
+            <select id="decantSortSelect" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
               <option value="ppml">Sort: Best $/ml Value</option>
               <option value="priceAsc">Sort: Price Low to High</option>
               <option value="priceDesc">Sort: Price High to Low</option>
@@ -397,6 +410,11 @@
           </div>
         </div>
         <div id="decantsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="decantsLoadMoreWrap" class="hidden text-center pt-5">
+          <button onclick="loadMoreDecants()" id="decantsLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-semibold shadow-sm transition">
+            Load More Samples
+          </button>
+        </div>
       </div>
     </section>
 
@@ -438,7 +456,7 @@
   </footer>
 
   <!-- Discounter Folio Comparison Modal -->
-  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 backdrop-blur-xs p-4 overflow-y-auto">
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/70 p-4 overflow-y-auto">
     <div class="bg-parchment-50 border border-brass-500/65 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-start justify-between gap-4 border-b border-brass-500/50 text-parchment-50">
         <div>
@@ -510,7 +528,7 @@
   </div>
 
   <!-- Vetted Stores & Creator Links Directory Modal -->
-  <div id="storesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 backdrop-blur-xs p-4 overflow-y-auto">
+  <div id="storesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/70 p-4 overflow-y-auto">
     <div class="bg-parchment-50 border border-brass-500/65 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
         <div>
@@ -535,7 +553,9 @@
 
   <script>
     const MIN_BOTTLE_ML = 30;
+    const PAGE_BATCH_SIZE = 36;
     const EXCLUDED_STORES = new Set(["mystic perfume", "fragrancebuy"]);
+    const CONC_SUFFIXES = ["-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir"];
 
     // 17 Vetted Discounters (8 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
     const VETTED_STORES = [
@@ -950,82 +970,102 @@
       return clean.length ? clean.slice(0, 3) : ["Verified Stock"];
     }
 
-    function canonicalizeFragName(name) {
-      return String(name || "")
-        .replace(/\bfor\s+(?:men|women|man|woman|him|her)(?:\s*\/\s*(?:men|women|man|woman|him|her))?\b/gi, "")
-        .replace(/\b(?:man|woman|men|women)\s*\/\s*(?:man|woman|men|women)\b/gi, "")
-        .replace(/\b(?:unisex|pour\s+homme|pour\s+femme)\b/gi, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function canonicalSlug(house, name) {
-      const clean = canonicalizeFragName(name)
+    function canonicalizeFragName(house, name) {
+      const hEsc = String(house || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      let clean = String(name || "")
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
-      return `${String(house || "").toLowerCase()}-${clean}`.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        .replace(/\(.*?\)|\[.*?\]/g, " ");
+      if (hEsc) {
+        clean = clean.replace(new RegExp(`\\b${hEsc}\\b`, "gi"), " ");
+      }
+      clean = clean
+        .replace(/\beau\s+de\s+parfum\b/gi, "EDP")
+        .replace(/\beau\s+de\s+toilette\b/gi, "EDT")
+        .replace(/\beau\s+de\s+cologne\b/gi, "EDC")
+        .replace(/\bextrait\s+de\s+parfum\b/gi, "Extrait")
+        .replace(/\b(no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|millesime|authentic|for\s+(?:men|women|man|woman|him|her)(?:\s*\/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*\/\s*(?:man|woman|men|women)|men's|women's|mens|womens|ladies|unisex|pour\s+(?:homme|femme)|by)\b/gi, " ")
+        .replace(/['’`/&\-–—|:,.*]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      return clean || String(name || "").trim();
+    }
+
+    function canonicalSlug(house, cleanName) {
+      return `${String(house || "").toLowerCase()}-${String(cleanName || "").toLowerCase()}`
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    }
+
+    function stripConcFromId(id) {
+      for (const suf of CONC_SUFFIXES) {
+        if (id.endsWith(suf)) return id.slice(0, -suf.length);
+      }
+      return id;
+    }
+
+    function absorbSizes(dst, src) {
+      src.sizes.forEach(sz => {
+        const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
+        if (!matchSz) {
+          dst.sizes.push({ ...sz, offers: [...sz.offers].sort((a, b) => a.price - b.price) });
+        } else {
+          matchSz.retail = Math.max(matchSz.retail, sz.retail);
+          sz.offers.forEach(off => {
+            const idx = matchSz.offers.findIndex(o => o.store === off.store);
+            if (idx === -1) matchSz.offers.push(off);
+            else if (off.price < matchSz.offers[idx].price) matchSz.offers[idx] = off;
+          });
+          matchSz.offers.sort((a, b) => a.price - b.price);
+        }
+      });
     }
 
     function mergeDuplicateEntries(list) {
       const byId = new Map();
       list.forEach(rawFrag => {
-        const cleanName = canonicalizeFragName(rawFrag.name) || rawFrag.name;
+        const cleanName = canonicalizeFragName(rawFrag.house, rawFrag.name);
         const id = canonicalSlug(rawFrag.house, cleanName);
-        const frag = { ...rawFrag, id, name: cleanName, notes: cleanDisplayNotes(rawFrag.notes) };
+        const notes = cleanDisplayNotes(rawFrag.notes);
+        const frag = {
+          ...rawFrag,
+          id,
+          name: cleanName,
+          notes,
+          _searchHay: `${rawFrag.house} ${cleanName} ${rawFrag.tier} ${notes.join(" ")}`.toLowerCase()
+        };
 
         if (!byId.has(id)) {
-          byId.set(id, { ...frag, sizes: frag.sizes.map(s => ({ ...s, offers: [...s.offers] })) });
+          byId.set(id, { ...frag, sizes: frag.sizes.map(s => ({ ...s, offers: [...s.offers].sort((a, b) => a.price - b.price) })) });
         } else {
-          const existing = byId.get(id);
-          frag.sizes.forEach(sz => {
-            const matchSz = existing.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
-            if (!matchSz) {
-              existing.sizes.push({ ...sz, offers: [...sz.offers] });
-            } else {
-              matchSz.retail = Math.max(matchSz.retail, sz.retail);
-              sz.offers.forEach(off => {
-                const idx = matchSz.offers.findIndex(o => o.store === off.store);
-                if (idx === -1) matchSz.offers.push(off);
-                else if (off.price < matchSz.offers[idx].price) matchSz.offers[idx] = off;
-              });
-            }
-          });
+          absorbSizes(byId.get(id), frag);
         }
       });
 
-      const concSuffixes = ["-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir"];
-      const baseMap = new Map();
+      // Catalog-wide pass across every house: group by house+base-name (stripping concentration suffixes)
+      const baseGroups = new Map();
       for (const id of byId.keys()) {
-        for (const suf of concSuffixes) {
-          if (id.endsWith(suf)) {
-            const base = id.slice(0, -suf.length);
-            if (!baseMap.has(base)) baseMap.set(base, []);
-            baseMap.get(base).push(id);
-            break;
-          }
-        }
+        const base = stripConcFromId(id);
+        if (!baseGroups.has(base)) baseGroups.set(base, []);
+        baseGroups.get(base).push(id);
       }
 
-      for (const [baseId, targets] of baseMap.entries()) {
-        if (byId.has(baseId) && targets.length === 1) {
-          const src = byId.get(baseId);
-          const dst = byId.get(targets[0]);
-          byId.delete(baseId);
-          src.sizes.forEach(sz => {
-            const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
-            if (!matchSz) {
-              dst.sizes.push({ ...sz, offers: [...sz.offers] });
-            } else {
-              matchSz.retail = Math.max(matchSz.retail, sz.retail);
-              sz.offers.forEach(off => {
-                const idx = matchSz.offers.findIndex(o => o.store === off.store);
-                if (idx === -1) matchSz.offers.push(off);
-                else if (off.price < matchSz.offers[idx].price) matchSz.offers[idx] = off;
-              });
-            }
-          });
-        }
+      for (const [baseId, ids] of baseGroups.entries()) {
+        if (ids.length <= 1) continue;
+        const concIds = ids.filter(x => x !== baseId);
+        const keeperId = (byId.has(baseId) && concIds.length === 1)
+          ? concIds[0]
+          : [...ids].sort((a, b) => b.length - a.length || a.localeCompare(b))[0];
+
+        const keeper = byId.get(keeperId);
+        ids.forEach(otherId => {
+          if (otherId === keeperId) return;
+          const src = byId.get(otherId);
+          if (src) {
+            absorbSizes(keeper, src);
+            byId.delete(otherId);
+          }
+        });
       }
 
       return Array.from(byId.values()).map(f => ({
@@ -1054,6 +1094,7 @@
     }
 
     let fragrances = sanitizeFragrances(STARTER_FRAGRANCES);
+    let fragrancesById = new Map(fragrances.map(f => [f.id, f]));
     let decants = [...STARTER_DECANTS];
     let selectedSizeIndex = {};
     let watchlist = new Set(JSON.parse(localStorage.getItem("itn_watchlist") || "[]"));
@@ -1061,6 +1102,11 @@
     let activeMainTab = "deals";
     let activeDealTab = "all";
     let activeModalFragId = null;
+
+    let searchDisplayLimit = PAGE_BATCH_SIZE;
+    let browseDisplayLimit = PAGE_BATCH_SIZE;
+    let decantsDisplayLimit = PAGE_BATCH_SIZE;
+    let searchDebounceTimer = null;
 
     async function loadLiveCatalog() {
       try {
@@ -1071,21 +1117,23 @@
           const cleaned = sanitizeFragrances(payload.fragrances);
           if (cleaned.length > 0) {
             fragrances = cleaned;
+            fragrancesById = new Map(fragrances.map(f => [f.id, f]));
             const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
             document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
             document.getElementById("syncStatusText").textContent = `Live Feed Active (${fragrances.length} full-size bottles • Synced ${dt})`;
-            renderAll();
+            renderActiveViews();
           }
         }
         if (payload && Array.isArray(payload.decants) && payload.decants.length > 0) {
           decants = payload.decants.map(d => ({
             ...d,
             notes: cleanDisplayNotes(d.notes),
+            _searchHay: `${d.house} ${d.name} ${(d.notes || []).join(" ")}`.toLowerCase(),
             options: (d.options || [])
               .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
               .map(normalizeOffer)
           })).filter(d => d.options.length > 0);
-          renderDecantsGrid();
+          if (activeMainTab === "decants") renderDecantsGrid();
         }
       } catch (e) {
         // Standalone fallback stays active silently
@@ -1093,31 +1141,29 @@
     }
 
     function renderLedgerStrip() {
-      const realHouses = new Set(
-        fragrances
-          .map(f => (f.house || "").trim())
-          .filter(h => h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house")
-      );
+      const realHouses = new Set();
+      const counts = {};
+      let bestPct = 0;
+
+      for (let i = 0; i < fragrances.length; i++) {
+        const f = fragrances[i];
+        const h = (f.house || "").trim();
+        if (h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house") {
+          realHouses.add(h);
+          counts[h] = (counts[h] || 0) + 1;
+        }
+        const sz = f.sizes[0];
+        if (sz && sz.offers.length) {
+          const best = sz.offers[0].price;
+          const avg = sz.rollingAvg || best;
+          const pct = avg > 0 ? Math.round(((avg - best) / avg) * 100) : 0;
+          if (pct > bestPct) bestPct = pct;
+        }
+      }
 
       document.getElementById("ledgerBottleCount").textContent = fragrances.length;
       document.getElementById("ledgerHouseCount").textContent = realHouses.size;
-
-      let bestPct = 0;
-      fragrances.forEach(frag => {
-        frag.sizes.forEach(sz => {
-          const m = getDealMetrics(frag, sz);
-          if (m && m.pctBelowAvg > bestPct) bestPct = m.pctBelowAvg;
-        });
-      });
       document.getElementById("ledgerTopDrop").textContent = bestPct > 0 ? `${bestPct}% Off` : "Verified";
-
-      const counts = {};
-      fragrances.forEach(f => {
-        const h = (f.house || "").trim();
-        if (h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house") {
-          counts[h] = (counts[h] || 0) + 1;
-        }
-      });
 
       const activeCurated = CURATED_HOUSES.filter(h => counts[h] > 0);
       const displayHouses = (activeCurated.length >= 5
@@ -1145,6 +1191,11 @@
       document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.add("hidden"));
       const target = document.getElementById("tab-" + tabName);
       if (target) target.classList.remove("hidden");
+
+      if (tabName === "deals") renderBestDeals();
+      else if (tabName === "browse") renderBrowseGrid();
+      else if (tabName === "decants") renderDecantsGrid();
+      else if (tabName === "coupons") renderCouponsGrid();
     }
 
     function getActiveSizeObj(frag) {
@@ -1152,29 +1203,28 @@
       return frag.sizes[idx] || frag.sizes[0];
     }
 
-    function getFilteredOffers(sizeObj) {
-      const scopeEl = document.getElementById("storeScopeFilter");
-      const scope = scopeEl ? scopeEl.value : "all";
-      const list = scope === "affiliate"
-        ? sizeObj.offers.filter(o => o.isAffiliate)
-        : sizeObj.offers;
-      return [...list].sort((a, b) => a.price - b.price);
+    function getFilteredOffers(sizeObj, scope) {
+      if (scope === "affiliate") {
+        return sizeObj.offers.filter(o => o.isAffiliate);
+      }
+      return sizeObj.offers;
     }
 
-    function getDealMetrics(frag, sizeObj) {
-      const offers = getFilteredOffers(sizeObj);
+    function getDealMetrics(frag, sizeObj, scope = null) {
+      const activeScope = scope ?? (document.getElementById("storeScopeFilter")?.value || "all");
+      const offers = getFilteredOffers(sizeObj, activeScope);
       if (!offers.length) return null;
       const best = offers[0];
       const avg = sizeObj.rollingAvg || best.price;
       const pctBelowAvg = avg > 0 ? Math.round(((avg - best.price) / avg) * 100) : 0;
-      const ppml = (best.price / (sizeObj.ml || 100)).toFixed(2);
-      return { best, offers, avg, pctBelowAvg, ppml };
+      const ppml = best.price / (sizeObj.ml || 100);
+      return { best, offers, avg, pctBelowAvg, ppml, ppmlStr: ppml.toFixed(2) };
     }
 
-    function buildBottleCardHTML(frag, index) {
+    function buildBottleCardHTML(frag, index, scope = "all") {
       const activeIdx = selectedSizeIndex[frag.id] ?? 0;
       const sz = getActiveSizeObj(frag);
-      const m = getDealMetrics(frag, sz);
+      const m = getDealMetrics(frag, sz, scope);
       if (!m) return "";
       const isSaved = watchlist.has(frag.id);
       const catNum = String(index + 1).padStart(2, "0");
@@ -1222,7 +1272,7 @@
                 <span class="text-[10px] uppercase tracking-wider font-bold text-espresso-700 block">Lowest Vetted Price</span>
                 <div class="flex items-baseline gap-2">
                   <span class="font-mono text-2xl font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
-                  <span class="font-mono text-xs font-medium text-espresso-700">($${m.ppml}/ml)</span>
+                  <span class="font-mono text-xs font-medium text-espresso-700">($${m.ppmlStr}/ml)</span>
                 </div>
               </div>
               <div class="text-right">
@@ -1258,8 +1308,19 @@
       `;
     }
 
+    function resetSearchLimitAndRender() {
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      renderSearchResults();
+    }
+
+    function loadMoreSearch() {
+      searchDisplayLimit += PAGE_BATCH_SIZE;
+      renderSearchResults();
+    }
+
     function renderSearchResults() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const rawQ = document.getElementById("searchInput").value.trim();
+      const q = rawQ.toLowerCase();
       const section = document.getElementById("searchResultsSection");
       document.getElementById("clearSearchBtn").classList.toggle("hidden", !q);
       document.getElementById("searchShortcutHint").classList.toggle("hidden", !!q);
@@ -1271,30 +1332,43 @@
 
       section.classList.remove("hidden");
       const sort = document.getElementById("searchSortSelect").value;
+      const scope = document.getElementById("storeScopeFilter").value;
 
-      let matches = fragrances.filter(frag => {
-        const hay = `${frag.house} ${frag.name} ${frag.tier} ${(frag.notes || []).join(" ")}`.toLowerCase();
-        return hay.includes(q) && !!getDealMetrics(frag, getActiveSizeObj(frag));
-      });
+      let matches = [];
+      for (let i = 0; i < fragrances.length; i++) {
+        const frag = fragrances[i];
+        const hay = frag._searchHay || `${frag.house} ${frag.name}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+        const m = getDealMetrics(frag, getActiveSizeObj(frag), scope);
+        if (m) matches.push({ frag, m });
+      }
 
       matches.sort((a, b) => {
-        const ma = getDealMetrics(a, getActiveSizeObj(a));
-        const mb = getDealMetrics(b, getActiveSizeObj(b));
-        if (sort === "priceAsc") return ma.best.price - mb.best.price;
-        if (sort === "priceDesc") return mb.best.price - ma.best.price;
-        if (sort === "ppml") return parseFloat(ma.ppml) - parseFloat(mb.ppml);
-        return mb.pctBelowAvg - ma.pctBelowAvg;
+        if (sort === "priceAsc") return a.m.best.price - b.m.best.price;
+        if (sort === "priceDesc") return b.m.best.price - a.m.best.price;
+        if (sort === "ppml") return a.m.ppml - b.m.ppml;
+        return b.m.pctBelowAvg - a.m.pctBelowAvg;
       });
 
-      document.getElementById("searchResultsHeading").textContent = `Search Results for "${document.getElementById("searchInput").value.trim()}" (${matches.length})`;
+      document.getElementById("searchResultsHeading").textContent = `Search Results for "${rawQ}" (${matches.length})`;
       const grid = document.getElementById("searchResultsGrid");
+      const loadWrap = document.getElementById("searchLoadMoreWrap");
 
       if (!matches.length) {
-        grid.innerHTML = `<div class="col-span-full rounded-xl bg-parchment-50 border border-parchment-300 p-6 text-center text-xs text-espresso-700">No full-bottle match found for "${document.getElementById("searchInput").value.trim()}". Check the Decants & Samples tab or try another house name.</div>`;
+        grid.innerHTML = `<div class="col-span-full rounded-xl bg-parchment-50 border border-parchment-300 p-6 text-center text-xs text-espresso-700">No full-bottle match found for "${rawQ}". Check the Decants & Samples tab or try another house name.</div>`;
+        loadWrap.classList.add("hidden");
         return;
       }
 
-      grid.innerHTML = matches.map((frag, idx) => buildBottleCardHTML(frag, idx)).join("");
+      const visible = matches.slice(0, searchDisplayLimit);
+      grid.innerHTML = visible.map((item, idx) => buildBottleCardHTML(item.frag, idx, scope)).join("");
+
+      if (matches.length > visible.length) {
+        loadWrap.classList.remove("hidden");
+        document.getElementById("searchLoadMoreBtn").textContent = `Load ${Math.min(PAGE_BATCH_SIZE, matches.length - visible.length)} More Results (Showing ${visible.length} of ${matches.length})`;
+      } else {
+        loadWrap.classList.add("hidden");
+      }
     }
 
     function setDealTab(tab) {
@@ -1310,24 +1384,26 @@
 
     function renderBestDeals() {
       const grid = document.getElementById("bestDealsGrid");
+      const scope = document.getElementById("storeScopeFilter")?.value || "all";
       let candidates = [];
 
-      fragrances.forEach(frag => {
-        frag.sizes.forEach((sz, idx) => {
-          if (sz.ml < MIN_BOTTLE_ML) return;
-          const metrics = getDealMetrics(frag, sz);
-          if (!metrics) return;
-          if (activeDealTab === "under120" && metrics.best.price > 120) return;
-          if (activeDealTab === "partner" && !metrics.best.isAffiliate) return;
-          candidates.push({ frag, sz, idx, ...metrics });
-        });
-      });
-
-      if (activeDealTab === "pct") {
-        candidates.sort((a, b) => b.pctBelowAvg - a.pctBelowAvg);
-      } else {
-        candidates.sort((a, b) => (b.pctBelowAvg * 1.4 + (b.sz.retail - b.best.price) * 0.1) - (a.pctBelowAvg * 1.4 + (a.sz.retail - a.best.price) * 0.1));
+      for (let i = 0; i < fragrances.length; i++) {
+        const frag = fragrances[i];
+        for (let idx = 0; idx < frag.sizes.length; idx++) {
+          const sz = frag.sizes[idx];
+          if (sz.ml < MIN_BOTTLE_ML) continue;
+          const metrics = getDealMetrics(frag, sz, scope);
+          if (!metrics) continue;
+          if (activeDealTab === "under120" && metrics.best.price > 120) continue;
+          if (activeDealTab === "partner" && !metrics.best.isAffiliate) continue;
+          const score = activeDealTab === "pct"
+            ? metrics.pctBelowAvg
+            : (metrics.pctBelowAvg * 1.4 + (sz.retail - metrics.best.price) * 0.1);
+          candidates.push({ frag, sz, idx, score, ...metrics });
+        }
       }
+
+      candidates.sort((a, b) => b.score - a.score);
 
       const top8 = candidates.slice(0, 8);
       if (!top8.length) {
@@ -1365,17 +1441,30 @@
       `).join("");
     }
 
+    function resetBrowseLimitAndRender() {
+      browseDisplayLimit = PAGE_BATCH_SIZE;
+      renderBrowseGrid();
+    }
+
+    function loadMoreBrowse() {
+      browseDisplayLimit += PAGE_BATCH_SIZE;
+      renderBrowseGrid();
+    }
+
     function renderBrowseGrid() {
       const tier = document.getElementById("tierFilter").value;
       const sizeCat = document.getElementById("sizeFilter").value;
+      const scope = document.getElementById("storeScopeFilter").value;
       const sort = document.getElementById("sortSelect").value;
 
-      const hasActiveFilters = tier !== "all" || sizeCat !== "all" || watchlistOnly || document.getElementById("storeScopeFilter").value !== "all";
+      const hasActiveFilters = tier !== "all" || sizeCat !== "all" || watchlistOnly || scope !== "all";
       document.getElementById("resetFiltersBtn").classList.toggle("hidden", !hasActiveFilters);
 
-      let filtered = fragrances.filter(frag => {
-        if (watchlistOnly && !watchlist.has(frag.id)) return false;
-        if (tier !== "all" && frag.tier !== tier) return false;
+      let filtered = [];
+      for (let i = 0; i < fragrances.length; i++) {
+        const frag = fragrances[i];
+        if (watchlistOnly && !watchlist.has(frag.id)) continue;
+        if (tier !== "all" && frag.tier !== tier) continue;
 
         if (sizeCat !== "all") {
           const matchesSize = frag.sizes.some(s => {
@@ -1385,36 +1474,56 @@
             if (sizeCat === "tester") return s.isTester;
             return true;
           });
-          if (!matchesSize) return false;
+          if (!matchesSize) continue;
         }
 
         const sz = getActiveSizeObj(frag);
-        return !!getDealMetrics(frag, sz);
-      });
+        const m = getDealMetrics(frag, sz, scope);
+        if (m) filtered.push({ frag, m });
+      }
 
       filtered.sort((a, b) => {
-        const ma = getDealMetrics(a, getActiveSizeObj(a));
-        const mb = getDealMetrics(b, getActiveSizeObj(b));
-        if (sort === "pctAsc") return ma.pctBelowAvg - mb.pctBelowAvg;
-        if (sort === "priceAsc") return ma.best.price - mb.best.price;
-        if (sort === "priceDesc") return mb.best.price - ma.best.price;
-        if (sort === "ppml") return parseFloat(ma.ppml) - parseFloat(mb.ppml);
-        if (sort === "name") return `${a.house} ${a.name}`.localeCompare(`${b.house} ${b.name}`);
-        return mb.pctBelowAvg - ma.pctBelowAvg;
+        if (sort === "pctAsc") return a.m.pctBelowAvg - b.m.pctBelowAvg;
+        if (sort === "priceAsc") return a.m.best.price - b.m.best.price;
+        if (sort === "priceDesc") return b.m.best.price - a.m.best.price;
+        if (sort === "ppml") return a.m.ppml - b.m.ppml;
+        if (sort === "name") return `${a.frag.house} ${a.frag.name}`.localeCompare(`${b.frag.house} ${b.frag.name}`);
+        return b.m.pctBelowAvg - a.m.pctBelowAvg;
       });
 
-      document.getElementById("resultsCount").textContent = `Showing ${filtered.length} ${filtered.length === 1 ? "bottle" : "bottles"}`;
+      const visible = filtered.slice(0, browseDisplayLimit);
+      document.getElementById("resultsCount").textContent = `Showing ${visible.length} of ${filtered.length} ${filtered.length === 1 ? "bottle" : "bottles"}`;
+
       const grid = document.getElementById("fragranceGrid");
       const empty = document.getElementById("emptyState");
+      const loadWrap = document.getElementById("browseLoadMoreWrap");
 
       if (!filtered.length) {
         grid.innerHTML = "";
         empty.classList.remove("hidden");
+        loadWrap.classList.add("hidden");
         return;
       }
       empty.classList.add("hidden");
 
-      grid.innerHTML = filtered.map((frag, index) => buildBottleCardHTML(frag, index)).join("");
+      grid.innerHTML = visible.map((item, index) => buildBottleCardHTML(item.frag, index, scope)).join("");
+
+      if (filtered.length > visible.length) {
+        loadWrap.classList.remove("hidden");
+        document.getElementById("browseLoadMoreBtn").textContent = `Load ${Math.min(PAGE_BATCH_SIZE, filtered.length - visible.length)} More Bottles (${filtered.length - visible.length} remaining)`;
+      } else {
+        loadWrap.classList.add("hidden");
+      }
+    }
+
+    function resetDecantsLimitAndRender() {
+      decantsDisplayLimit = PAGE_BATCH_SIZE;
+      renderDecantsGrid();
+    }
+
+    function loadMoreDecants() {
+      decantsDisplayLimit += PAGE_BATCH_SIZE;
+      renderDecantsGrid();
     }
 
     function renderDecantsGrid() {
@@ -1423,14 +1532,16 @@
       const sort = document.getElementById("decantSortSelect").value;
 
       let rows = [];
-      decants.forEach(item => {
+      for (let i = 0; i < decants.length; i++) {
+        const item = decants[i];
         if (q) {
-          const hay = `${item.house} ${item.name} ${(item.notes || []).join(" ")}`.toLowerCase();
-          if (!hay.includes(q)) return;
+          const hay = item._searchHay || `${item.house} ${item.name}`.toLowerCase();
+          if (!hay.includes(q)) continue;
         }
-        (item.options || []).forEach(opt => {
-          if (EXCLUDED_STORES.has((opt.store || "").toLowerCase().trim())) return;
-          if (sizeFilter !== "all" && String(opt.ml) !== sizeFilter) return;
+        for (let j = 0; j < item.options.length; j++) {
+          const opt = item.options[j];
+          if (EXCLUDED_STORES.has((opt.store || "").toLowerCase().trim())) continue;
+          if (sizeFilter !== "all" && String(opt.ml) !== sizeFilter) continue;
           const normalized = normalizeOffer(opt);
           rows.push({
             house: item.house,
@@ -1439,8 +1550,8 @@
             ...normalized,
             ppml: normalized.price / (normalized.ml || 1)
           });
-        });
-      });
+        }
+      }
 
       rows.sort((a, b) => {
         if (sort === "priceAsc") return a.price - b.price;
@@ -1449,12 +1560,16 @@
       });
 
       const grid = document.getElementById("decantsGrid");
+      const loadWrap = document.getElementById("decantsLoadMoreWrap");
+
       if (!rows.length) {
         grid.innerHTML = `<div class="col-span-full text-xs text-espresso-700 py-6 text-center">No decants match this size or search filter.</div>`;
+        loadWrap.classList.add("hidden");
         return;
       }
 
-      grid.innerHTML = rows.map(row => `
+      const visible = rows.slice(0, decantsDisplayLimit);
+      grid.innerHTML = visible.map(row => `
         <div class="library-card rounded-xl p-4 flex flex-col justify-between transition">
           <div>
             <div class="flex items-center justify-between gap-2">
@@ -1478,6 +1593,13 @@
           </div>
         </div>
       `).join("");
+
+      if (rows.length > visible.length) {
+        loadWrap.classList.remove("hidden");
+        document.getElementById("decantsLoadMoreBtn").textContent = `Load ${Math.min(PAGE_BATCH_SIZE, rows.length - visible.length)} More Samples (Showing ${visible.length} of ${rows.length})`;
+      } else {
+        loadWrap.classList.add("hidden");
+      }
     }
 
     function renderCouponsGrid() {
@@ -1517,17 +1639,22 @@
     function selectCardSize(event, fragId, sizeIdx) {
       event.stopPropagation();
       selectedSizeIndex[fragId] = sizeIdx;
-      renderSearchResults();
-      renderBrowseGrid();
+      if (!document.getElementById("searchResultsSection").classList.contains("hidden")) renderSearchResults();
+      if (activeMainTab === "browse") renderBrowseGrid();
     }
 
-    function handleSearchInput() {
-      renderSearchResults();
-      renderDecantsGrid();
+    function handleSearchInputDebounced() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchDisplayLimit = PAGE_BATCH_SIZE;
+        decantsDisplayLimit = PAGE_BATCH_SIZE;
+        renderSearchResults();
+        if (activeMainTab === "decants") renderDecantsGrid();
+      }, 140);
     }
 
     function openDetailModal(fragId, sizeIdx = null) {
-      const frag = fragrances.find(f => f.id === fragId);
+      const frag = fragrancesById.get(fragId);
       if (!frag) return;
       activeModalFragId = fragId;
       if (sizeIdx !== null) selectedSizeIndex[fragId] = sizeIdx;
@@ -1593,7 +1720,7 @@
     }
 
     function copyModalDealSummary() {
-      const frag = fragrances.find(f => f.id === activeModalFragId);
+      const frag = fragrancesById.get(activeModalFragId);
       if (!frag) return;
       const sz = getActiveSizeObj(frag);
       const m = getDealMetrics(frag, sz);
@@ -1610,8 +1737,8 @@
       else watchlist.add(fragId);
       localStorage.setItem("itn_watchlist", JSON.stringify([...watchlist]));
       updateWatchlistBadge();
-      renderSearchResults();
-      renderBrowseGrid();
+      if (!document.getElementById("searchResultsSection").classList.contains("hidden")) renderSearchResults();
+      if (activeMainTab === "browse") renderBrowseGrid();
     }
 
     function toggleModalWatchlist() {
@@ -1621,8 +1748,8 @@
       localStorage.setItem("itn_watchlist", JSON.stringify([...watchlist]));
       updateWatchlistBadge();
       updateModalWatchlistBtn();
-      renderSearchResults();
-      renderBrowseGrid();
+      if (!document.getElementById("searchResultsSection").classList.contains("hidden")) renderSearchResults();
+      if (activeMainTab === "browse") renderBrowseGrid();
     }
 
     function updateModalWatchlistBtn() {
@@ -1641,20 +1768,25 @@
 
     function toggleWatchlistOnly() {
       watchlistOnly = !watchlistOnly;
+      browseDisplayLimit = PAGE_BATCH_SIZE;
       updateWatchlistBadge();
       switchMainTab("browse");
-      renderBrowseGrid();
     }
 
     function quickNote(note) {
       const input = document.getElementById("searchInput");
       input.value = input.value.toLowerCase() === note.toLowerCase() ? "" : note;
-      handleSearchInput();
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      decantsDisplayLimit = PAGE_BATCH_SIZE;
+      renderSearchResults();
+      if (activeMainTab === "decants") renderDecantsGrid();
     }
 
     function clearSearch() {
       document.getElementById("searchInput").value = "";
-      handleSearchInput();
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      renderSearchResults();
+      if (activeMainTab === "decants") renderDecantsGrid();
     }
 
     function resetAllFilters(e) {
@@ -1665,10 +1797,12 @@
       document.getElementById("storeScopeFilter").value = "all";
       document.getElementById("sortSelect").value = "pctDesc";
       watchlistOnly = false;
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      browseDisplayLimit = PAGE_BATCH_SIZE;
+      decantsDisplayLimit = PAGE_BATCH_SIZE;
       updateWatchlistBadge();
-      handleSearchInput();
-      renderBestDeals();
-      renderBrowseGrid();
+      renderSearchResults();
+      renderActiveViews();
     }
 
     function openStoresModal() {
@@ -1718,7 +1852,7 @@
       URL.revokeObjectURL(url);
     }
 
-    document.getElementById("searchInput").addEventListener("input", handleSearchInput);
+    document.getElementById("searchInput").addEventListener("input", handleSearchInputDebounced);
     document.addEventListener("keydown", e => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -1730,16 +1864,16 @@
       }
     });
 
-    function renderAll() {
+    function renderActiveViews() {
       updateWatchlistBadge();
       renderLedgerStrip();
-      renderBestDeals();
-      renderBrowseGrid();
-      renderDecantsGrid();
-      renderCouponsGrid();
+      if (activeMainTab === "deals") renderBestDeals();
+      else if (activeMainTab === "browse") renderBrowseGrid();
+      else if (activeMainTab === "decants") renderDecantsGrid();
+      else if (activeMainTab === "coupons") renderCouponsGrid();
     }
 
-    renderAll();
+    renderActiveViews();
     loadLiveCatalog();
   </script>
 </body>
