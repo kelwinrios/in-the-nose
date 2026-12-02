@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>In The Nose — Vetted Fragrance Prices & Grey-Market Ledger</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23221913'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23C89B4B' stroke-width='2'/%3E%3Cpath d='M32 14v34M18 24h28M18 24l-5 11h10l-5-11zm28 0l-5 11h10l-5-11zM23 48h18' stroke='%23E3B866' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F1510'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23C89B4B' stroke-width='2'/%3E%3Cpath d='M32 14v34M18 24h28M18 24l-5 11h10l-5-11zm28 0l-5 11h10l-5-11zM23 48h18' stroke='%23E3B866' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -16,37 +16,42 @@
           fontFamily: {
             serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
             sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
           },
           colors: {
             espresso: {
-              950: '#16100C',
-              900: '#221913',
-              800: '#33261D',
-              700: '#4B392C',
+              950: '#140D09',
+              900: '#1F1510',
+              800: '#312219',
+              700: '#493427',
             },
             parchment: {
-              50: '#FFFDF9',
-              100: '#F7F3EA',
-              200: '#EDE6D8',
-              300: '#DDD2BE',
+              50: '#FFFDF8',
+              100: '#F6F1E6',
+              200: '#ECE3D2',
+              300: '#D8CBB4',
             },
             brass: {
-              400: '#DFB668',
-              500: '#C49645',
-              600: '#9E7328',
-              700: '#7B571B',
+              400: '#E0B86A',
+              500: '#C49542',
+              600: '#9B7024',
+              700: '#765317',
             },
             hunter: {
-              50: '#EDF5F0',
-              100: '#D6E9DD',
-              700: '#1E563B',
-              800: '#16422D',
+              50: '#ECF5F0',
+              100: '#D4E8DC',
+              700: '#1C4E36',
+              800: '#143B28',
+              900: '#0E2B1D',
             },
-            oxblood: '#8F2D2D',
+            navy: {
+              900: '#152232',
+            },
+            oxblood: '#872828',
           },
           boxShadow: {
-            folio: '0 4px 20px -4px rgba(34, 25, 19, 0.08), 0 1px 4px -1px rgba(34, 25, 19, 0.05)',
-            'folio-hover': '0 14px 30px -8px rgba(34, 25, 19, 0.14), 0 4px 10px -2px rgba(158, 115, 40, 0.12)',
+            folio: '0 6px 22px -6px rgba(31, 21, 16, 0.09), 0 1px 3px 0 rgba(31, 21, 16, 0.05)',
+            'folio-hover': '0 16px 32px -10px rgba(31, 21, 16, 0.16), 0 4px 12px -3px rgba(155, 112, 36, 0.16)',
           }
         }
       }
@@ -54,39 +59,77 @@
   </script>
   <style>
     body {
-      background-color: #F7F3EA;
-      background-image: radial-gradient(rgba(158, 115, 40, 0.07) 1px, transparent 0);
-      background-size: 24px 24px;
-      color: #221913;
+      background-color: #F6F1E6;
+      background-image:
+        linear-gradient(90deg, rgba(118, 83, 23, 0.035) 1px, transparent 1px),
+        linear-gradient(rgba(118, 83, 23, 0.035) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(224, 184, 106, 0.14) 0%, transparent 65%);
+      background-size: 28px 28px, 28px 28px, 100% 420px;
+      color: #1F1510;
       -webkit-font-smoothing: antialiased;
     }
 
     .library-header {
-      background-color: #221913;
+      background-color: #1F1510;
       background-image:
-        radial-gradient(ellipse 26% 85% at 18% 0%, rgba(223, 182, 104, 0.22) 0%, rgba(223, 182, 104, 0.05) 48%, transparent 78%),
-        radial-gradient(ellipse 28% 85% at 50% 0%, rgba(223, 182, 104, 0.24) 0%, rgba(223, 182, 104, 0.05) 48%, transparent 78%),
-        radial-gradient(ellipse 26% 85% at 82% 0%, rgba(223, 182, 104, 0.22) 0%, rgba(223, 182, 104, 0.05) 48%, transparent 78%);
+        radial-gradient(ellipse 26% 90% at 18% 0%, rgba(224, 184, 106, 0.24) 0%, rgba(224, 184, 106, 0.06) 50%, transparent 80%),
+        radial-gradient(ellipse 28% 90% at 50% 0%, rgba(224, 184, 106, 0.27) 0%, rgba(224, 184, 106, 0.06) 50%, transparent 80%),
+        radial-gradient(ellipse 26% 90% at 82% 0%, rgba(224, 184, 106, 0.24) 0%, rgba(224, 184, 106, 0.06) 50%, transparent 80%);
+    }
+
+    /* Ralph Lauren Black Watch Hunter-Green & Navy Tartan Ribbon Trim */
+    .tartan-trim {
+      height: 7px;
+      background-color: #143B28;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(21, 34, 50, 0.92) 0px,
+          rgba(21, 34, 50, 0.92) 16px,
+          rgba(28, 78, 54, 0.95) 16px,
+          rgba(28, 78, 54, 0.95) 32px,
+          rgba(14, 43, 29, 0.98) 32px,
+          rgba(14, 43, 29, 0.98) 36px,
+          rgba(196, 149, 66, 0.72) 36px,
+          rgba(196, 149, 66, 0.72) 37.5px,
+          rgba(14, 43, 29, 0.98) 37.5px,
+          rgba(14, 43, 29, 0.98) 42px
+        ),
+        repeating-linear-gradient(
+          0deg,
+          rgba(21, 34, 50, 0.45) 0px,
+          rgba(21, 34, 50, 0.45) 2px,
+          transparent 2px,
+          transparent 4px
+        );
+      border-top: 1px solid rgba(196, 149, 66, 0.55);
+      border-bottom: 1px solid rgba(196, 149, 66, 0.55);
     }
 
     .library-card {
-      background: #FFFDF9;
-      border: 1px solid #DDD2BE;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FCF9F2 100%);
+      border: 1px solid #D8CBB4;
       position: relative;
       transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .library-card::before {
       content: "";
       position: absolute;
-      inset: 4px;
-      border: 1px solid rgba(158, 115, 40, 0.18);
-      border-radius: 10px;
+      inset: 5px;
+      border: 1px solid rgba(155, 112, 36, 0.22);
+      border-radius: 9px;
       pointer-events: none;
     }
     .library-card:hover {
       transform: translateY(-2px);
-      border-color: #C49645;
-      box-shadow: 0 14px 30px -8px rgba(34, 25, 19, 0.14), 0 4px 10px -2px rgba(158, 115, 40, 0.12);
+      border-color: #C49542;
+      box-shadow: 0 16px 32px -10px rgba(31, 21, 16, 0.16), 0 4px 12px -3px rgba(155, 112, 36, 0.16);
+    }
+
+    .club-panel {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FAF5EA 100%);
+      border: 1px solid #D8CBB4;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 22px -6px rgba(31, 21, 16, 0.09);
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -95,25 +138,25 @@
 </head>
 <body class="font-sans min-h-screen flex flex-col">
 
-  <!-- Espresso Bookcase Header with Three Overhead Gallery Spotlights -->
-  <header class="library-header sticky top-0 z-30 border-b-2 border-brass-500/70 text-parchment-50 shadow-md">
+  <!-- Mahogany Clubroom Header with Three Overhead Brass Spotlights -->
+  <header class="library-header sticky top-0 z-30 border-b-2 border-brass-500/75 text-parchment-50 shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
         <!-- Brand Crest -->
         <a href="#" onclick="resetAllFilters(event)" class="flex items-center gap-3.5 group">
-          <div class="w-10 h-10 rounded-xl bg-espresso-950/90 border border-brass-400/60 flex items-center justify-center shadow-inner group-hover:border-brass-400 transition">
+          <div class="w-10 h-10 rounded-xl bg-espresso-950/95 border border-brass-400/70 flex items-center justify-center shadow-inner group-hover:border-brass-400 transition">
             <svg class="w-5 h-5 text-brass-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3v17M5 7h14M5 7l-3 6h6l-3-6zm14 0l-3 6h6l-3-6zM8 20h8"/>
             </svg>
           </div>
           <div>
             <div class="flex items-center gap-2.5">
-              <span class="font-serif text-2xl sm:text-[26px] font-bold tracking-wide text-parchment-50 leading-none">IN THE NOSE</span>
-              <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-widest bg-brass-500/20 text-brass-400 border border-brass-400/35">
+              <span class="font-serif text-2xl sm:text-[27px] font-bold tracking-wide text-parchment-50 leading-none">IN THE NOSE</span>
+              <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.16em] bg-brass-500/20 text-brass-400 border border-brass-400/40">
                 Vetted Grey-Market Ledger
               </span>
             </div>
-            <p class="text-[11px] text-parchment-200/75 tracking-wide mt-0.5">
+            <p class="text-parchment-200/80 tracking-wide mt-0.5 font-serif italic text-[13px]">
               17 Screened Discounters • Full Bottles & Decants • Zero 3rd-Party Marketplaces
             </p>
           </div>
@@ -122,49 +165,49 @@
         <!-- Search Bar -->
         <div class="order-3 lg:order-2 w-full lg:w-[430px] xl:w-[490px]">
           <div class="relative">
-            <svg class="w-4 h-4 text-brass-400/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-brass-400/85 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>
             </svg>
             <input
               id="searchInput"
               type="text"
               placeholder="Search any bottle, sample, house, or note..."
-              class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/85 border border-brass-500/40 text-sm text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 focus:ring-1 focus:ring-brass-400 transition"
+              class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/90 border border-brass-500/45 text-sm text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 focus:ring-1 focus:ring-brass-400 transition"
             />
             <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-brass-400 hover:text-parchment-50">
               Clear
             </button>
-            <kbd id="searchShortcutHint" class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-parchment-200/50 border border-parchment-200/20 rounded px-1.5 py-0.5 pointer-events-none">⌘K</kbd>
+            <kbd id="searchShortcutHint" class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-parchment-200/55 border border-parchment-200/20 rounded px-1.5 py-0.5 pointer-events-none">⌘K</kbd>
           </div>
         </div>
 
         <!-- Actions -->
         <div class="order-2 lg:order-3 flex items-center gap-2">
-          <button onclick="toggleWatchlistOnly()" id="watchlistFilterBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 hover:bg-espresso-800 border border-brass-500/35 text-parchment-100 transition">
+          <button onclick="toggleWatchlistOnly()" id="watchlistFilterBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/90 hover:bg-espresso-800 border border-brass-500/40 text-parchment-100 transition">
             <span id="watchlistHeart">♡</span>
             <span class="hidden sm:inline">Saved</span>
-            <span id="watchlistCount" class="px-1.5 py-0.2 rounded-full bg-brass-500/25 text-brass-400 text-[11px] font-semibold">0</span>
+            <span id="watchlistCount" class="font-mono px-1.5 py-0.2 rounded-full bg-brass-500/25 text-brass-400 text-[11px] font-semibold">0</span>
           </button>
 
-          <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 hover:bg-espresso-800 border border-brass-500/35 text-parchment-100 transition">
+          <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/90 hover:bg-espresso-800 border border-brass-500/40 text-parchment-100 transition">
             <span>Vetted Stores</span>
-            <span class="px-1.5 py-0.2 rounded-full bg-hunter-700/80 text-parchment-50 text-[11px] font-semibold">17</span>
+            <span class="font-mono px-1.5 py-0.2 rounded-full bg-hunter-700/85 text-parchment-50 text-[11px] font-semibold">17</span>
           </button>
         </div>
       </div>
 
       <!-- Primary Library Navigation Tabs -->
-      <nav class="flex items-center gap-1.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar border-t border-brass-500/20">
+      <nav class="flex items-center gap-1.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar border-t border-brass-500/25">
         <button onclick="switchMainTab('deals')" data-main-tab="deals" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brass-500 text-espresso-950 transition shrink-0">
           Best Deals Right Now
         </button>
-        <button onclick="switchMainTab('browse')" data-main-tab="browse" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/80 text-parchment-100 hover:bg-espresso-800 transition shrink-0">
+        <button onclick="switchMainTab('browse')" data-main-tab="browse" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 text-parchment-100 hover:bg-espresso-800 transition shrink-0">
           Browse Full Bottles (30ml+)
         </button>
-        <button onclick="switchMainTab('decants')" data-main-tab="decants" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/80 text-parchment-100 hover:bg-espresso-800 transition shrink-0">
+        <button onclick="switchMainTab('decants')" data-main-tab="decants" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 text-parchment-100 hover:bg-espresso-800 transition shrink-0">
           Decants & Samples (1ml–15ml)
         </button>
-        <button onclick="switchMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/80 text-parchment-100 hover:bg-espresso-800 transition shrink-0">
+        <button onclick="switchMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 text-parchment-100 hover:bg-espresso-800 transition shrink-0">
           Active Coupons & Codes
         </button>
       </nav>
@@ -172,10 +215,10 @@
   </header>
 
   <!-- Main Sunlit Library Reading Room -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
     <!-- Live Sync Status & Anti-Counterfeit Banner -->
-    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-parchment-50 border border-parchment-300 shadow-sm text-xs">
+    <div class="club-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-xs">
       <div class="flex items-center gap-2.5 text-espresso-800">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-hunter-50 text-hunter-700 border border-hunter-700/25 font-semibold">
           <span class="w-1.5 h-1.5 rounded-full bg-hunter-700"></span>
@@ -189,11 +232,31 @@
       </div>
     </div>
 
+    <!-- Club Ledger & House Index Strip -->
+    <div class="club-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span class="font-serif italic font-bold text-sm text-espresso-900 shrink-0 pr-1">House Index:</span>
+        <div id="houseQuickIndex" class="flex items-center gap-1.5"></div>
+      </div>
+
+      <div class="flex items-center gap-3 text-[11px] font-mono text-espresso-800 shrink-0 ml-auto">
+        <span class="px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300">
+          <strong id="ledgerBottleCount" class="text-espresso-900">0</strong> Bottles
+        </span>
+        <span class="px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300">
+          <strong id="ledgerHouseCount" class="text-espresso-900">0</strong> Houses
+        </span>
+        <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 border border-hunter-700/25 font-bold">
+          Top Drop: <span id="ledgerTopDrop">0%</span>
+        </span>
+      </div>
+    </div>
+
     <!-- Search-First Results Section -->
     <section id="searchResultsSection" class="hidden space-y-4">
-      <div class="rounded-xl bg-parchment-50 border border-brass-500/60 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="club-panel rounded-xl border-brass-500/65 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-700">Instant Catalog Match</span>
+          <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-brass-700">Instant Catalog Match</span>
           <h2 id="searchResultsHeading" class="font-serif text-2xl font-bold text-espresso-900">Search Results</h2>
         </div>
         <div class="flex items-center gap-2">
@@ -211,33 +274,37 @@
       <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- TAB 1: Best Deals Going On Right Now -->
+    <!-- TAB 1: Best Deals Going On Right Now (Framed with Black Watch Tartan Trim) -->
     <section id="tab-deals" class="tab-panel space-y-5">
-      <div class="rounded-2xl bg-parchment-50 border border-parchment-300 p-4 sm:p-5 shadow-folio">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-parchment-200">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-600">Curator's Reading Table</span>
-              <span class="text-parchment-300">•</span>
-              <span class="text-[11px] font-semibold text-hunter-700">Full Bottles (30ml+) • Deepest Drops Below 6-Mo Avg</span>
+      <div class="club-panel rounded-2xl overflow-hidden">
+        <div class="tartan-trim" aria-hidden="true"></div>
+        <div class="p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-parchment-300/80">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-brass-700">Curator's Reading Table</span>
+                <span class="text-parchment-300">•</span>
+                <span class="text-[11px] font-semibold text-hunter-700">Full Bottles (30ml+) • Deepest Drops Below 6-Mo Avg</span>
+              </div>
+              <h2 class="font-serif text-2xl sm:text-[28px] font-bold text-espresso-900 mt-0.5">Best Deals Going On Right Now</h2>
             </div>
-            <h2 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">Best Deals Going On Right Now</h2>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
+              <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition">Highest % Off</button>
+              <button onclick="setDealTab('under120')" data-deal-tab="under120" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition">Under $120 Steals</button>
+              <button onclick="setDealTab('partner')" data-deal-tab="partner" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition">Partner Links</button>
+            </div>
           </div>
 
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
-            <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 transition">Highest % Off</button>
-            <button onclick="setDealTab('under120')" data-deal-tab="under120" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 transition">Under $120 Steals</button>
-            <button onclick="setDealTab('partner')" data-deal-tab="partner" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 transition">Partner Links</button>
-          </div>
+          <div id="bestDealsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
         </div>
-
-        <div id="bestDealsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+        <div class="tartan-trim" aria-hidden="true"></div>
       </div>
 
       <div class="flex items-center justify-between px-1">
-        <p class="text-xs text-espresso-700">Want to browse the entire shelf or filter by price and percentage off?</p>
-        <button onclick="switchMainTab('browse')" class="text-xs font-bold text-brass-700 hover:text-espresso-900 underline">
+        <p class="text-espresso-700 font-serif italic text-[14px]">Want to browse the entire shelf or filter by price and percentage off?</p>
+        <button onclick="switchMainTab('browse')" class="text-xs font-bold text-brass-700 hover:text-espresso-900 underline underline-offset-4">
           Open Full Bottle Shelf →
         </button>
       </div>
@@ -245,7 +312,7 @@
 
     <!-- TAB 2: Browse Full Bottles (30ml+) -->
     <section id="tab-browse" class="tab-panel hidden space-y-5">
-      <div class="rounded-xl bg-parchment-50 border border-parchment-300 px-4 py-3 shadow-sm">
+      <div class="club-panel rounded-xl px-4 py-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <select id="tierFilter" onchange="renderBrowseGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
@@ -278,7 +345,7 @@
           </div>
 
           <div class="flex items-center gap-3 ml-auto">
-            <span id="resultsCount" class="text-xs font-semibold text-espresso-700">Showing 0 bottles</span>
+            <span id="resultsCount" class="font-mono text-xs font-semibold text-espresso-700">Showing 0 bottles</span>
             <select id="sortSelect" onchange="renderBrowseGrid()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="pctDesc">Sort: Highest % Off Avg</option>
               <option value="pctAsc">Sort: Lowest % Off Avg</option>
@@ -296,7 +363,7 @@
 
       <div id="fragranceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
-      <div id="emptyState" class="hidden rounded-2xl bg-parchment-50 border border-parchment-300 p-10 text-center space-y-3">
+      <div id="emptyState" class="hidden club-panel rounded-2xl p-10 text-center space-y-3">
         <p class="font-serif text-2xl font-bold text-espresso-900">No matching bottle in the current shelf view</p>
         <p class="text-sm text-espresso-700 max-w-md mx-auto">
           Try clearing your active filters or searching for another fragrance house or note.
@@ -309,11 +376,11 @@
 
     <!-- TAB 3: Decants & Samples (1ml – 15ml) -->
     <section id="tab-decants" class="tab-panel hidden space-y-5">
-      <div class="rounded-2xl bg-parchment-50 border border-parchment-300 p-5 shadow-folio">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-parchment-200">
+      <div class="club-panel rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-parchment-300/80">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-600">Sample & Travel Ledger</span>
-            <h2 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">Decants & Samples (1ml – 15ml)</h2>
+            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-brass-700">Sample & Travel Ledger</span>
+            <h2 class="font-serif text-2xl sm:text-[28px] font-bold text-espresso-900 mt-0.5">Decants & Samples (1ml – 15ml)</h2>
             <p class="text-xs text-espresso-700 mt-0.5">Compare sample sizes and exact price-per-milliliter ($/ml) across vetted decant sources before committing to a full bottle.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -336,11 +403,11 @@
 
     <!-- TAB 4: Active Coupons & Codes -->
     <section id="tab-coupons" class="tab-panel hidden space-y-5">
-      <div class="rounded-2xl bg-parchment-50 border border-parchment-300 p-5 shadow-folio">
-        <div class="pb-4 mb-4 border-b border-parchment-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="club-panel rounded-2xl p-5">
+        <div class="pb-4 mb-4 border-b border-parchment-300/80 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-brass-600">Verified Discounts & Referral Perks</span>
-            <h2 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">Active Coupons & Partner Codes</h2>
+            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-brass-700">Verified Discounts & Referral Perks</span>
+            <h2 class="font-serif text-2xl sm:text-[28px] font-bold text-espresso-900 mt-0.5">Active Coupons & Partner Codes</h2>
             <p class="text-xs text-espresso-700 mt-0.5">Copy active checkout codes or activate partner referral discounts at vetted grey-market stores.</p>
           </div>
           <span class="px-2.5 py-1 rounded-lg bg-hunter-50 text-hunter-700 border border-hunter-700/25 text-[11px] font-semibold">
@@ -353,17 +420,18 @@
 
   </main>
 
-  <!-- Library Footer -->
-  <footer class="mt-12 border-t border-parchment-300 bg-parchment-50/90">
+  <!-- Library Footer with Tartan Ribbon -->
+  <footer class="mt-12 bg-parchment-50/95">
+    <div class="tartan-trim" aria-hidden="true"></div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-espresso-700">
       <div>
-        <p class="font-serif text-base font-bold text-espresso-900">IN THE NOSE — Curated by Kelwin Rios</p>
+        <p class="font-serif text-lg font-bold text-espresso-900">IN THE NOSE — <span class="italic font-semibold">Curated by Kelwin Rios</span></p>
         <p class="mt-0.5 text-[11px] text-espresso-700/85">
           FTC Affiliate Disclosure: Some outbound links to vetted discounters are affiliate or referral links. If you purchase through them, we may earn a small commission at zero extra cost to you.
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button onclick="exportCatalogJSON()" class="px-3 py-1.5 rounded-lg border border-parchment-300 bg-parchment-100 hover:bg-parchment-200 font-medium text-espresso-900 transition">
+        <button onclick="exportCatalogJSON()" class="px-3 py-1.5 rounded-lg border border-brass-500/45 bg-parchment-100 hover:bg-parchment-200 font-medium text-espresso-900 transition">
           Export Backup JSON
         </button>
       </div>
@@ -372,7 +440,7 @@
 
   <!-- Discounter Folio Comparison Modal -->
   <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 backdrop-blur-xs p-4 overflow-y-auto">
-    <div class="bg-parchment-50 border border-brass-500/60 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+    <div class="bg-parchment-50 border border-brass-500/65 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-start justify-between gap-4 border-b border-brass-500/50 text-parchment-50">
         <div>
           <div class="flex items-center gap-2 text-[11px] uppercase tracking-widest text-brass-400 font-semibold">
@@ -409,19 +477,19 @@
           <div class="grid grid-cols-4 gap-2 text-center py-2">
             <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
               <div class="text-[10px] uppercase text-espresso-700">6-Mo Low</div>
-              <div id="modalHistLow" class="text-sm font-bold text-hunter-700 mt-0.5">$0</div>
+              <div id="modalHistLow" class="font-mono text-sm font-bold text-hunter-700 mt-0.5">$0</div>
             </div>
             <div class="rounded-lg bg-parchment-50 p-2 border border-brass-500/50">
               <div class="text-[10px] uppercase text-brass-700 font-semibold">Best Now</div>
-              <div id="modalBestNow" class="text-sm font-bold text-espresso-900 mt-0.5">$0</div>
+              <div id="modalBestNow" class="font-mono text-sm font-bold text-espresso-900 mt-0.5">$0</div>
             </div>
             <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
               <div class="text-[10px] uppercase text-espresso-700">6-Mo Avg</div>
-              <div id="modalHistAvg" class="text-sm font-bold text-espresso-800 mt-0.5">$0</div>
+              <div id="modalHistAvg" class="font-mono text-sm font-bold text-espresso-800 mt-0.5">$0</div>
             </div>
             <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
               <div class="text-[10px] uppercase text-espresso-700">Retail MSRP</div>
-              <div id="modalRetail" class="text-sm font-semibold text-oxblood line-through mt-0.5">$0</div>
+              <div id="modalRetail" class="font-mono text-sm font-semibold text-oxblood line-through mt-0.5">$0</div>
             </div>
           </div>
         </div>
@@ -444,7 +512,7 @@
 
   <!-- Vetted Stores & Creator Links Directory Modal -->
   <div id="storesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 backdrop-blur-xs p-4 overflow-y-auto">
-    <div class="bg-parchment-50 border border-brass-500/60 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
+    <div class="bg-parchment-50 border border-brass-500/65 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
         <div>
           <span class="text-[10px] uppercase tracking-widest text-brass-400 font-semibold">Zero Fake Tolerance</span>
@@ -855,7 +923,7 @@
           ...o,
           isAffiliate: mapped.isAffiliate,
           badge: mapped.badge,
-          url: mapped.isAffiliate ? mapped.url : mapped.url
+          url: mapped.url
         };
       }
       return o;
@@ -917,13 +985,45 @@
       }
     }
 
+    function renderLedgerStrip() {
+      const houses = new Set(fragrances.map(f => f.house));
+      document.getElementById("ledgerBottleCount").textContent = fragrances.length;
+      document.getElementById("ledgerHouseCount").textContent = houses.size;
+
+      let bestPct = 0;
+      fragrances.forEach(frag => {
+        frag.sizes.forEach(sz => {
+          const m = getDealMetrics(frag, sz);
+          if (m && m.pctBelowAvg > bestPct) bestPct = m.pctBelowAvg;
+        });
+      });
+      document.getElementById("ledgerTopDrop").textContent = bestPct > 0 ? `${bestPct}% Off` : "Verified";
+
+      // Count frequency of houses to show top 7 quick pills
+      const counts = {};
+      fragrances.forEach(f => {
+        counts[f.house] = (counts[f.house] || 0) + 1;
+      });
+      const topHouses = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 7)
+        .map(([h]) => h);
+
+      document.getElementById("houseQuickIndex").innerHTML = topHouses.map(h => `
+        <button
+          onclick="quickNote('${h.replace(/'/g, "\\'")}')"
+          class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-parchment-50 hover:bg-espresso-900 hover:text-parchment-50 text-espresso-900 border border-parchment-300 transition shrink-0"
+        >${h}</button>
+      `).join("");
+    }
+
     function switchMainTab(tabName) {
       activeMainTab = tabName;
       document.querySelectorAll(".main-tab-btn").forEach(btn => {
         const isCurrent = btn.dataset.mainTab === tabName;
         btn.className = isCurrent
           ? "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brass-500 text-espresso-950 transition shrink-0"
-          : "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/80 text-parchment-100 hover:bg-espresso-800 transition shrink-0";
+          : "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium bg-espresso-800/85 text-parchment-100 hover:bg-espresso-800 transition shrink-0";
       });
 
       document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.add("hidden"));
@@ -966,7 +1066,7 @@
       const sizePills = frag.sizes.map((s, idx) => `
         <button
           onclick="selectCardSize(event, '${frag.id}', ${idx})"
-          class="px-2 py-0.5 rounded text-[11px] font-semibold transition ${
+          class="font-mono px-2 py-0.5 rounded text-[11px] font-semibold transition ${
             idx === activeIdx
               ? "bg-espresso-900 text-parchment-50"
               : "bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300"
@@ -1005,8 +1105,8 @@
               <div>
                 <span class="text-[10px] uppercase tracking-wider font-bold text-espresso-700 block">Lowest Vetted Price</span>
                 <div class="flex items-baseline gap-2">
-                  <span class="text-2xl font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
-                  <span class="text-xs font-medium text-espresso-700">($${m.ppml}/ml)</span>
+                  <span class="font-mono text-2xl font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
+                  <span class="font-mono text-xs font-medium text-espresso-700">($${m.ppml}/ml)</span>
                 </div>
               </div>
               <div class="text-right">
@@ -1014,7 +1114,7 @@
                   ${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% vs Avg" : "At Avg"}
                 </span>
                 <div class="text-[11px] text-espresso-700 mt-0.5">
-                  Avg: <strong>$${m.avg}</strong> • <span class="line-through text-oxblood/80">$${sz.retail}</span>
+                  Avg: <strong class="font-mono">$${m.avg}</strong> • <span class="font-mono line-through text-oxblood/80">$${sz.retail}</span>
                 </div>
               </div>
             </div>
@@ -1087,7 +1187,7 @@
         const isCurrent = btn.dataset.dealTab === tab;
         btn.className = isCurrent
           ? "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 transition"
-          : "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 transition";
+          : "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition";
       });
       renderBestDeals();
     }
@@ -1120,7 +1220,7 @@
       }
 
       grid.innerHTML = top8.map(item => `
-        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/80 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
+        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-50/95 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-brass-700 truncate">${item.frag.house}</span>
@@ -1128,14 +1228,14 @@
                 ${item.pctBelowAvg > 0 ? item.pctBelowAvg + '% below avg' : 'Verified Low'}
               </span>
             </div>
-            <h3 class="font-serif text-lg font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-sans text-[11px] font-medium text-espresso-700">(${item.sz.label})</span></h3>
+            <h3 class="font-serif text-lg font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-mono text-[11px] font-medium text-espresso-700">(${item.sz.label})</span></h3>
           </div>
 
           <div class="mt-3 pt-2.5 border-t border-parchment-300/80 flex items-end justify-between gap-2">
             <div>
               <div class="flex items-baseline gap-1.5">
-                <span class="text-lg font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
-                <span class="text-[11px] text-espresso-700 line-through">$${item.avg} avg</span>
+                <span class="font-mono text-lg font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
+                <span class="font-mono text-[11px] text-espresso-700 line-through">$${item.avg} avg</span>
               </div>
               <div class="text-[11px] font-medium text-espresso-700 truncate max-w-[155px]">
                 at <strong class="text-espresso-900">${item.best.store}</strong>
@@ -1239,11 +1339,11 @@
       }
 
       grid.innerHTML = rows.map(row => `
-        <div class="rounded-xl bg-parchment-100/80 border border-parchment-300 hover:border-brass-500 p-4 flex flex-col justify-between transition">
+        <div class="library-card rounded-xl p-4 flex flex-col justify-between transition">
           <div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold uppercase tracking-wider text-brass-700">${row.house}</span>
-              <span class="px-2 py-0.5 rounded bg-espresso-900 text-parchment-50 text-[10px] font-bold">${row.label}</span>
+              <span class="font-mono px-2 py-0.5 rounded bg-espresso-900 text-parchment-50 text-[10px] font-bold">${row.label}</span>
             </div>
             <h3 class="font-serif text-xl font-bold text-espresso-900 mt-0.5">${row.name}</h3>
             <div class="text-[11px] text-espresso-700 mt-1">${row.notes.slice(0, 3).join(" • ")}</div>
@@ -1251,8 +1351,8 @@
           <div class="mt-3.5 pt-3 border-t border-parchment-300 flex items-center justify-between gap-2">
             <div>
               <div class="flex items-baseline gap-1.5">
-                <span class="text-lg font-bold text-espresso-900">$${row.price.toFixed(2)}</span>
-                <span class="text-[11px] font-semibold text-hunter-700">($${row.ppml.toFixed(2)}/ml)</span>
+                <span class="font-mono text-lg font-bold text-espresso-900">$${row.price.toFixed(2)}</span>
+                <span class="font-mono text-[11px] font-semibold text-hunter-700">($${row.ppml.toFixed(2)}/ml)</span>
               </div>
               <div class="text-[11px] text-espresso-700">at <strong class="text-espresso-900">${row.store}</strong></div>
             </div>
@@ -1267,10 +1367,10 @@
     function renderCouponsGrid() {
       const grid = document.getElementById("couponsGrid");
       grid.innerHTML = ACTIVE_COUPONS.map(c => `
-        <div class="rounded-xl bg-parchment-100/85 border border-parchment-300 p-4 flex flex-col justify-between">
+        <div class="library-card rounded-xl p-4 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-sm text-espresso-900">${c.store}</span>
+              <span class="font-serif text-lg font-bold text-espresso-900">${c.store}</span>
               <span class="px-2 py-0.5 rounded text-[10px] font-bold ${c.isAffiliate ? "bg-brass-500/20 text-brass-700 border border-brass-500/40" : "bg-hunter-50 text-hunter-700 border border-hunter-700/25"}">
                 ${c.discount}
               </span>
@@ -1278,7 +1378,7 @@
             <p class="text-xs text-espresso-700 mt-2 leading-relaxed">${c.details}</p>
           </div>
           <div class="mt-4 pt-3 border-t border-parchment-300 flex items-center justify-between gap-2">
-            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-parchment-50 border border-dashed border-brass-600 text-espresso-900">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-parchment-100 border border-dashed border-brass-600 text-espresso-900">
               ${c.code}
             </span>
             <div class="flex items-center gap-1.5">
@@ -1324,7 +1424,7 @@
       document.getElementById("modalTitle").textContent = `${frag.name} (${sz.label})`;
 
       document.getElementById("modalSizePills").innerHTML = frag.sizes.map((s, idx) => `
-        <button onclick="openDetailModal('${frag.id}', ${idx})" class="px-3 py-1 rounded-lg text-xs font-semibold transition ${
+        <button onclick="openDetailModal('${frag.id}', ${idx})" class="font-mono px-3 py-1 rounded-lg text-xs font-semibold transition ${
           idx === activeIdx ? "bg-espresso-900 text-parchment-50" : "bg-parchment-100 text-espresso-800 border border-parchment-300"
         }">${s.label}</button>
       `).join("");
@@ -1349,10 +1449,10 @@
                   ${offer.badge}
                 </span>
               </div>
-              <div class="text-[11px] text-espresso-700 mt-0.5">Unit value: $${ppml}/ml • Verified authentic stock</div>
+              <div class="text-[11px] text-espresso-700 mt-0.5">Unit value: <span class="font-mono">$${ppml}/ml</span> • Verified authentic stock</div>
             </div>
             <div class="flex items-center gap-3 ml-auto">
-              <span class="text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
+              <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
               <a href="${offer.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-semibold transition">
                 Shop Deal ↗
               </a>
@@ -1516,6 +1616,7 @@
 
     function renderAll() {
       updateWatchlistBadge();
+      renderLedgerStrip();
       renderBestDeals();
       renderBrowseGrid();
       renderDecantsGrid();
