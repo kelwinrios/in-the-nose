@@ -215,7 +215,6 @@ NON_FRAGRANCE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Distinct flanker/concentration words that must stay separate if they differ between two titles
 DISTINCT_MODIFIERS = (
     "cologne", "absolu", "elixir", "intense", "extreme", "sport", "fraiche",
     "for her", "pour femme", "femme", "women", "l'homme", "pour homme", "homme",
@@ -279,6 +278,38 @@ def clean_shopify_tags(tags: list) -> list:
             continue
         cleaned.append(s)
     return cleaned[:3] if cleaned else ["Verified Stock"]
+
+
+def extract_shopify_images(prod: dict, limit: int = 4) -> list:
+    urls = []
+    seen = set()
+
+    for img in (prod.get("images") or []):
+        src = (img.get("src") or "").strip() if isinstance(img, dict) else str(img or "").strip()
+        if src.startswith("http") and src not in seen:
+            seen.add(src)
+            urls.append(src)
+            if len(urls) >= limit:
+                return urls
+
+    main_img = prod.get("image")
+    if isinstance(main_img, dict):
+        src = (main_img.get("src") or "").strip()
+        if src.startswith("http") and src not in seen:
+            seen.add(src)
+            urls.append(src)
+
+    return urls
+
+
+def add_unique_images(target_list: list, incoming: list, limit: int = 5):
+    seen = set(target_list)
+    for u in (incoming or []):
+        if len(target_list) >= limit:
+            break
+        if isinstance(u, str) and u.startswith("http") and u not in seen:
+            seen.add(u)
+            target_list.append(u)
 
 
 def parse_single_size_ml(text: str) -> int:
@@ -362,7 +393,6 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     for alias in BRAND_ALIASES:
         clean = re.sub(rf"\b{re.escape(alias)}\b", " ", clean, flags=re.IGNORECASE)
 
-    # Strip sizes, packaging descriptors, and generic "for men / men's / unisex" markers
     clean = re.sub(
         r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by)\b",
         " ",
@@ -378,17 +408,14 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
 
 
 def build_merge_key(house: str, name: str) -> str:
-    """Produces a clean comparison key for grouping the same bottle across discounters without merging distinct flankers."""
     h_key = re.sub(r"[^a-z0-9]+", "-", strip_accents(house).lower()).strip("-")
     n_low = strip_accents(name).lower()
-    # Strip generic concentration labels so 'Layton' and 'Layton Eau de Parfum' match, while keeping distinct flankers
     core = re.sub(r"\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|edp|edt|edc|parfum|extrait)\b", " ", n_low)
     core = re.sub(r"[^a-z0-9]+", "-", core).strip("-")
     return f"{h_key}::{core or re.sub(r'[^a-z0-9]+', '-', n_low).strip('-')}"
 
 
 def has_conflicting_modifier(name_a: str, name_b: str) -> bool:
-    """Prevents merging two titles if one contains a flanker/gender modifier that the other lacks."""
     a = strip_accents(name_a).lower()
     b = strip_accents(name_b).lower()
     for mod in DISTINCT_MODIFIERS:
@@ -400,7 +427,6 @@ def has_conflicting_modifier(name_a: str, name_b: str) -> bool:
 
 
 def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
-    """Groups offers from all 17 stores onto a single fragrance card whenever titles represent the exact same bottle."""
     buckets = {}
     for slug, item in grouped_bottles.items():
         mkey = build_merge_key(item["house"], item["name"])
@@ -408,7 +434,6 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
 
     merged = {}
     for mkey, slugs in buckets.items():
-        # Sub-cluster only if a group contains conflicting flanker modifiers (e.g. 'For Her' vs base)
         subclusters = []
         for s in slugs:
             cand = grouped_bottles[s]
@@ -423,7 +448,6 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
                 subclusters.append([s])
 
         for idx, cluster in enumerate(subclusters):
-            # Prefer a clean non-EDP/EDT name as display title if available, or shortest clean name
             ordered = sorted(
                 cluster,
                 key=lambda s: (
@@ -437,8 +461,10 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
             final_id = keeper_slug if idx == 0 else f"{keeper_slug}-{idx + 1}"
 
             combined_sizes = {}
+            combined_images = []
             for s in ordered:
                 src = grouped_bottles[s]
+                add_unique_images(combined_images, src.get("images", []), limit=5)
                 for s_key, s_bucket in src["sizes_map"].items():
                     if s_key not in combined_sizes:
                         combined_sizes[s_key] = {
@@ -461,6 +487,7 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
                 "house": keeper["house"],
                 "tier": keeper["tier"],
                 "notes": keeper["notes"],
+                "images": combined_images,
                 "sizes_map": combined_sizes,
             }
 
@@ -519,6 +546,7 @@ def fetch_cj_products():
                 resultList {{
                   title
                   brand
+                  imageLink
                   advertiserName
                   advertiserCategory
                   googleProductCategory {{ name }}
@@ -561,6 +589,8 @@ def fetch_cj_products():
                 adv_category = (item.get("advertiserCategory") or "").strip()
                 link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
                 adv_name = (item.get("advertiserName") or "").strip()
+                img_link = (item.get("imageLink") or "").strip()
+                images = [img_link] if img_link.startswith("http") else []
                 if not title or not link:
                     continue
 
@@ -592,6 +622,7 @@ def fetch_cj_products():
                         "house": house,
                         "name": clean_name,
                         "notes": ["CJ Verified"],
+                        "images": images,
                         "option": {
                             "ml": size_ml,
                             "label": f"{size_ml}ml Sample",
@@ -610,6 +641,7 @@ def fetch_cj_products():
                         "house": house,
                         "tier": tier,
                         "notes": ["Verified Stock"],
+                        "images": images,
                         "size_ml": size_ml,
                         "is_tester": is_tester,
                         "retail": retail,
@@ -663,6 +695,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
             house = resolve_house(raw_vendor, title)
             handle = prod.get("handle", "")
             notes = clean_shopify_tags(prod.get("tags", []))
+            prod_images = extract_shopify_images(prod, limit=4)
 
             if NON_FRAGRANCE_RE.search(title):
                 continue
@@ -705,6 +738,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                         "house": house,
                         "name": clean_name,
                         "notes": notes,
+                        "images": prod_images,
                         "option": {
                             "ml": size_ml,
                             "label": f"{size_ml}ml Decant",
@@ -721,6 +755,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                         "house": house,
                         "tier": tier,
                         "notes": notes,
+                        "images": prod_images,
                         "size_ml": size_ml,
                         "is_tester": is_tester,
                         "retail": round(compare_at) if compare_at > price else round(price * 1.32),
@@ -768,8 +803,11 @@ def build_catalog():
                 "house": entry["house"],
                 "tier": entry["tier"],
                 "notes": entry["notes"],
+                "images": [],
                 "sizes_map": {},
             }
+
+        add_unique_images(grouped_bottles[slug]["images"], entry.get("images", []), limit=5)
 
         size_key = f"{entry['size_ml']}_{'tester' if entry['is_tester'] else 'retail'}"
         size_label = f"{entry['size_ml']}ml Tester" if entry["is_tester"] else f"{entry['size_ml']}ml"
@@ -832,6 +870,7 @@ def build_catalog():
                 "house": frag["house"],
                 "tier": frag["tier"],
                 "notes": frag["notes"],
+                "images": frag.get("images", []),
                 "sizes": sizes_list,
             })
 
@@ -846,8 +885,10 @@ def build_catalog():
                 "house": d["house"],
                 "name": d["name"],
                 "notes": d["notes"],
+                "images": [],
                 "options_map": {},
             }
+        add_unique_images(grouped_decants[slug]["images"], d.get("images", []), limit=4)
         opt = d["option"]
         key = f"{opt['ml']}_{opt['store']}"
         if key not in grouped_decants[slug]["options_map"] or opt["price"] < grouped_decants[slug]["options_map"][key]["price"]:
@@ -862,6 +903,7 @@ def build_catalog():
                 "house": dec["house"],
                 "name": dec["name"],
                 "notes": dec["notes"],
+                "images": dec.get("images", []),
                 "options": opts,
             })
 
