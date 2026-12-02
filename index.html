@@ -189,7 +189,7 @@
       </div>
     </div>
 
-    <!-- Search-First Results Section (Automatically rises to top whenever typing a search query) -->
+    <!-- Search-First Results Section -->
     <section id="searchResultsSection" class="hidden space-y-4">
       <div class="rounded-xl bg-parchment-50 border border-brass-500/60 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -211,7 +211,7 @@
       <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- TAB 1: Best Deals Going On Right Now (Curator's Reading Table) -->
+    <!-- TAB 1: Best Deals Going On Right Now -->
     <section id="tab-deals" class="tab-panel space-y-5">
       <div class="rounded-2xl bg-parchment-50 border border-parchment-300 p-4 sm:p-5 shadow-folio">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b border-parchment-200">
@@ -479,7 +479,7 @@
       { name: "Jomashop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Deep discounts on niche & designer" },
       { name: "FragranceShop", isAffiliate: true, badge: "Affiliate Deal", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Top-brand fragrances at low prices" },
       { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "Luxury handcrafted fragrances — 10% off via link" },
-      { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off 1st Order", url: "https://i.refs.cc/t2UzW4DC?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODc5NzQ2MDYzfQ%3D%3D", note: "$5 off first order" },
+      { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off 1st Order", url: "https://i.refs.cc/nc1G0t2Q", note: "$5 off first order" },
       { name: "The Perfume Spot", isAffiliate: false, badge: "Vetted Discounter", url: "https://theperfumespot.com", note: "Established grey-market discounter" },
       { name: "Aura Fragrance", isAffiliate: false, badge: "Vetted Grey-Market", url: "https://www.aurafragrance.com", note: "Ultra-low niche & designer restocks" },
       { name: "Venba Fragrance", isAffiliate: false, badge: "Vetted Niche", url: "https://www.venbafragrance.com", note: "Trusted niche & tester specialist" },
@@ -517,7 +517,7 @@
         discount: "$5 Off 1st Order",
         details: "Applies $5 off your first order when redeemed via the partner referral link.",
         isAffiliate: true,
-        url: "https://i.refs.cc/t2UzW4DC?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODc5NzQ2MDYzfQ%3D%3D"
+        url: "https://i.refs.cc/nc1G0t2Q"
       },
       {
         store: "Aromatrail",
@@ -855,7 +855,7 @@
           ...o,
           isAffiliate: mapped.isAffiliate,
           badge: mapped.badge,
-          url: mapped.isAffiliate && (!o.url || o.url.includes("fragflex.com")) ? mapped.url : (mapped.isAffiliate ? o.url : mapped.url)
+          url: mapped.isAffiliate ? mapped.url : mapped.url
         };
       }
       return o;
