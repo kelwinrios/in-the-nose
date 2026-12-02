@@ -326,6 +326,9 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
         (r"\beau\s+de\s+cologne\b", "EDC"),
         (r"\bextrait\s+de\s+parfum\b", "Extrait"),
         (r"\bparfum\s+extrait\b", "Extrait"),
+        (r"\bedp\b", "EDP"),
+        (r"\bedt\b", "EDT"),
+        (r"\bedc\b", "EDC"),
     ]
     for pattern, repl in conc_map:
         clean = re.sub(pattern, repl, clean, flags=re.IGNORECASE)
@@ -342,6 +345,36 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     display_name = clean or raw_title
     slug_key = re.sub(r"[^a-z0-9]+", "-", f"{house.lower()}-{display_name.lower()}").strip("-")
     return display_name, slug_key
+
+
+def merge_concentration_duplicates(grouped_bottles: dict) -> dict:
+    """Merges bare-name entries (e.g. 'creed-centaurus') into their matching concentration card ('creed-centaurus-edp') when unambiguous."""
+    conc_suffixes = ("-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir")
+    base_to_targets = {}
+
+    for slug in grouped_bottles:
+        for suf in conc_suffixes:
+            if slug.endswith(suf):
+                base = slug[: -len(suf)]
+                base_to_targets.setdefault(base, []).append(slug)
+                break
+
+    for base_slug, targets in base_to_targets.items():
+        if base_slug in grouped_bottles and len(targets) == 1:
+            target_slug = targets[0]
+            src = grouped_bottles.pop(base_slug)
+            dst = grouped_bottles[target_slug]
+            for s_key, s_bucket in src["sizes_map"].items():
+                if s_key not in dst["sizes_map"]:
+                    dst["sizes_map"][s_key] = s_bucket
+                else:
+                    dst_bucket = dst["sizes_map"][s_key]
+                    dst_bucket["retail"] = max(dst_bucket["retail"], s_bucket["retail"])
+                    for store, offer in s_bucket["offers_by_store"].items():
+                        if store not in dst_bucket["offers_by_store"] or offer["price"] < dst_bucket["offers_by_store"][store]["price"]:
+                            dst_bucket["offers_by_store"][store] = offer
+
+    return grouped_bottles
 
 
 def classify_tier(house: str) -> str:
@@ -659,6 +692,8 @@ def build_catalog():
         store = entry["offer"]["store"]
         if store not in s_bucket["offers_by_store"] or entry["offer"]["price"] < s_bucket["offers_by_store"][store]["price"]:
             s_bucket["offers_by_store"][store] = entry["offer"]
+
+    grouped_bottles = merge_concentration_duplicates(grouped_bottles)
 
     final_fragrances = []
     for slug, frag in grouped_bottles.items():
