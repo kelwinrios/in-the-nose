@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231C1410'/%3E%3Crect x='12' y='12' width='156' height='156' rx='28' fill='none' stroke='%23B58938' stroke-width='4.5'/%3E%3Cpath d='M90 40v96M50 68h80M50 68l-14 31h28L50 68zm80 0l-14 31h28l-14-31zM64 136h52' stroke='%23D6AC5B' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -50,8 +50,8 @@
             oxblood: '#7E2929',
           },
           boxShadow: {
-            folio: '0 4px 18px -6px rgba(28, 20, 16, 0.07), 0 1px 2px 0 rgba(28, 20, 16, 0.04)',
-            'folio-hover': '0 14px 28px -10px rgba(28, 20, 16, 0.14), 0 4px 10px -4px rgba(142, 104, 34, 0.12)',
+            folio: '0 4px 18px -6px rgba(28, 20, 16, 0.08), 0 1px 2px 0 rgba(28, 20, 16, 0.05)',
+            'folio-hover': '0 14px 28px -10px rgba(28, 20, 16, 0.15), 0 4px 10px -4px rgba(142, 104, 34, 0.14)',
           }
         }
       }
@@ -61,37 +61,38 @@
     body {
       background-color: #F4EFE4;
       background-image:
-        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(214, 172, 91, 0.14) 0%, transparent 75%),
-        radial-gradient(circle at 50% 50%, transparent 60%, rgba(28, 20, 16, 0.05) 100%);
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(214, 172, 91, 0.15) 0%, transparent 75%),
+        radial-gradient(circle at 50% 50%, transparent 60%, rgba(28, 20, 16, 0.06) 100%);
       color: #1C1410;
+      font-size: 15px;
       -webkit-font-smoothing: antialiased;
     }
 
     .library-header {
       background-color: #1C1410;
       background-image:
-        radial-gradient(ellipse 30% 90% at 20% 0%, rgba(214, 172, 91, 0.16) 0%, transparent 75%),
-        radial-gradient(ellipse 30% 90% at 50% 0%, rgba(214, 172, 91, 0.20) 0%, transparent 75%),
-        radial-gradient(ellipse 30% 90% at 80% 0%, rgba(214, 172, 91, 0.16) 0%, transparent 75%);
+        radial-gradient(ellipse 30% 90% at 20% 0%, rgba(214, 172, 91, 0.18) 0%, transparent 75%),
+        radial-gradient(ellipse 30% 90% at 50% 0%, rgba(214, 172, 91, 0.22) 0%, transparent 75%),
+        radial-gradient(ellipse 30% 90% at 80% 0%, rgba(214, 172, 91, 0.18) 0%, transparent 75%);
     }
 
     .library-card {
       background-color: #FFFDF9;
       border: 1px solid #DDD1BC;
       content-visibility: auto;
-      contain-intrinsic-size: 270px;
+      contain-intrinsic-size: 280px;
       transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
     .library-card:hover {
       transform: translateY(-2px);
       border-color: #B58938;
-      box-shadow: 0 14px 28px -10px rgba(28, 20, 16, 0.14), 0 4px 10px -4px rgba(142, 104, 34, 0.12);
+      box-shadow: 0 14px 28px -10px rgba(28, 20, 16, 0.15), 0 4px 10px -4px rgba(142, 104, 34, 0.14);
     }
 
     .club-panel {
       background-color: #FFFDF9;
       border: 1px solid #DDD1BC;
-      box-shadow: 0 4px 18px -6px rgba(28, 20, 16, 0.06);
+      box-shadow: 0 4px 18px -6px rgba(28, 20, 16, 0.07);
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -101,24 +102,24 @@
 <body class="font-sans min-h-screen flex flex-col">
 
   <!-- Editorial Header -->
-  <header class="library-header sticky top-0 z-30 border-b border-brass-500/60 text-parchment-50 shadow-md">
+  <header class="library-header sticky top-0 z-30 border-b border-brass-500/65 text-parchment-50 shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
         <!-- Brand Mark -->
         <a href="#" onclick="resetAllFilters(event)" class="flex items-center gap-3.5 group">
-          <div class="w-10 h-10 rounded-lg bg-espresso-950 border border-brass-500/60 flex items-center justify-center group-hover:border-brass-400 transition">
-            <svg class="w-5 h-5 text-brass-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <div class="w-10 h-10 rounded-lg bg-espresso-950 border border-brass-500/65 flex items-center justify-center group-hover:border-brass-400 transition">
+            <svg class="w-5 h-5 text-brass-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3v17M5 7h14M5 7l-3 6h6l-3-6zm14 0l-3 6h6l-3-6zM8 20h8"/>
             </svg>
           </div>
           <div>
             <div class="flex items-center gap-2.5">
-              <span class="font-serif text-2xl sm:text-[26px] font-bold tracking-wide text-parchment-50 leading-none">IN THE NOSE</span>
-              <span class="hidden md:inline-block text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-400/90 border-l border-brass-500/35 pl-2.5">
+              <span class="font-serif text-2xl sm:text-[28px] font-bold tracking-wide text-parchment-50 leading-none">IN THE NOSE</span>
+              <span class="hidden md:inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-brass-400 border-l border-brass-500/40 pl-2.5">
                 Grey-Market Price Ledger
               </span>
             </div>
-            <p class="text-parchment-200/75 mt-0.5 font-serif italic text-[13px]">
+            <p class="text-parchment-200/80 mt-0.5 font-serif italic text-[14px]">
               17 Vetted Discounters • Full Bottles & Decants • No Third-Party Marketplaces
             </p>
           </div>
@@ -127,49 +128,49 @@
         <!-- Search Bar -->
         <div class="order-3 lg:order-2 w-full lg:w-[420px] xl:w-[480px]">
           <div class="relative">
-            <svg class="w-4 h-4 text-parchment-200/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-parchment-200/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>
             </svg>
             <input
               id="searchInput"
               type="text"
               placeholder="Search fragrance, house, or size..."
-              class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/85 border border-parchment-200/20 text-sm text-parchment-50 placeholder-parchment-200/45 focus:outline-none focus:border-brass-400 transition"
+              class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/90 border border-parchment-200/25 text-sm font-medium text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 transition"
             />
-            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-brass-400 hover:text-parchment-50">
+            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-brass-400 hover:text-parchment-50">
               Clear
             </button>
-            <kbd id="searchShortcutHint" class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-parchment-200/50 border border-parchment-200/20 rounded px-1.5 py-0.5 pointer-events-none">⌘K</kbd>
+            <kbd id="searchShortcutHint" class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-semibold text-parchment-200/55 border border-parchment-200/25 rounded px-1.5 py-0.5 pointer-events-none">⌘K</kbd>
           </div>
         </div>
 
         <!-- Actions -->
         <div class="order-2 lg:order-3 flex items-center gap-2">
-          <button onclick="toggleWatchlistOnly()" id="watchlistFilterBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800 hover:bg-espresso-700 border border-parchment-200/15 text-parchment-100 transition">
+          <button onclick="toggleWatchlistOnly()" id="watchlistFilterBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-800 hover:bg-espresso-700 border border-parchment-200/20 text-parchment-50 transition">
             <span id="watchlistHeart">♡</span>
             <span class="hidden sm:inline">Saved</span>
-            <span id="watchlistCount" class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-[11px] font-semibold">0</span>
+            <span id="watchlistCount" class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-xs font-bold">0</span>
           </button>
 
-          <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-espresso-800 hover:bg-espresso-700 border border-parchment-200/15 text-parchment-100 transition">
+          <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-800 hover:bg-espresso-700 border border-parchment-200/20 text-parchment-50 transition">
             <span>Vetted Stores</span>
-            <span class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-[11px] font-semibold">17</span>
+            <span class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-xs font-bold">17</span>
           </button>
         </div>
       </div>
 
       <!-- Navigation Tabs -->
       <nav class="flex items-center gap-1.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar border-t border-parchment-200/10">
-        <button onclick="switchMainTab('deals')" data-main-tab="deals" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brass-500 text-espresso-950 transition shrink-0">
+        <button onclick="switchMainTab('deals')" data-main-tab="deals" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brass-500 text-espresso-950 transition shrink-0">
           Best Deals Right Now
         </button>
-        <button onclick="switchMainTab('browse')" data-main-tab="browse" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-parchment-200/80 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
+        <button onclick="switchMainTab('browse')" data-main-tab="browse" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
           Browse Full Bottles (30ml+)
         </button>
-        <button onclick="switchMainTab('decants')" data-main-tab="decants" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-parchment-200/80 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
+        <button onclick="switchMainTab('decants')" data-main-tab="decants" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
           Decants & Samples (1ml–15ml)
         </button>
-        <button onclick="switchMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-parchment-200/80 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
+        <button onclick="switchMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
           Active Coupons & Codes
         </button>
       </nav>
@@ -181,11 +182,11 @@
 
     <!-- Status & Authenticity Bar -->
     <div class="club-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-xs">
-      <div class="flex items-center gap-2 text-espresso-700">
-        <span class="font-semibold text-hunter-700">Vetted Sources Only:</span>
+      <div class="flex items-center gap-2 text-espresso-800 font-medium">
+        <span class="font-bold text-hunter-700">Vetted Sources Only:</span>
         <span>Screened grey-market discounters and creator partner links. Third-party marketplaces are excluded.</span>
       </div>
-      <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-[11px] font-medium text-espresso-700">
+      <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-xs font-semibold text-espresso-800">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-brass-500"></span>
         <span id="syncStatusText">Loaded Curated Library Index</span>
       </div>
@@ -194,16 +195,16 @@
     <!-- House Index & Catalog Summary -->
     <div class="club-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span class="font-serif italic font-bold text-sm text-espresso-900 shrink-0 pr-1.5">Houses:</span>
+        <span class="font-serif italic font-bold text-[15px] text-espresso-900 shrink-0 pr-1.5">Houses:</span>
         <div id="houseQuickIndex" class="flex items-center gap-1.5"></div>
       </div>
 
-      <div class="flex items-center gap-3 text-[11px] font-mono text-espresso-700 shrink-0 ml-auto">
-        <span><strong id="ledgerBottleCount" class="text-espresso-900">0</strong> bottles</span>
+      <div class="flex items-center gap-3 text-xs font-mono text-espresso-800 shrink-0 ml-auto">
+        <span><strong id="ledgerBottleCount" class="text-espresso-900 font-bold">0</strong> bottles</span>
         <span class="text-parchment-300">|</span>
-        <span><strong id="ledgerHouseCount" class="text-espresso-900">0</strong> houses</span>
+        <span><strong id="ledgerHouseCount" class="text-espresso-900 font-bold">0</strong> houses</span>
         <span class="text-parchment-300">|</span>
-        <span class="text-hunter-700 font-semibold">Up to <span id="ledgerTopDrop">0%</span> below avg</span>
+        <span class="text-hunter-700 font-bold">Up to <span id="ledgerTopDrop">0%</span> below avg</span>
       </div>
     </div>
 
@@ -211,24 +212,24 @@
     <section id="searchResultsSection" class="hidden space-y-4">
       <div class="club-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-700">Catalog Search</span>
-          <h2 id="searchResultsHeading" class="font-serif text-2xl font-bold text-espresso-900">Search Results</h2>
+          <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Catalog Search</span>
+          <h2 id="searchResultsHeading" class="font-serif text-2xl sm:text-[26px] font-bold text-espresso-900">Search Results</h2>
         </div>
         <div class="flex items-center gap-2">
-          <select id="searchSortSelect" onchange="resetSearchLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
+          <select id="searchSortSelect" onchange="resetSearchLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
             <option value="savings">Sort: Highest % Off Avg</option>
             <option value="priceAsc">Sort: Price Low to High</option>
             <option value="priceDesc">Sort: Price High to Low</option>
             <option value="ppml">Sort: Best $/ml Value</option>
           </select>
-          <button onclick="clearSearch()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">
+          <button onclick="clearSearch()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">
             Close
           </button>
         </div>
       </div>
       <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       <div id="searchLoadMoreWrap" class="hidden text-center pt-2">
-        <button onclick="loadMoreSearch()" id="searchLoadMoreBtn" class="px-5 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-semibold transition">
+        <button onclick="loadMoreSearch()" id="searchLoadMoreBtn" class="px-5 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-bold transition">
           Load More Results
         </button>
       </div>
@@ -239,15 +240,15 @@
       <div class="club-panel rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-parchment-200">
           <div>
-            <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-700">Price Ledger</span>
-            <h2 class="font-serif text-2xl sm:text-[28px] font-bold text-espresso-900 mt-0.5">Best Deals Going On Right Now</h2>
+            <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Price Ledger</span>
+            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Best Deals Going On Right Now</h2>
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
-            <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition">Highest % Off</button>
-            <button onclick="setDealTab('under120')" data-deal-tab="under120" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition">Under $120</button>
-            <button onclick="setDealTab('partner')" data-deal-tab="partner" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition">Partner Links</button>
+            <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
+            <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Highest % Off</button>
+            <button onclick="setDealTab('under120')" data-deal-tab="under120" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Under $120</button>
+            <button onclick="setDealTab('partner')" data-deal-tab="partner" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Partner Links</button>
           </div>
         </div>
 
@@ -255,8 +256,8 @@
       </div>
 
       <div class="flex items-center justify-between px-1">
-        <p class="text-espresso-700 font-serif italic text-[14px]">Explore the full catalog by house tier, bottle size, or price.</p>
-        <button onclick="switchMainTab('browse')" class="text-xs font-semibold text-espresso-900 hover:text-brass-700 underline underline-offset-4 transition">
+        <p class="text-espresso-800 font-serif italic text-[15px]">Explore the full catalog by house tier, bottle size, or price.</p>
+        <button onclick="switchMainTab('browse')" class="text-xs font-bold text-espresso-900 hover:text-brass-700 underline underline-offset-4 transition">
           Browse Full Bottles →
         </button>
       </div>
@@ -267,14 +268,14 @@
       <div class="club-panel rounded-xl px-4 py-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <select id="tierFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <select id="tierFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="all">All Tiers</option>
               <option value="Niche">Niche</option>
               <option value="High-End Designer">High-End Designer</option>
               <option value="Designer">Designer</option>
             </select>
 
-            <select id="sizeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <select id="sizeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="all">All Sizes (30ml+)</option>
               <option value="small">30ml – 60ml</option>
               <option value="standard">70ml – 100ml</option>
@@ -282,15 +283,15 @@
               <option value="tester">Testers</option>
             </select>
 
-            <select id="storeScopeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <select id="storeScopeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="all">All 17 Vetted Stores</option>
               <option value="affiliate">Partner Links Only (8)</option>
             </select>
           </div>
 
           <div class="flex items-center gap-3 ml-auto">
-            <span id="resultsCount" class="font-mono text-xs text-espresso-700">0 bottles</span>
-            <select id="sortSelect" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900 focus:outline-none focus:border-brass-600">
+            <span id="resultsCount" class="font-mono text-xs font-bold text-espresso-800">0 bottles</span>
+            <select id="sortSelect" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="pctDesc">Sort: Highest % Off Avg</option>
               <option value="pctAsc">Sort: Lowest % Off Avg</option>
               <option value="priceAsc">Sort: Price Low to High</option>
@@ -298,7 +299,7 @@
               <option value="ppml">Sort: Best $/ml Value</option>
               <option value="name">Sort: Alphabetical</option>
             </select>
-            <button id="resetFiltersBtn" onclick="resetAllFilters()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium text-oxblood bg-oxblood/10 hover:bg-oxblood/15 transition">
+            <button id="resetFiltersBtn" onclick="resetAllFilters()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold text-oxblood bg-oxblood/10 hover:bg-oxblood/15 transition">
               Reset
             </button>
           </div>
@@ -308,7 +309,7 @@
       <div id="fragranceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
       <div id="browseLoadMoreWrap" class="hidden text-center pt-2">
-        <button onclick="loadMoreBrowse()" id="browseLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-semibold transition">
+        <button onclick="loadMoreBrowse()" id="browseLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-bold transition">
           Load More Bottles
         </button>
       </div>
@@ -319,7 +320,7 @@
           Try clearing your filters or searching by house or fragrance name.
         </p>
         <div class="pt-2">
-          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">Clear Filters</button>
+          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">Clear Filters</button>
         </div>
       </div>
     </section>
@@ -329,17 +330,17 @@
       <div class="club-panel rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-parchment-200">
           <div>
-            <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-700">Sample Index</span>
-            <h2 class="font-serif text-2xl sm:text-[28px] font-bold text-espresso-900 mt-0.5">Decants & Samples (1ml – 15ml)</h2>
+            <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Sample Index</span>
+            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Decants & Samples (1ml – 15ml)</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="decantSizeFilter" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
+            <select id="decantSizeFilter" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
               <option value="all">All Sizes (1ml–15ml)</option>
               <option value="2">2ml</option>
               <option value="5">5ml</option>
               <option value="10">10ml</option>
             </select>
-            <select id="decantSortSelect" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-medium text-espresso-900">
+            <select id="decantSortSelect" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
               <option value="ppml">Sort: Best $/ml Value</option>
               <option value="priceAsc">Sort: Price Low to High</option>
               <option value="priceDesc">Sort: Price High to Low</option>
@@ -348,7 +349,7 @@
         </div>
         <div id="decantsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         <div id="decantsLoadMoreWrap" class="hidden text-center pt-5">
-          <button onclick="loadMoreDecants()" id="decantsLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-semibold transition">
+          <button onclick="loadMoreDecants()" id="decantsLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-bold transition">
             Load More Samples
           </button>
         </div>
@@ -360,8 +361,8 @@
       <div class="club-panel rounded-2xl p-5">
         <div class="pb-4 mb-4 border-b border-parchment-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-700">Checkout Codes</span>
-            <h2 class="font-serif text-2xl sm:text-[28px] font-bold text-espresso-900 mt-0.5">Active Coupons & Partner Links</h2>
+            <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Checkout Codes</span>
+            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Active Coupons & Partner Links</h2>
           </div>
         </div>
         <div id="couponsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -372,15 +373,15 @@
 
   <!-- Footer -->
   <footer class="mt-12 border-t border-parchment-300 bg-parchment-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-espresso-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-espresso-800">
       <div>
-        <p class="font-serif text-lg font-bold text-espresso-900">IN THE NOSE — <span class="italic font-semibold">Kelwin Rios</span></p>
-        <p class="mt-0.5 text-[11px] text-espresso-700/80">
+        <p class="font-serif text-xl font-bold text-espresso-900">IN THE NOSE — <span class="italic font-bold">Kelwin Rios</span></p>
+        <p class="mt-0.5 text-xs text-espresso-700">
           Affiliate Disclosure: Outbound links to select discounters are affiliate or referral links and may earn a commission at no additional cost to you.
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button onclick="exportCatalogJSON()" class="px-3 py-1.5 rounded-lg border border-parchment-300 bg-parchment-100 hover:bg-parchment-200 font-medium text-espresso-900 transition">
+        <button onclick="exportCatalogJSON()" class="px-3.5 py-1.5 rounded-lg border border-parchment-300 bg-parchment-100 hover:bg-parchment-200 font-bold text-espresso-900 transition">
           Export JSON
         </button>
       </div>
@@ -392,27 +393,48 @@
     <div class="bg-parchment-50 border border-parchment-300 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-start justify-between gap-4 border-b border-brass-500/50 text-parchment-50">
         <div>
-          <div class="flex items-center gap-2 text-[11px] uppercase tracking-widest text-brass-400 font-semibold">
+          <div class="flex items-center gap-2 text-xs uppercase tracking-widest text-brass-400 font-bold">
             <span id="modalHouse">HOUSE</span>
             <span>•</span>
             <span id="modalTier">TIER</span>
           </div>
           <h3 id="modalTitle" class="font-serif text-2xl sm:text-3xl font-bold text-parchment-50 mt-0.5">Fragrance Name</h3>
         </div>
-        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg leading-none">×</button>
+        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg font-bold leading-none">×</button>
       </div>
 
       <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <!-- Multi-Angle / Multi-Store Image Strip -->
+        <div id="modalGalleryWrap" class="hidden rounded-xl bg-parchment-100/80 border border-parchment-300 p-3.5">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <div class="w-28 h-28 rounded-xl bg-parchment-50 border border-parchment-300 flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                id="modalMainImage"
+                src=""
+                alt=""
+                class="w-full h-full object-contain p-1.5"
+                onerror="handleModalImageError(this)"
+              />
+            </div>
+            <div class="flex-1 min-w-0 w-full">
+              <div class="text-xs font-bold uppercase tracking-wider text-espresso-800 mb-2">
+                Bottle & Store Views
+              </div>
+              <div id="modalThumbStrip" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-espresso-700 block mb-1.5">Bottle Size</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-espresso-800 block mb-1.5">Bottle Size</span>
             <div id="modalSizePills" class="flex flex-wrap gap-1.5"></div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="copyModalDealSummary()" id="copySummaryBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition">
+            <button onclick="copyModalDealSummary()" id="copySummaryBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition">
               Copy Summary
             </button>
-            <button onclick="toggleModalWatchlist()" id="modalWatchlistBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition">
+            <button onclick="toggleModalWatchlist()" id="modalWatchlistBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition">
               ♡ Save
             </button>
           </div>
@@ -420,40 +442,40 @@
 
         <div class="rounded-xl bg-parchment-100 border border-parchment-300 p-4">
           <div class="flex items-center justify-between text-xs mb-2">
-            <span class="font-semibold uppercase tracking-wider text-espresso-800">Price Benchmark</span>
-            <span id="modalSavingsBadge" class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 font-semibold"></span>
+            <span class="font-bold uppercase tracking-wider text-espresso-900">Price Benchmark</span>
+            <span id="modalSavingsBadge" class="px-2.5 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold"></span>
           </div>
           <div class="grid grid-cols-4 gap-2 text-center py-2">
             <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
-              <div class="text-[10px] uppercase text-espresso-700">6-Mo Low</div>
+              <div class="text-[11px] font-semibold uppercase text-espresso-700">6-Mo Low</div>
               <div id="modalHistLow" class="font-mono text-sm font-bold text-hunter-700 mt-0.5">$0</div>
             </div>
-            <div class="rounded-lg bg-parchment-50 p-2 border border-brass-500/50">
-              <div class="text-[10px] uppercase text-brass-700 font-semibold">Best Now</div>
+            <div class="rounded-lg bg-parchment-50 p-2 border border-brass-500/60">
+              <div class="text-[11px] uppercase text-brass-700 font-bold">Best Now</div>
               <div id="modalBestNow" class="font-mono text-sm font-bold text-espresso-900 mt-0.5">$0</div>
             </div>
             <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
-              <div class="text-[10px] uppercase text-espresso-700">6-Mo Avg</div>
-              <div id="modalHistAvg" class="font-mono text-sm font-bold text-espresso-800 mt-0.5">$0</div>
+              <div class="text-[11px] font-semibold uppercase text-espresso-700">6-Mo Avg</div>
+              <div id="modalHistAvg" class="font-mono text-sm font-bold text-espresso-900 mt-0.5">$0</div>
             </div>
             <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
-              <div class="text-[10px] uppercase text-espresso-700">Retail MSRP</div>
-              <div id="modalRetail" class="font-mono text-sm font-semibold text-oxblood line-through mt-0.5">$0</div>
+              <div class="text-[11px] font-semibold uppercase text-espresso-700">Retail MSRP</div>
+              <div id="modalRetail" class="font-mono text-sm font-bold text-oxblood line-through mt-0.5">$0</div>
             </div>
           </div>
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-2">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-espresso-800">Discounter Prices</h4>
-            <span class="text-[11px] text-espresso-700">Lowest first</span>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-espresso-900">Discounter Prices</h4>
+            <span class="text-xs font-medium text-espresso-700">Lowest first</span>
           </div>
           <div id="modalOffersList" class="space-y-2"></div>
         </div>
 
-        <div class="pt-2 border-t border-parchment-200 flex flex-wrap items-center justify-between gap-2 text-xs text-espresso-700">
+        <div class="pt-2 border-t border-parchment-200 flex flex-wrap items-center justify-between gap-2 text-xs text-espresso-800">
           <div id="modalNotes" class="flex flex-wrap items-center gap-1.5"></div>
-          <span class="text-[11px] italic">Partner links marked</span>
+          <span class="text-xs italic">Partner links marked</span>
         </div>
       </div>
     </div>
@@ -464,17 +486,17 @@
     <div class="bg-parchment-50 border border-parchment-300 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
       <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
         <div>
-          <span class="text-[10px] uppercase tracking-widest text-brass-400 font-semibold">Screened Directory</span>
+          <span class="text-[11px] uppercase tracking-widest text-brass-400 font-bold">Screened Directory</span>
           <h3 class="font-serif text-2xl font-bold">17 Vetted Discounters</h3>
         </div>
-        <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg">×</button>
+        <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg font-bold">×</button>
       </div>
       <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex gap-1.5">
-            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50">All (17)</button>
-            <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Partner Links (8)</button>
-            <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800">Other Vetted (9)</button>
+            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50">All (17)</button>
+            <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Partner Links (8)</button>
+            <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Other Vetted (9)</button>
           </div>
         </div>
         <div id="storesDirectoryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -631,6 +653,7 @@
         house: "Argos",
         tier: "Niche",
         notes: ["White Peach", "Rum", "Tobacco", "Vanilla", "Sandalwood"],
+        images: [],
         sizes: [
           {
             ml: 100, label: "100ml", isTester: false, retail: 265, histLow: 215, histHigh: 265, rollingAvg: 245,
@@ -648,6 +671,7 @@
         house: "Creed",
         tier: "Niche",
         notes: ["Pineapple", "Bergamot", "Birch", "Oakmoss", "Musk"],
+        images: [],
         sizes: [
           {
             ml: 100, label: "100ml", isTester: false, retail: 495, histLow: 229, histHigh: 315, rollingAvg: 268,
@@ -669,6 +693,7 @@
         house: "Parfums de Marly",
         tier: "Niche",
         notes: ["Apple", "Cardamom", "Vanilla", "Lavender", "Guaiac Wood"],
+        images: [],
         sizes: [
           {
             ml: 125, label: "125ml", isTester: false, retail: 365, histLow: 168, histHigh: 225, rollingAvg: 198,
@@ -686,6 +711,7 @@
         house: "Xerjoff",
         tier: "Niche",
         notes: ["Honey", "Tobacco Leaf", "Vanilla", "Lavender", "Cinnamon"],
+        images: [],
         sizes: [
           {
             ml: 100, label: "100ml", isTester: false, retail: 245, histLow: 158, histHigh: 205, rollingAvg: 184,
@@ -699,6 +725,7 @@
         house: "Tom Ford",
         tier: "High-End Designer",
         notes: ["Black Leather", "Cardamom", "Jasmine Sambac", "Amber", "Moss"],
+        images: [],
         sizes: [
           {
             ml: 100, label: "100ml", isTester: false, retail: 240, histLow: 132, histHigh: 178, rollingAvg: 156,
@@ -716,6 +743,7 @@
         house: "Initio",
         tier: "Niche",
         notes: ["Rum", "Tobacco", "Vanilla", "Cinnamon", "Saffron"],
+        images: [],
         sizes: [
           {
             ml: 90, label: "90ml", isTester: false, retail: 380, histLow: 188, histHigh: 245, rollingAvg: 218,
@@ -731,6 +759,7 @@
         house: "Creed",
         name: "Aventus",
         notes: ["Pineapple", "Bergamot", "Birch"],
+        images: [],
         options: [
           { ml: 2, label: "2ml Spray", price: 11.99, store: "Venba Fragrance", isAffiliate: false, url: "https://www.venbafragrance.com" },
           { ml: 5, label: "5ml Decant", price: 22.99, store: "Venba Fragrance", isAffiliate: false, url: "https://www.venbafragrance.com" },
@@ -742,6 +771,7 @@
         house: "Parfums de Marly",
         name: "Layton",
         notes: ["Apple", "Cardamom", "Vanilla"],
+        images: [],
         options: [
           { ml: 2, label: "2ml Spray", price: 9.99, store: "Venba Fragrance", isAffiliate: false, url: "https://www.venbafragrance.com" },
           { ml: 5, label: "5ml Decant", price: 18.50, store: "Aromatrail", isAffiliate: true, url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX" },
@@ -770,6 +800,19 @@
         return s && !s.includes("_") && !/\d/.test(s) && s.toLowerCase() !== "b2s";
       });
       return clean.length ? clean.slice(0, 3) : ["Verified Stock"];
+    }
+
+    function collectUniqueImages(existing, incoming, limit = 5) {
+      const out = Array.isArray(existing) ? [...existing] : [];
+      const seen = new Set(out);
+      (incoming || []).forEach(u => {
+        if (out.length >= limit) return;
+        if (typeof u === "string" && u.startsWith("http") && !seen.has(u)) {
+          seen.add(u);
+          out.push(u);
+        }
+      });
+      return out;
     }
 
     function canonicalizeFragName(house, name) {
@@ -820,6 +863,7 @@
     }
 
     function absorbSizes(dst, src) {
+      dst.images = collectUniqueImages(dst.images, src.images, 5);
       src.sizes.forEach(sz => {
         const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
         if (!matchSz) {
@@ -846,6 +890,7 @@
           id,
           name: cleanName,
           notes,
+          images: collectUniqueImages([], rawFrag.images, 5),
           _searchHay: `${rawFrag.house} ${cleanName} ${rawFrag.tier} ${notes.join(" ")}`.toLowerCase(),
           sizes: (rawFrag.sizes || []).map(s => ({ ...s, offers: [...(s.offers || [])].sort((a, b) => a.price - b.price) }))
         };
@@ -882,7 +927,7 @@
 
           const primary = ordered[0];
           const finalId = cIdx === 0 ? primary.id : `${primary.id}-${cIdx + 1}`;
-          const combined = { ...primary, id: finalId, sizes: [] };
+          const combined = { ...primary, id: finalId, images: [...primary.images], sizes: [] };
 
           ordered.forEach(src => absorbSizes(combined, src));
           combined.sizes.sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
@@ -921,6 +966,7 @@
     let activeMainTab = "deals";
     let activeDealTab = "all";
     let activeModalFragId = null;
+    let activeModalImageIndex = 0;
 
     let searchDisplayLimit = PAGE_BATCH_SIZE;
     let browseDisplayLimit = PAGE_BATCH_SIZE;
@@ -947,6 +993,7 @@
           decants = payload.decants.map(d => ({
             ...d,
             notes: cleanDisplayNotes(d.notes),
+            images: collectUniqueImages([], d.images, 4),
             _searchHay: `${d.house} ${d.name} ${(d.notes || []).join(" ")}`.toLowerCase(),
             options: (d.options || [])
               .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
@@ -993,7 +1040,7 @@
       document.getElementById("houseQuickIndex").innerHTML = displayHouses.map(h => `
         <button
           onclick="quickNote('${h.replace(/'/g, "\\'")}')"
-          class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-parchment-100 hover:bg-espresso-900 hover:text-parchment-50 text-espresso-900 border border-parchment-300 transition shrink-0"
+          class="px-2.5 py-1 rounded-md text-xs font-semibold bg-parchment-100 hover:bg-espresso-900 hover:text-parchment-50 text-espresso-900 border border-parchment-300 transition shrink-0"
         >${h}</button>
       `).join("");
     }
@@ -1003,8 +1050,8 @@
       document.querySelectorAll(".main-tab-btn").forEach(btn => {
         const isCurrent = btn.dataset.mainTab === tabName;
         btn.className = isCurrent
-          ? "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brass-500 text-espresso-950 transition shrink-0"
-          : "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium text-parchment-200/80 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0";
+          ? "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brass-500 text-espresso-950 transition shrink-0"
+          : "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0";
       });
 
       document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.add("hidden"));
@@ -1051,10 +1098,10 @@
       const sizePills = frag.sizes.map((s, idx) => `
         <button
           onclick="selectCardSize(event, '${frag.id}', ${idx})"
-          class="font-mono px-2 py-0.5 rounded text-[11px] font-medium transition ${
+          class="font-mono px-2.5 py-0.5 rounded text-xs font-semibold transition ${
             idx === activeIdx
               ? "bg-espresso-900 text-parchment-50"
-              : "bg-parchment-100 text-espresso-700 hover:bg-parchment-200 border border-parchment-300/80"
+              : "bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300"
           }"
         >${s.label}</button>
       `).join("");
@@ -1062,20 +1109,20 @@
       return `
         <article onclick="openDetailModal('${frag.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2">
-                <span class="font-mono text-[10px] text-espresso-700/75">No. ${catNum}</span>
+                <span class="font-mono text-[11px] font-semibold text-espresso-700">No. ${catNum}</span>
                 <span class="text-parchment-300">•</span>
-                <span class="font-semibold uppercase tracking-wider text-brass-700">${frag.house}</span>
+                <span class="font-bold uppercase tracking-wider text-brass-700">${frag.house}</span>
               </div>
-              <button onclick="toggleWatchlist(event, '${frag.id}')" class="text-base leading-none px-1.5 py-0.5 rounded hover:bg-parchment-100 ${isSaved ? 'text-oxblood' : 'text-espresso-700/45'}" title="Save Bottle">
+              <button onclick="toggleWatchlist(event, '${frag.id}')" class="text-base leading-none px-1.5 py-0.5 rounded hover:bg-parchment-100 ${isSaved ? 'text-oxblood' : 'text-espresso-700/50'}" title="Save Bottle">
                 ${isSaved ? "♥" : "♡"}
               </button>
             </div>
 
             <div class="mt-2">
-              <h3 class="font-serif text-2xl font-bold text-espresso-900 leading-tight">${frag.name}</h3>
-              <p class="text-[11px] text-espresso-700/80 mt-1">${frag.tier}</p>
+              <h3 class="font-serif text-[26px] font-bold text-espresso-900 leading-tight">${frag.name}</h3>
+              <p class="text-xs font-semibold text-espresso-700 mt-1">${frag.tier}</p>
             </div>
 
             <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
@@ -1086,36 +1133,36 @@
           <div class="mt-4 pt-3.5 border-t border-parchment-200 space-y-3">
             <div class="flex items-baseline justify-between gap-2">
               <div>
-                <span class="text-[10px] uppercase tracking-wider font-medium text-espresso-700/80 block">Lowest Price</span>
+                <span class="text-[11px] uppercase tracking-wider font-bold text-espresso-700 block">Lowest Price</span>
                 <div class="flex items-baseline gap-2">
-                  <span class="font-mono text-2xl font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
-                  <span class="font-mono text-xs text-espresso-700">($${m.ppmlStr}/ml)</span>
+                  <span class="font-mono text-[26px] font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
+                  <span class="font-mono text-xs font-semibold text-espresso-800">($${m.ppmlStr}/ml)</span>
                 </div>
               </div>
               <div class="text-right">
-                <span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-[11px] font-semibold">
+                <span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold">
                   ${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% below avg" : "At avg"}
                 </span>
-                <div class="text-[11px] text-espresso-700/80 mt-0.5">
-                  Avg <span class="font-mono">$${m.avg}</span> • <span class="font-mono line-through text-oxblood/80">$${sz.retail}</span>
+                <div class="text-xs text-espresso-700 font-medium mt-0.5">
+                  Avg <span class="font-mono font-bold">$${m.avg}</span> • <span class="font-mono line-through text-oxblood/85">$${sz.retail}</span>
                 </div>
               </div>
             </div>
 
-            <div class="rounded-lg bg-parchment-100 border border-parchment-300/80 p-2.5 flex items-center justify-between gap-2">
+            <div class="rounded-lg bg-parchment-100 border border-parchment-300 p-2.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-semibold text-espresso-900 truncate">${m.best.store}</span>
-                  ${m.best.isAffiliate ? `<span class="text-[10px] font-medium text-brass-700 shrink-0">• Partner</span>` : ""}
+                  <span class="text-xs font-bold text-espresso-900 truncate">${m.best.store}</span>
+                  ${m.best.isAffiliate ? `<span class="text-[11px] font-bold text-brass-700 shrink-0">• Partner</span>` : ""}
                 </div>
-                <div class="text-[11px] text-espresso-700/80 truncate">${m.offers.length} vetted ${m.offers.length === 1 ? "store" : "stores"}</div>
+                <div class="text-xs text-espresso-700 font-medium truncate">${m.offers.length} vetted ${m.offers.length === 1 ? "store" : "stores"}</div>
               </div>
               <a
                 href="${m.best.url}"
                 target="_blank"
                 rel="noopener noreferrer"
                 onclick="event.stopPropagation()"
-                class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-medium transition shrink-0"
+                class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0"
               >
                 Compare ↗
               </a>
@@ -1172,7 +1219,7 @@
       const loadWrap = document.getElementById("searchLoadMoreWrap");
 
       if (!matches.length) {
-        grid.innerHTML = `<div class="col-span-full rounded-xl bg-parchment-50 border border-parchment-300 p-6 text-center text-xs text-espresso-700">No full-bottle matches for "${rawQ}".</div>`;
+        grid.innerHTML = `<div class="col-span-full rounded-xl bg-parchment-50 border border-parchment-300 p-6 text-center text-xs font-semibold text-espresso-800">No full-bottle matches for "${rawQ}".</div>`;
         loadWrap.classList.add("hidden");
         return;
       }
@@ -1193,8 +1240,8 @@
       document.querySelectorAll(".deal-tab-btn").forEach(btn => {
         const isCurrent = btn.dataset.dealTab === tab;
         btn.className = isCurrent
-          ? "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-espresso-900 text-parchment-50 transition"
-          : "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300/70 transition";
+          ? "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 transition"
+          : "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition";
       });
       renderBestDeals();
     }
@@ -1224,33 +1271,33 @@
 
       const top8 = candidates.slice(0, 8);
       if (!top8.length) {
-        grid.innerHTML = `<div class="col-span-full text-xs text-espresso-700 py-4 text-center">No deals match this filter.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-xs font-semibold text-espresso-800 py-4 text-center">No deals match this filter.</div>`;
         return;
       }
 
       grid.innerHTML = top8.map(item => `
-        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/70 hover:bg-parchment-100 border border-parchment-300/80 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
+        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/80 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-brass-700 truncate">${item.frag.house}</span>
-              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-[10px] font-semibold shrink-0">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700 truncate">${item.frag.house}</span>
+              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-[11px] font-bold shrink-0">
                 ${item.pctBelowAvg > 0 ? item.pctBelowAvg + '% off avg' : 'Low'}
               </span>
             </div>
-            <h3 class="font-serif text-lg font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-mono text-[11px] font-normal text-espresso-700">(${item.sz.label})</span></h3>
+            <h3 class="font-serif text-xl font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-mono text-xs font-semibold text-espresso-800">(${item.sz.label})</span></h3>
           </div>
 
           <div class="mt-3 pt-2.5 border-t border-parchment-200 flex items-end justify-between gap-2">
             <div>
               <div class="flex items-baseline gap-1.5">
-                <span class="font-mono text-lg font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
-                <span class="font-mono text-[11px] text-espresso-700/75 line-through">$${item.avg}</span>
+                <span class="font-mono text-xl font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
+                <span class="font-mono text-xs font-medium text-espresso-700 line-through">$${item.avg}</span>
               </div>
-              <div class="text-[11px] text-espresso-700 truncate max-w-[155px]">
+              <div class="text-xs font-semibold text-espresso-800 truncate max-w-[155px]">
                 ${item.best.store}
               </div>
             </div>
-            <a href="${item.best.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-[11px] font-medium transition shrink-0">
+            <a href="${item.best.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0">
               View ↗
             </a>
           </div>
@@ -1380,7 +1427,7 @@
       const loadWrap = document.getElementById("decantsLoadMoreWrap");
 
       if (!rows.length) {
-        grid.innerHTML = `<div class="col-span-full text-xs text-espresso-700 py-6 text-center">No matching decants found.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-xs font-semibold text-espresso-800 py-6 text-center">No matching decants found.</div>`;
         loadWrap.classList.add("hidden");
         return;
       }
@@ -1390,20 +1437,20 @@
         <div class="library-card rounded-xl p-4 flex flex-col justify-between transition">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-brass-700">${row.house}</span>
-              <span class="font-mono px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-espresso-900 text-[10px] font-medium">${row.label}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700">${row.house}</span>
+              <span class="font-mono px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-espresso-900 text-xs font-bold">${row.label}</span>
             </div>
-            <h3 class="font-serif text-xl font-bold text-espresso-900 mt-0.5">${row.name}</h3>
+            <h3 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">${row.name}</h3>
           </div>
           <div class="mt-3.5 pt-3 border-t border-parchment-200 flex items-center justify-between gap-2">
             <div>
               <div class="flex items-baseline gap-1.5">
-                <span class="font-mono text-lg font-bold text-espresso-900">$${row.price.toFixed(2)}</span>
-                <span class="font-mono text-[11px] text-hunter-700">($${row.ppml.toFixed(2)}/ml)</span>
+                <span class="font-mono text-xl font-bold text-espresso-900">$${row.price.toFixed(2)}</span>
+                <span class="font-mono text-xs font-bold text-hunter-700">($${row.ppml.toFixed(2)}/ml)</span>
               </div>
-              <div class="text-[11px] text-espresso-700">${row.store}</div>
+              <div class="text-xs font-semibold text-espresso-800">${row.store}</div>
             </div>
-            <a href="${row.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-medium transition">
+            <a href="${row.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
               View ↗
             </a>
           </div>
@@ -1424,20 +1471,20 @@
         <div class="library-card rounded-xl p-4 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <span class="font-serif text-lg font-bold text-espresso-900">${c.store}</span>
-              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-[10px] font-semibold">
+              <span class="font-serif text-xl font-bold text-espresso-900">${c.store}</span>
+              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold">
                 ${c.discount}
               </span>
             </div>
-            <p class="text-xs text-espresso-700 mt-2 leading-relaxed">${c.details}</p>
+            <p class="text-xs font-medium text-espresso-800 mt-2 leading-relaxed">${c.details}</p>
           </div>
           <div class="mt-4 pt-3 border-t border-parchment-200 flex items-center justify-between gap-2">
-            <span class="font-mono text-xs font-medium px-2.5 py-1 rounded bg-parchment-100 border border-parchment-300 text-espresso-900">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-parchment-100 border border-parchment-300 text-espresso-900">
               ${c.code}
             </span>
             <div class="flex items-center gap-1.5">
-              ${c.copyText ? `<button onclick="copyCouponCode(this, '${c.copyText}')" class="px-2.5 py-1.5 rounded-lg bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 text-xs font-medium transition">Copy</button>` : ""}
-              <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-medium transition">
+              ${c.copyText ? `<button onclick="copyCouponCode(this, '${c.copyText}')" class="px-2.5 py-1.5 rounded-lg bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 text-xs font-bold transition">Copy</button>` : ""}
+              <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
                 Visit ↗
               </a>
             </div>
@@ -1469,6 +1516,65 @@
       }, 140);
     }
 
+    function handleModalImageError() {
+      const thumb = document.querySelector(`[data-modal-thumb-idx="${activeModalImageIndex}"]`);
+      if (thumb) thumb.remove();
+      const remaining = Array.from(document.querySelectorAll("[data-modal-thumb-idx]"));
+      if (remaining.length > 0) {
+        selectModalImage(Number(remaining[0].dataset.modalThumbIdx));
+      } else {
+        document.getElementById("modalGalleryWrap").classList.add("hidden");
+      }
+    }
+
+    function selectModalImage(idx) {
+      const frag = fragrancesById.get(activeModalFragId);
+      const imgs = (frag && frag.images) || [];
+      if (!imgs.length || !imgs[idx]) return;
+      activeModalImageIndex = idx;
+      const mainImg = document.getElementById("modalMainImage");
+      mainImg.alt = `${frag.house} ${frag.name}`;
+      mainImg.src = imgs[idx];
+
+      document.querySelectorAll("[data-modal-thumb-idx]").forEach(btn => {
+        const isSel = Number(btn.dataset.modalThumbIdx) === idx;
+        btn.className = isSel
+          ? "w-12 h-12 rounded-lg bg-parchment-50 border-2 border-brass-600 p-1 overflow-hidden transition"
+          : "w-12 h-12 rounded-lg bg-parchment-50 border border-parchment-300 hover:border-brass-500 p-1 overflow-hidden opacity-75 hover:opacity-100 transition";
+      });
+    }
+
+    function renderModalGallery(frag) {
+      const wrap = document.getElementById("modalGalleryWrap");
+      const strip = document.getElementById("modalThumbStrip");
+      const imgs = collectUniqueImages([], frag.images, 5);
+
+      if (!imgs.length) {
+        wrap.classList.add("hidden");
+        strip.innerHTML = "";
+        return;
+      }
+
+      wrap.classList.remove("hidden");
+      activeModalImageIndex = 0;
+      strip.innerHTML = imgs.map((url, i) => `
+        <button
+          type="button"
+          data-modal-thumb-idx="${i}"
+          onclick="selectModalImage(${i})"
+          class="${i === 0
+            ? "w-12 h-12 rounded-lg bg-parchment-50 border-2 border-brass-600 p-1 overflow-hidden transition"
+            : "w-12 h-12 rounded-lg bg-parchment-50 border border-parchment-300 hover:border-brass-500 p-1 overflow-hidden opacity-75 hover:opacity-100 transition"}"
+        >
+          <img src="${url}" alt="${frag.name} view ${i + 1}" class="w-full h-full object-contain" onerror="this.parentElement.remove()" />
+        </button>
+      `).join("");
+
+      const mainImg = document.getElementById("modalMainImage");
+      mainImg.alt = `${frag.house} ${frag.name}`;
+      mainImg.src = imgs[0];
+    }
+
     function openDetailModal(fragId, sizeIdx = null) {
       const frag = fragrancesById.get(fragId);
       if (!frag) return;
@@ -1481,10 +1587,11 @@
       document.getElementById("modalHouse").textContent = frag.house;
       document.getElementById("modalTier").textContent = frag.tier;
       document.getElementById("modalTitle").textContent = `${frag.name} (${sz.label})`;
+      renderModalGallery(frag);
 
       document.getElementById("modalSizePills").innerHTML = frag.sizes.map((s, idx) => `
-        <button onclick="openDetailModal('${frag.id}', ${idx})" class="font-mono px-3 py-1 rounded-lg text-xs font-medium transition ${
-          idx === activeIdx ? "bg-espresso-900 text-parchment-50" : "bg-parchment-100 text-espresso-800 border border-parchment-300"
+        <button onclick="openDetailModal('${frag.id}', ${idx})" class="font-mono px-3 py-1 rounded-lg text-xs font-bold transition ${
+          idx === activeIdx ? "bg-espresso-900 text-parchment-50" : "bg-parchment-100 text-espresso-900 border border-parchment-300"
         }">${s.label}</button>
       `).join("");
 
@@ -1499,18 +1606,18 @@
       document.getElementById("modalOffersList").innerHTML = m.offers.map((offer, i) => {
         const ppml = (offer.price / (sz.ml || 100)).toFixed(2);
         return `
-          <div class="rounded-xl p-3 border ${i === 0 ? "bg-hunter-50/70 border-hunter-700/35" : "bg-parchment-100/70 border-parchment-300/80"} flex flex-wrap items-center justify-between gap-3">
+          <div class="rounded-xl p-3 border ${i === 0 ? "bg-hunter-50/75 border-hunter-700/40" : "bg-parchment-100/75 border-parchment-300/80"} flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
-                ${i === 0 ? `<span class="px-1.5 py-0.5 rounded bg-hunter-700 text-parchment-50 text-[10px] font-semibold uppercase">Lowest</span>` : ""}
-                <span class="text-sm font-semibold text-espresso-900">${offer.store}</span>
-                ${offer.isAffiliate ? `<span class="text-[11px] text-brass-700 font-medium">• ${offer.badge}</span>` : ""}
+                ${i === 0 ? `<span class="px-1.5 py-0.5 rounded bg-hunter-700 text-parchment-50 text-[11px] font-bold uppercase">Lowest</span>` : ""}
+                <span class="text-sm font-bold text-espresso-900">${offer.store}</span>
+                ${offer.isAffiliate ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
               </div>
-              <div class="text-[11px] text-espresso-700/80 mt-0.5"><span class="font-mono">$${ppml}/ml</span></div>
+              <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span></div>
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
-              <a href="${offer.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-medium transition">
+              <a href="${offer.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
                 Go to Store ↗
               </a>
             </div>
@@ -1518,8 +1625,8 @@
         `;
       }).join("");
 
-      document.getElementById("modalNotes").innerHTML = `<span class="font-semibold text-espresso-900">Notes:</span> ` +
-        (frag.notes || []).map(n => `<span class="px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300/80 text-[11px] text-espresso-800">${n}</span>`).join("");
+      document.getElementById("modalNotes").innerHTML = `<span class="font-bold text-espresso-900">Notes:</span> ` +
+        (frag.notes || []).map(n => `<span class="px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">${n}</span>`).join("");
 
       updateModalWatchlistBtn();
       const modal = document.getElementById("detailModal");
@@ -1571,8 +1678,8 @@
       const saved = watchlist.has(activeModalFragId);
       btn.textContent = saved ? "♥ Saved" : "♡ Save";
       btn.className = saved
-        ? "px-3 py-1.5 rounded-lg text-xs font-medium bg-oxblood/10 border border-oxblood/25 text-oxblood transition"
-        : "px-3 py-1.5 rounded-lg text-xs font-medium bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition";
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-oxblood/10 border border-oxblood/25 text-oxblood transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition";
     }
 
     function updateWatchlistBadge() {
@@ -1639,15 +1746,15 @@
         return true;
       });
       document.getElementById("storesDirectoryGrid").innerHTML = list.map(s => `
-        <div class="rounded-xl bg-parchment-100/80 border border-parchment-300/80 p-3.5 flex items-center justify-between gap-3">
+        <div class="rounded-xl bg-parchment-100/80 border border-parchment-300 p-3.5 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="font-semibold text-sm text-espresso-900 truncate">${s.name}</span>
-              ${s.isAffiliate ? `<span class="text-[10px] font-medium text-brass-700 shrink-0">• ${s.badge}</span>` : ""}
+              <span class="font-bold text-sm text-espresso-900 truncate">${s.name}</span>
+              ${s.isAffiliate ? `<span class="text-xs font-bold text-brass-700 shrink-0">• ${s.badge}</span>` : ""}
             </div>
-            <p class="text-[11px] text-espresso-700/80 mt-0.5 truncate">${s.note}</p>
+            <p class="text-xs font-medium text-espresso-700 mt-0.5 truncate">${s.note}</p>
           </div>
-          <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-medium shrink-0 transition">
+          <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold shrink-0 transition">
             Visit ↗
           </a>
         </div>
