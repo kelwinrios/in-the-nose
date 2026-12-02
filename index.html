@@ -585,6 +585,12 @@
     const PAGE_BATCH_SIZE = 36;
     const EXCLUDED_STORES = new Set(["mystic perfume", "fragrancebuy"]);
 
+    const DISTINCT_MODIFIERS = [
+      "cologne", "absolu", "elixir", "intense", "extreme", "sport", "fraiche",
+      "for her", "pour femme", "femme", "women", "l'homme", "pour homme", "homme",
+      "le parfum", "noir", "oud", "rouge", "blanc", "gold", "silver", "blue", "green"
+    ];
+
     const VETTED_STORES = [
       { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
       { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner Link", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Customizable fragrances & unique scents" },
@@ -1017,7 +1023,7 @@
         .replace(/\beau\s+de\s+toilette\b/gi, "EDT")
         .replace(/\beau\s+de\s+cologne\b/gi, "Cologne")
         .replace(/\bextrait\s+de\s+parfum\b/gi, "Extrait")
-        .replace(/\b(no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*\/\s*(?:man|woman|men|women)|men's|mens|unisex|pour\s+homme|by)\b/gi, " ")
+        .replace(/\b(no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by)\b/gi, " ")
         .replace(/['’`/&\-–—|:,.*]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -1028,6 +1034,26 @@
       return `${String(house || "").toLowerCase()}-${String(cleanName || "").toLowerCase()}`
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
+    }
+
+    function buildFrontendMergeKey(house, name) {
+      const hKey = String(house || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const nLow = String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const core = nLow
+        .replace(/\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|edp|edt|edc|parfum|extrait)\b/gi, " ")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      return `${hKey}::${core || nLow.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+    }
+
+    function hasFrontendConflictingModifier(nameA, nameB) {
+      const a = String(nameA || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const b = String(nameB || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      for (const mod of DISTINCT_MODIFIERS) {
+        const re = new RegExp(`\\b${mod.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        if (re.test(a) !== re.test(b)) return true;
+      }
+      return false;
     }
 
     function absorbSizes(dst, src) {
@@ -1048,54 +1074,67 @@
     }
 
     function mergeDuplicateEntries(list) {
-      const byId = new Map();
-      list.forEach(rawFrag => {
+      const cleanedItems = list.map(rawFrag => {
         const cleanName = canonicalizeFragName(rawFrag.house, rawFrag.name);
-        const id = canonicalSlug(rawFrag.house, cleanName);
         const notes = cleanDisplayNotes(rawFrag.notes);
-        const frag = {
+        const id = canonicalSlug(rawFrag.house, cleanName);
+        return {
           ...rawFrag,
           id,
           name: cleanName,
           notes,
-          _searchHay: `${rawFrag.house} ${cleanName} ${rawFrag.tier} ${notes.join(" ")}`.toLowerCase()
+          _searchHay: `${rawFrag.house} ${cleanName} ${rawFrag.tier} ${notes.join(" ")}`.toLowerCase(),
+          sizes: (rawFrag.sizes || []).map(s => ({ ...s, offers: [...(s.offers || [])].sort((a, b) => a.price - b.price) }))
         };
-
-        if (!byId.has(id)) {
-          byId.set(id, { ...frag, sizes: frag.sizes.map(s => ({ ...s, offers: [...s.offers].sort((a, b) => a.price - b.price) })) });
-        } else {
-          absorbSizes(byId.get(id), frag);
-        }
       });
 
-      const exactToIds = new Map();
-      for (const id of byId.keys()) {
-        const base = id.replace(/-(edp|edt|edc|parfum|extrait|for-men|for-man)$/, "");
-        if (!exactToIds.has(base)) exactToIds.set(base, []);
-        exactToIds.get(base).push(id);
-      }
+      const groupMap = new Map();
+      cleanedItems.forEach(item => {
+        const mkey = buildFrontendMergeKey(item.house, item.name);
+        if (!groupMap.has(mkey)) groupMap.set(mkey, []);
+        groupMap.get(mkey).push(item);
+      });
 
-      for (const [baseId, ids] of exactToIds.entries()) {
-        if (ids.length <= 1) continue;
-        const concIds = ids.filter(x => x !== baseId);
-        const keeperId = (byId.has(baseId) && concIds.length === 1)
-          ? concIds[0]
-          : [...ids].sort()[0];
-        const keeper = byId.get(keeperId);
-        ids.forEach(otherId => {
-          if (otherId === keeperId) return;
-          const src = byId.get(otherId);
-          if (src) {
-            absorbSizes(keeper, src);
-            byId.delete(otherId);
+      const mergedList = [];
+      for (const items of groupMap.values()) {
+        const clusters = [];
+        items.forEach(item => {
+          let placed = false;
+          for (const cluster of clusters) {
+            if (!hasFrontendConflictingModifier(cluster[0].name, item.name)) {
+              cluster.push(item);
+              placed = true;
+              break;
+            }
           }
+          if (!placed) clusters.push([item]);
+        });
+
+        clusters.forEach((cluster, cIdx) => {
+          const ordered = [...cluster].sort((a, b) => {
+            const aConc = /\b(edp|edt|edc|eau de parfum|eau de toilette)\b/i.test(a.name) ? 1 : 0;
+            const bConc = /\b(edp|edt|edc|eau de parfum|eau de toilette)\b/i.test(b.name) ? 1 : 0;
+            return (aConc - bConc) || (a.name.length - b.name.length) || a.id.localeCompare(b.id);
+          });
+
+          const primary = ordered[0];
+          const finalId = cIdx === 0 ? primary.id : `${primary.id}-${cIdx + 1}`;
+          const combined = {
+            ...primary,
+            id: finalId,
+            sizes: []
+          };
+
+          ordered.forEach(src => {
+            absorbSizes(combined, src);
+          });
+
+          combined.sizes.sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
+          mergedList.push(combined);
         });
       }
 
-      return Array.from(byId.values()).map(f => ({
-        ...f,
-        sizes: f.sizes.sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml))
-      }));
+      return mergedList;
     }
 
     function sanitizeFragrances(list) {
