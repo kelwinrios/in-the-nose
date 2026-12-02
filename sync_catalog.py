@@ -113,8 +113,24 @@ HIGH_END_BRANDS = {
     "yves saint laurent", "dior", "christian dior"
 }
 
+FRAGRANCE_INCLUDE_TERMS = (
+    "eau de parfum", "edp", "eau de toilette", "edt", "eau de cologne", "edc",
+    "parfum", "extrait", "cologne", "fragrance", "perfume", "eau fraiche", "elixir"
+)
 
-def extract_size_ml(text: str) -> int:
+NON_FRAGRANCE_EXCLUDE_TERMS = (
+    "watch", "watches", "automatic", "quartz", "chronograph", "dial", "strap",
+    "bracelet", "sunglasses", "eyeglasses", "eyewear", "frame", "polarized",
+    "handbag", "wallet", "tote", "crossbody", "backpack", "pouch", "clutch",
+    "belt", "pen", "rollerball", "ballpoint", "fountain", "ring", "necklace",
+    "earrings", "pendant", "cufflinks", "bangle", "shoe", "sneaker", "boot",
+    "loafer", "sandal", "scarf", "tie", "hat", "cap", "gift set", "lotion",
+    "deodorant", "aftershave", "after shave", "shower gel", "body wash",
+    "body cream", "body mist", "hair mist", "candle", "diffuser", "empty", "case"
+)
+
+
+def extract_size_ml(text: str, default_if_missing: int = 100) -> int:
     t = text.lower()
     ml_match = re.search(r"(\d+(?:\.\d+)?)\s*ml\b", t)
     if ml_match:
@@ -133,7 +149,17 @@ def extract_size_ml(text: str) -> int:
             if abs(oz - k) <= 0.08:
                 return v
         return int(round(oz * 29.57))
-    return 100
+    return default_if_missing
+
+
+def is_strict_fragrance(title: str, category: str = "") -> bool:
+    t = f"{title} {category}".lower()
+    if any(bad in t for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
+        return False
+    if not any(good in t for good in FRAGRANCE_INCLUDE_TERMS):
+        return False
+    # Must explicitly state a liquid volume (ml or oz) so accessories/watches never pass
+    return extract_size_ml(title, default_if_missing=-1) > 0
 
 
 def normalize_title(raw_title: str, vendor: str = ""):
@@ -168,7 +194,7 @@ def normalize_cj_store_name(adv_name: str, link: str, adv_id: str = "") -> str:
 
 
 def fetch_cj_products():
-    """Fetches live fragrance products & affiliate links per advertiser from CJ GraphQL API."""
+    """Fetches strictly verified fragrance bottles & samples from CJ GraphQL API."""
     token = os.environ.get("CJ_PERSONAL_TOKEN", "").strip()
     company_id = os.environ.get("CJ_COMPANY_ID", "").strip()
     website_id = os.environ.get("CJ_WEBSITE_ID", "").strip()
@@ -199,11 +225,11 @@ def fetch_cj_products():
                 keywords: "{kw}",
                 limit: 1000
               ) {{
-                totalCount
                 resultList {{
                   title
                   brand
                   advertiserName
+                  googleProductCategory {{ name }}
                   price {{ amount }}
                   salePrice {{ amount }}
                   linkCode(pid: "{website_id}") {{
@@ -238,12 +264,13 @@ def fetch_cj_products():
             for item in results:
                 title = (item.get("title") or "").strip()
                 brand = (item.get("brand") or "Designer").strip()
+                category = (((item.get("googleProductCategory") or {}).get("name")) or "").strip()
                 link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
                 adv_name = (item.get("advertiserName") or "").strip()
                 if not title or not link:
                     continue
 
-                if any(skip in title.lower() for skip in ["gift set", "lotion", "deodorant", "aftershave", "shower gel", "empty", "watch", "sunglasses"]):
+                if not is_strict_fragrance(title, category):
                     continue
 
                 try:
@@ -257,7 +284,10 @@ def fetch_cj_products():
                     continue
 
                 store_name = normalize_cj_store_name(adv_name, link, adv_id)
-                size_ml = extract_size_ml(title)
+                size_ml = extract_size_ml(title, default_if_missing=-1)
+                if size_ml <= 0:
+                    continue
+
                 is_tester = "tester" in title.lower()
                 clean_name, slug = normalize_title(title, brand)
 
@@ -299,7 +329,7 @@ def fetch_cj_products():
                     adv_bottles += 1
             time.sleep(0.4)
 
-        print(f"[CJ API][Advertiser {adv_id or 'ALL'}] Collected {adv_bottles} bottles & {adv_decants} samples")
+        print(f"[CJ API][Advertiser {adv_id or 'ALL'}] Collected {adv_bottles} fragrances & {adv_decants} samples")
 
     print(f"[CJ API Total] Collected {len(bottles)} full bottles and {len(decants)} samples")
     return bottles, decants
@@ -330,7 +360,7 @@ def fetch_shopify_store(store_key: str, cfg: dict):
             handle = prod.get("handle", "")
             tags = [t.strip() for t in prod.get("tags", []) if isinstance(t, str)]
 
-            if any(skip in title.lower() for skip in ["gift card", "empty bottle", "atomizer case"]):
+            if any(bad in title.lower() for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
                 continue
 
             for var in prod.get("variants", []):
