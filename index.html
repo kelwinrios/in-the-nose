@@ -31,7 +31,7 @@
               700: '#493427',
             },
             parchment: {
-              50: '#FFFDF8',
+              50: '#FFFDF9',
               100: '#F6F1E6',
               200: '#ECE3D2',
               300: '#D8CBB4',
@@ -70,13 +70,24 @@
   </script>
   <style>
     body {
-      background-color: #F6F1E6;
+      background-color: #EFE7D6;
       background-image:
-        linear-gradient(90deg, rgba(154, 78, 22, 0.03) 1px, transparent 1px),
-        linear-gradient(rgba(28, 78, 54, 0.03) 1px, transparent 1px),
-        radial-gradient(circle at 20% 0%, rgba(196, 149, 66, 0.16) 0%, transparent 55%),
-        radial-gradient(circle at 80% 0%, rgba(28, 78, 54, 0.10) 0%, transparent 55%);
-      background-size: 28px 28px, 28px 28px, 100% 440px, 100% 440px;
+        radial-gradient(ellipse 85% 55% at 50% 0%, rgba(229, 188, 107, 0.22) 0%, rgba(196, 149, 66, 0.06) 55%, transparent 80%),
+        radial-gradient(circle at 50% 50%, transparent 52%, rgba(49, 34, 25, 0.09) 100%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(118, 83, 23, 0.03) 0px,
+          rgba(118, 83, 23, 0.03) 1px,
+          transparent 1px,
+          transparent 14px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(28, 78, 54, 0.025) 0px,
+          rgba(28, 78, 54, 0.025) 1px,
+          transparent 1px,
+          transparent 14px
+        );
       color: #1F1510;
       -webkit-font-smoothing: antialiased;
     }
@@ -261,10 +272,10 @@
 
       <div class="flex items-center gap-2.5 text-[11px] font-mono text-espresso-800 shrink-0 ml-auto">
         <span class="px-2.5 py-0.5 rounded bg-navy-50 text-navy-700 border border-navy-700/20 font-semibold">
-          <strong id="ledgerBottleCount">0</strong> Bottles
+          <strong id="ledgerBottleCount" class="text-espresso-900">0</strong> Bottles
         </span>
         <span class="px-2.5 py-0.5 rounded bg-cognac-50 text-cognac-700 border border-cognac-700/20 font-semibold">
-          <strong id="ledgerHouseCount">0</strong> Houses
+          <strong id="ledgerHouseCount" class="text-espresso-900">0</strong> Houses
         </span>
         <span class="px-2.5 py-0.5 rounded bg-hunter-50 text-hunter-700 border border-hunter-700/30 font-bold">
           Top Drop: <span id="ledgerTopDrop">0%</span>
@@ -573,7 +584,6 @@
     const MIN_BOTTLE_ML = 30;
     const PAGE_BATCH_SIZE = 36;
     const EXCLUDED_STORES = new Set(["mystic perfume", "fragrancebuy"]);
-    const CONC_SUFFIXES = ["-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir"];
 
     const VETTED_STORES = [
       { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
@@ -1005,9 +1015,9 @@
       clean = clean
         .replace(/\beau\s+de\s+parfum\b/gi, "EDP")
         .replace(/\beau\s+de\s+toilette\b/gi, "EDT")
-        .replace(/\beau\s+de\s+cologne\b/gi, "EDC")
+        .replace(/\beau\s+de\s+cologne\b/gi, "Cologne")
         .replace(/\bextrait\s+de\s+parfum\b/gi, "Extrait")
-        .replace(/\b(no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|millesime|authentic|for\s+(?:men|women|man|woman|him|her)(?:\s*\/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*\/\s*(?:man|woman|men|women)|men's|women's|mens|womens|ladies|unisex|pour\s+(?:homme|femme)|by)\b/gi, " ")
+        .replace(/\b(no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*\/\s*(?:man|woman|men|women)|men's|mens|unisex|pour\s+homme|by)\b/gi, " ")
         .replace(/['’`/&\-–—|:,.*]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -1018,21 +1028,6 @@
       return `${String(house || "").toLowerCase()}-${String(cleanName || "").toLowerCase()}`
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
-    }
-
-    function stripConcFromId(id) {
-      for (const suf of CONC_SUFFIXES) {
-        if (id.endsWith(suf)) return id.slice(0, -suf.length);
-      }
-      return id;
-    }
-
-    function tokenCanonicalKey(house, id) {
-      const base = stripConcFromId(id);
-      const hSlug = String(house || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const namePart = base.startsWith(hSlug + "-") ? base.slice(hSlug.length + 1) : base;
-      const tokens = Array.from(new Set(namePart.split("-").filter(Boolean))).sort();
-      return `${hSlug}:${tokens.join("+")}`;
     }
 
     function absorbSizes(dst, src) {
@@ -1073,20 +1068,19 @@
         }
       });
 
-      const tokenGroups = new Map();
-      for (const [id, item] of byId.entries()) {
-        const tkey = tokenCanonicalKey(item.house, id);
-        if (!tokenGroups.has(tkey)) tokenGroups.set(tkey, []);
-        tokenGroups.get(tkey).push(id);
+      const exactToIds = new Map();
+      for (const id of byId.keys()) {
+        const base = id.replace(/-(edp|edt|edc|parfum|extrait|for-men|for-man)$/, "");
+        if (!exactToIds.has(base)) exactToIds.set(base, []);
+        exactToIds.get(base).push(id);
       }
 
-      for (const ids of tokenGroups.values()) {
+      for (const [baseId, ids] of exactToIds.entries()) {
         if (ids.length <= 1) continue;
-        const concIds = ids.filter(x => stripConcFromId(x) !== x);
-        const keeperId = concIds.length === 1
+        const concIds = ids.filter(x => x !== baseId);
+        const keeperId = (byId.has(baseId) && concIds.length === 1)
           ? concIds[0]
-          : [...ids].sort((a, b) => b.length - a.length || a.localeCompare(b))[0];
-
+          : [...ids].sort()[0];
         const keeper = byId.get(keeperId);
         ids.forEach(otherId => {
           if (otherId === keeperId) return;
