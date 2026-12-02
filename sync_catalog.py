@@ -138,7 +138,6 @@ BRAND_ALIASES = {
     "viktor & rolf": "Viktor & Rolf",
     "viktor and rolf": "Viktor & Rolf",
     "frederic malle": "Frederic Malle",
-    "editions de parfums frederic malle": "Frederic Malle",
     "roja parfums": "Roja",
     "roja dove": "Roja",
     "roja": "Roja",
@@ -215,8 +214,6 @@ NON_FRAGRANCE_RE = re.compile(
     r")\b",
     re.IGNORECASE,
 )
-
-CONC_SUFFIXES = ("-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir")
 
 
 def get_cad_to_usd_rate() -> float:
@@ -320,7 +317,7 @@ def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0)
         return t_ml
 
     combined = f"{title} {var_title}"
-    if not DECANT_RE.search(combined) and price >= 45:
+    if not DECANT_RE.search(combined) and price >= 40:
         return 100
     return -1
 
@@ -333,12 +330,7 @@ def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float,
         return False
     if size_ml < MIN_BOTTLE_ML:
         return False
-    if price < 25 or price > 2500:
-        return False
-    ppml = price / float(size_ml)
-    if tier in ("Niche", "High-End Designer") and ppml < 0.30:
-        return False
-    if ppml < 0.18:
+    if price < 20 or price > 3000:
         return False
     return True
 
@@ -349,14 +341,19 @@ def is_strict_cj_fragrance(title: str, category: str = "", adv_category: str = "
         return False
     if any(bad in cat_low for bad in ("watch", "eyewear", "sunglasses", "jewelry", "handbag", "apparel", "clothing", "shoe", "skin care", "hair care", "makeup", "cosmetics")):
         return False
-    if cat_low.strip() and not any(w in cat_low for w in ("fragrance", "perfume", "cologne")):
-        return False
     return True
 
 
 def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
-    clean = strip_accents(raw_title)
-    clean = re.sub(r"\(.*?\)|\[.*?\]", " ", clean)
+    raw_norm = strip_accents(raw_title)
+    has_for_her = bool(re.search(r"\bfor\s+her\b", raw_norm, flags=re.IGNORECASE))
+    has_cologne = bool(re.search(r"\bcologne\b", raw_norm, flags=re.IGNORECASE))
+    has_absolu = bool(re.search(r"\babsolu\b", raw_norm, flags=re.IGNORECASE))
+    has_elixir = bool(re.search(r"\belixir\b", raw_norm, flags=re.IGNORECASE))
+    has_intense = bool(re.search(r"\bintense\b", raw_norm, flags=re.IGNORECASE))
+    has_le_parfum = bool(re.search(r"\ble\s+parfum\b", raw_norm, flags=re.IGNORECASE))
+
+    clean = re.sub(r"\(.*?\)|\[.*?\]", " ", raw_norm)
 
     if house:
         clean = re.sub(rf"\b{re.escape(strip_accents(house))}\b", " ", clean, flags=re.IGNORECASE)
@@ -365,21 +362,20 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     for alias in BRAND_ALIASES:
         clean = re.sub(rf"\b{re.escape(alias)}\b", " ", clean, flags=re.IGNORECASE)
 
+    # Normalize concentration phrasing into clean labels while keeping distinct flankers intact
     conc_map = [
         (r"\beau\s+de\s+parfum\b", "EDP"),
         (r"\beau\s+de\s+toilette\b", "EDT"),
-        (r"\beau\s+de\s+cologne\b", "EDC"),
+        (r"\beau\s+de\s+cologne\b", "Cologne"),
         (r"\bextrait\s+de\s+parfum\b", "Extrait"),
         (r"\bparfum\s+extrait\b", "Extrait"),
-        (r"\bedp\b", "EDP"),
-        (r"\bedt\b", "EDT"),
-        (r"\bedc\b", "EDC"),
     ]
     for pattern, repl in conc_map:
         clean = re.sub(pattern, repl, clean, flags=re.IGNORECASE)
 
+    # Strip sizes, packaging notes, and generic "for men / men's / unisex" markers
     clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|millesime|authentic|100%|for\s+(?:men|women|man|woman|him|her)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*/\s*(?:man|woman|men|women)|men's|women's|mens|womens|ladies|unisex|pour\s+(?:homme|femme)|by)\b",
+        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*/\s*(?:man|woman|men|women)|men's|mens|unisex|pour\s+homme|by)\b",
         " ",
         clean,
         flags=re.IGNORECASE,
@@ -387,46 +383,41 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     clean = re.sub(r"['’`/&\-–—|:,.*]", " ", clean)
     clean = re.sub(r"\s+", " ", clean).strip()
 
-    if re.search(r"\bfor\s+her\b", strip_accents(raw_title), flags=re.IGNORECASE) and "for her" not in clean.lower():
+    # Ensure distinct flanker markers stay intact
+    if has_for_her and "for her" not in clean.lower():
         clean = f"{clean} For Her".strip()
+    if has_cologne and "cologne" not in clean.lower():
+        clean = f"{clean} Cologne".strip()
+    if has_absolu and "absolu" not in clean.lower():
+        clean = f"Absolu {clean}".strip()
+    if has_elixir and "elixir" not in clean.lower():
+        clean = f"{clean} Elixir".strip()
+    if has_intense and "intense" not in clean.lower():
+        clean = f"{clean} Intense".strip()
+    if has_le_parfum and "le parfum" not in clean.lower():
+        clean = f"{clean} Le Parfum".strip()
 
     display_name = clean or raw_title
     slug_key = re.sub(r"[^a-z0-9]+", "-", f"{house.lower()}-{display_name.lower()}").strip("-")
     return display_name, slug_key
 
 
-def strip_conc_from_slug(slug: str) -> str:
-    for suf in CONC_SUFFIXES:
-        if slug.endswith(suf):
-            return slug[: -len(suf)]
-    return slug
+def merge_safe_duplicates(grouped_bottles: dict) -> dict:
+    """Merges bare vs concentration/gender-suffixed entries ONLY when they share the exact same prefix without conflicting flankers."""
+    # Group exact house + base name (only stripping trailing -edp / -edt / -for-men when no other flanker word differs)
+    exact_to_slugs = {}
+    for slug in list(grouped_bottles.keys()):
+        base = re.sub(r"-(edp|edt|edc|parfum|extrait|for-men|for-man)$", "", slug)
+        exact_to_slugs.setdefault(base, []).append(slug)
 
-
-def token_canonical_key(house: str, slug: str) -> str:
-    base = strip_conc_from_slug(slug)
-    h_slug = re.sub(r"[^a-z0-9]+", "-", house.lower()).strip("-")
-    name_part = base[len(h_slug) + 1 :] if base.startswith(h_slug + "-") else base
-    tokens = sorted(set(t for t in name_part.split("-") if t))
-    return f"{h_slug}:{'+'.join(tokens)}"
-
-
-def merge_catalog_duplicates(grouped_bottles: dict) -> dict:
-    groups = {}
-    for slug, item in list(grouped_bottles.items()):
-        tkey = token_canonical_key(item["house"], slug)
-        groups.setdefault(tkey, []).append(slug)
-
-    for tkey, slugs in groups.items():
+    for base_slug, slugs in exact_to_slugs.items():
         if len(slugs) <= 1:
             continue
-
-        conc_slugs = [s for s in slugs if strip_conc_from_slug(s) != s]
-        if len(conc_slugs) == 1:
-            keeper_slug = conc_slugs[0]
-        else:
-            keeper_slug = sorted(slugs, key=lambda s: (-len(s), s))[0]
-
+        # Prefer concentration-labeled slug (e.g. '-edp') when merging with bare slug
+        conc_slugs = [s for s in slugs if s != base_slug]
+        keeper_slug = conc_slugs[0] if (base_slug in grouped_bottles and len(conc_slugs) == 1) else sorted(slugs)[0]
         keeper = grouped_bottles[keeper_slug]
+
         for src_slug in slugs:
             if src_slug == keeper_slug:
                 continue
@@ -479,7 +470,7 @@ def fetch_cj_products():
 
     bottles = []
     decants = []
-    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait", "spray"]
+    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait", "spray", "creed", "aventus"]
 
     for adv_id in targets:
         adv_bottles = 0
@@ -553,7 +544,7 @@ def fetch_cj_products():
                     continue
 
                 price = sale_price if 0 < sale_price < reg_price else reg_price
-                if price <= 0 or price > 2500:
+                if price <= 0 or price > 3000:
                     continue
 
                 store_name = normalize_cj_store_name(adv_name, link, adv_id)
@@ -601,7 +592,7 @@ def fetch_cj_products():
                         }
                     })
                     adv_bottles += 1
-            time.sleep(0.4)
+            time.sleep(0.35)
 
         print(f"[CJ API][Advertiser {adv_id or 'ALL'}] Collected {adv_bottles} fragrances & {adv_decants} samples")
 
@@ -615,7 +606,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
     headers = {"User-Agent": "Mozilla/5.0 (compatible; InTheNoseCatalogSync/1.0)"}
     fx_multiplier = cad_to_usd if cfg.get("currency") == "CAD" else 1.0
 
-    for page in range(1, 40):
+    for page in range(1, 45):
         url = f"https://{cfg['domain']}/products.json?limit=250&page={page}"
         data = None
         for attempt in range(2):
@@ -711,7 +702,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                             "url": product_url,
                         }
                     })
-        time.sleep(0.35)
+        time.sleep(0.3)
 
     print(f"[{cfg['name']}] Collected {len(bottles)} full bottles & {len(decants)} samples")
     return bottles, decants
@@ -768,7 +759,7 @@ def build_catalog():
         if store not in s_bucket["offers_by_store"] or entry["offer"]["price"] < s_bucket["offers_by_store"][store]["price"]:
             s_bucket["offers_by_store"][store] = entry["offer"]
 
-    grouped_bottles = merge_catalog_duplicates(grouped_bottles)
+    grouped_bottles = merge_safe_duplicates(grouped_bottles)
 
     final_fragrances = []
     for slug, frag in grouped_bottles.items():
