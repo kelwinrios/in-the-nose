@@ -1004,6 +1004,14 @@
       return id;
     }
 
+    function tokenCanonicalKey(house, id) {
+      const base = stripConcFromId(id);
+      const hSlug = String(house || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const namePart = base.startsWith(hSlug + "-") ? base.slice(hSlug.length + 1) : base;
+      const tokens = Array.from(new Set(namePart.split("-").filter(Boolean))).sort();
+      return `${hSlug}:${tokens.join("+")}`;
+    }
+
     function absorbSizes(dst, src) {
       src.sizes.forEach(sz => {
         const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
@@ -1042,18 +1050,17 @@
         }
       });
 
-      // Catalog-wide pass across every house: group by house+base-name (stripping concentration suffixes)
-      const baseGroups = new Map();
-      for (const id of byId.keys()) {
-        const base = stripConcFromId(id);
-        if (!baseGroups.has(base)) baseGroups.set(base, []);
-        baseGroups.get(base).push(id);
+      const tokenGroups = new Map();
+      for (const [id, item] of byId.entries()) {
+        const tkey = tokenCanonicalKey(item.house, id);
+        if (!tokenGroups.has(tkey)) tokenGroups.set(tkey, []);
+        tokenGroups.get(tkey).push(id);
       }
 
-      for (const [baseId, ids] of baseGroups.entries()) {
+      for (const ids of tokenGroups.values()) {
         if (ids.length <= 1) continue;
-        const concIds = ids.filter(x => x !== baseId);
-        const keeperId = (byId.has(baseId) && concIds.length === 1)
+        const concIds = ids.filter(x => stripConcFromId(x) !== x);
+        const keeperId = concIds.length === 1
           ? concIds[0]
           : [...ids].sort((a, b) => b.length - a.length || a.localeCompare(b))[0];
 
