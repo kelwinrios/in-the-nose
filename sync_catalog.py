@@ -59,12 +59,12 @@ AFFILIATE_CONFIG = {
     },
     "perfumeonline": {
         "name": "PerfumeOnline",
-        "domain": "perfumeonline.ca",
+        "domain": "perfumeonline.com",
         "is_affiliate": True,
-        "badge": "$5 Off First Order (USD Conv.)",
-        "url_template": "https://i.refs.cc/t2UzW4DC?smile_ref=eyJzbWlsZV9zb3VyY2UiOiJzbWlsZV91aSIsInNtaWxlX21lZGl1bSI6IiIsInNtaWxlX2NhbXBhaWduIjoicmVmZXJyYWxfcHJvZ3JhbSIsInNtaWxlX2N1c3RvbWVyX2lkIjoxODc5NzQ2MDYzfQ%3D%3D",
+        "badge": "$5 Off First Order",
+        "url_template": "https://i.refs.cc/nc1G0t2Q",
         "shopify": True,
-        "currency": "CAD",
+        "currency": "USD",
     },
     "aura": {
         "name": "Aura Fragrance",
