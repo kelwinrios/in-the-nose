@@ -215,6 +215,13 @@ NON_FRAGRANCE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Distinct flanker/concentration words that must stay separate if they differ between two titles
+DISTINCT_MODIFIERS = (
+    "cologne", "absolu", "elixir", "intense", "extreme", "sport", "fraiche",
+    "for her", "pour femme", "femme", "women", "l'homme", "pour homme", "homme",
+    "le parfum", "noir", "oud", "rouge", "blanc", "gold", "silver", "blue", "green"
+)
+
 
 def get_cad_to_usd_rate() -> float:
     fallback = 0.701
@@ -346,13 +353,6 @@ def is_strict_cj_fragrance(title: str, category: str = "", adv_category: str = "
 
 def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     raw_norm = strip_accents(raw_title)
-    has_for_her = bool(re.search(r"\bfor\s+her\b", raw_norm, flags=re.IGNORECASE))
-    has_cologne = bool(re.search(r"\bcologne\b", raw_norm, flags=re.IGNORECASE))
-    has_absolu = bool(re.search(r"\babsolu\b", raw_norm, flags=re.IGNORECASE))
-    has_elixir = bool(re.search(r"\belixir\b", raw_norm, flags=re.IGNORECASE))
-    has_intense = bool(re.search(r"\bintense\b", raw_norm, flags=re.IGNORECASE))
-    has_le_parfum = bool(re.search(r"\ble\s+parfum\b", raw_norm, flags=re.IGNORECASE))
-
     clean = re.sub(r"\(.*?\)|\[.*?\]", " ", raw_norm)
 
     if house:
@@ -362,20 +362,9 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     for alias in BRAND_ALIASES:
         clean = re.sub(rf"\b{re.escape(alias)}\b", " ", clean, flags=re.IGNORECASE)
 
-    # Normalize concentration phrasing into clean labels while keeping distinct flankers intact
-    conc_map = [
-        (r"\beau\s+de\s+parfum\b", "EDP"),
-        (r"\beau\s+de\s+toilette\b", "EDT"),
-        (r"\beau\s+de\s+cologne\b", "Cologne"),
-        (r"\bextrait\s+de\s+parfum\b", "Extrait"),
-        (r"\bparfum\s+extrait\b", "Extrait"),
-    ]
-    for pattern, repl in conc_map:
-        clean = re.sub(pattern, repl, clean, flags=re.IGNORECASE)
-
-    # Strip sizes, packaging notes, and generic "for men / men's / unisex" markers
+    # Strip sizes, packaging descriptors, and generic "for men / men's / unisex" markers
     clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)(?:\s*/\s*(?:men|women|man|woman|him|her))?|(?:man|woman|men|women)\s*/\s*(?:man|woman|men|women)|men's|mens|unisex|pour\s+homme|by)\b",
+        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by)\b",
         " ",
         clean,
         flags=re.IGNORECASE,
@@ -383,58 +372,99 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     clean = re.sub(r"['’`/&\-–—|:,.*]", " ", clean)
     clean = re.sub(r"\s+", " ", clean).strip()
 
-    # Ensure distinct flanker markers stay intact
-    if has_for_her and "for her" not in clean.lower():
-        clean = f"{clean} For Her".strip()
-    if has_cologne and "cologne" not in clean.lower():
-        clean = f"{clean} Cologne".strip()
-    if has_absolu and "absolu" not in clean.lower():
-        clean = f"Absolu {clean}".strip()
-    if has_elixir and "elixir" not in clean.lower():
-        clean = f"{clean} Elixir".strip()
-    if has_intense and "intense" not in clean.lower():
-        clean = f"{clean} Intense".strip()
-    if has_le_parfum and "le parfum" not in clean.lower():
-        clean = f"{clean} Le Parfum".strip()
-
     display_name = clean or raw_title
     slug_key = re.sub(r"[^a-z0-9]+", "-", f"{house.lower()}-{display_name.lower()}").strip("-")
     return display_name, slug_key
 
 
-def merge_safe_duplicates(grouped_bottles: dict) -> dict:
-    """Merges bare vs concentration/gender-suffixed entries ONLY when they share the exact same prefix without conflicting flankers."""
-    # Group exact house + base name (only stripping trailing -edp / -edt / -for-men when no other flanker word differs)
-    exact_to_slugs = {}
-    for slug in list(grouped_bottles.keys()):
-        base = re.sub(r"-(edp|edt|edc|parfum|extrait|for-men|for-man)$", "", slug)
-        exact_to_slugs.setdefault(base, []).append(slug)
+def build_merge_key(house: str, name: str) -> str:
+    """Produces a clean comparison key for grouping the same bottle across discounters without merging distinct flankers."""
+    h_key = re.sub(r"[^a-z0-9]+", "-", strip_accents(house).lower()).strip("-")
+    n_low = strip_accents(name).lower()
+    # Strip generic concentration labels so 'Layton' and 'Layton Eau de Parfum' match, while keeping distinct flankers
+    core = re.sub(r"\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|edp|edt|edc|parfum|extrait)\b", " ", n_low)
+    core = re.sub(r"[^a-z0-9]+", "-", core).strip("-")
+    return f"{h_key}::{core or re.sub(r'[^a-z0-9]+', '-', n_low).strip('-')}"
 
-    for base_slug, slugs in exact_to_slugs.items():
-        if len(slugs) <= 1:
-            continue
-        # Prefer concentration-labeled slug (e.g. '-edp') when merging with bare slug
-        conc_slugs = [s for s in slugs if s != base_slug]
-        keeper_slug = conc_slugs[0] if (base_slug in grouped_bottles and len(conc_slugs) == 1) else sorted(slugs)[0]
-        keeper = grouped_bottles[keeper_slug]
 
-        for src_slug in slugs:
-            if src_slug == keeper_slug:
-                continue
-            src = grouped_bottles.pop(src_slug, None)
-            if not src:
-                continue
-            for s_key, s_bucket in src["sizes_map"].items():
-                if s_key not in keeper["sizes_map"]:
-                    keeper["sizes_map"][s_key] = s_bucket
-                else:
-                    dst_bucket = keeper["sizes_map"][s_key]
-                    dst_bucket["retail"] = max(dst_bucket["retail"], s_bucket["retail"])
-                    for store, offer in s_bucket["offers_by_store"].items():
-                        if store not in dst_bucket["offers_by_store"] or offer["price"] < dst_bucket["offers_by_store"][store]["price"]:
-                            dst_bucket["offers_by_store"][store] = offer
+def has_conflicting_modifier(name_a: str, name_b: str) -> bool:
+    """Prevents merging two titles if one contains a flanker/gender modifier that the other lacks."""
+    a = strip_accents(name_a).lower()
+    b = strip_accents(name_b).lower()
+    for mod in DISTINCT_MODIFIERS:
+        in_a = bool(re.search(rf"\b{re.escape(mod)}\b", a))
+        in_b = bool(re.search(rf"\b{re.escape(mod)}\b", b))
+        if in_a != in_b:
+            return True
+    return False
 
-    return grouped_bottles
+
+def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
+    """Groups offers from all 17 stores onto a single fragrance card whenever titles represent the exact same bottle."""
+    buckets = {}
+    for slug, item in grouped_bottles.items():
+        mkey = build_merge_key(item["house"], item["name"])
+        buckets.setdefault(mkey, []).append(slug)
+
+    merged = {}
+    for mkey, slugs in buckets.items():
+        # Sub-cluster only if a group contains conflicting flanker modifiers (e.g. 'For Her' vs base)
+        subclusters = []
+        for s in slugs:
+            cand = grouped_bottles[s]
+            placed = False
+            for cluster in subclusters:
+                anchor = grouped_bottles[cluster[0]]
+                if not has_conflicting_modifier(anchor["name"], cand["name"]):
+                    cluster.append(s)
+                    placed = True
+                    break
+            if not placed:
+                subclusters.append([s])
+
+        for idx, cluster in enumerate(subclusters):
+            # Prefer a clean non-EDP/EDT name as display title if available, or shortest clean name
+            ordered = sorted(
+                cluster,
+                key=lambda s: (
+                    1 if re.search(r"\b(edp|edt|edc|eau de parfum|eau de toilette)\b", grouped_bottles[s]["name"], re.I) else 0,
+                    len(grouped_bottles[s]["name"]),
+                    s,
+                ),
+            )
+            keeper_slug = ordered[0]
+            keeper = grouped_bottles[keeper_slug]
+            final_id = keeper_slug if idx == 0 else f"{keeper_slug}-{idx + 1}"
+
+            combined_sizes = {}
+            for s in ordered:
+                src = grouped_bottles[s]
+                for s_key, s_bucket in src["sizes_map"].items():
+                    if s_key not in combined_sizes:
+                        combined_sizes[s_key] = {
+                            "ml": s_bucket["ml"],
+                            "label": s_bucket["label"],
+                            "isTester": s_bucket["isTester"],
+                            "retail": s_bucket["retail"],
+                            "offers_by_store": dict(s_bucket["offers_by_store"]),
+                        }
+                    else:
+                        dst_b = combined_sizes[s_key]
+                        dst_b["retail"] = max(dst_b["retail"], s_bucket["retail"])
+                        for store, offer in s_bucket["offers_by_store"].items():
+                            if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
+                                dst_b["offers_by_store"][store] = offer
+
+            merged[final_id] = {
+                "id": final_id,
+                "name": keeper["name"],
+                "house": keeper["house"],
+                "tier": keeper["tier"],
+                "notes": keeper["notes"],
+                "sizes_map": combined_sizes,
+            }
+
+    return merged
 
 
 def classify_tier(house: str) -> str:
@@ -759,7 +789,7 @@ def build_catalog():
         if store not in s_bucket["offers_by_store"] or entry["offer"]["price"] < s_bucket["offers_by_store"][store]["price"]:
             s_bucket["offers_by_store"][store] = entry["offer"]
 
-    grouped_bottles = merge_safe_duplicates(grouped_bottles)
+    grouped_bottles = merge_catalog_for_comparison(grouped_bottles)
 
     final_fragrances = []
     for slug, frag in grouped_bottles.items():
