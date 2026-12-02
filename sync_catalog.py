@@ -198,34 +198,23 @@ KNOWN_HOUSES = sorted(
     reverse=True,
 )
 
-STRICT_CONCENTRATION_RE = re.compile(
-    r"\b(eau de parfum|edp|eau de toilette|edt|eau de cologne|edc|parfum|extrait|cologne|eau fraiche|elixir)\b",
+DECANT_RE = re.compile(
+    r"\b(decant|sample|vial|mini|miniature|splash|dabber|rollerball|roll-on|travel\s*spray|travel\s*size|atomizer)\b",
     re.IGNORECASE,
 )
 
-DECANT_KEYWORDS = (
-    "decant", "sample", "vial", "mini", "miniature", "splash", "dabber",
-    "rollerball", "roll-on", "travel spray", "travel size", "atomizer"
-)
-
-NON_FRAGRANCE_EXCLUDE_TERMS = (
-    "cape", "tuxedo", "blazer", "jacket", "coat", "parka", "trench", "gown",
-    "dress", "skirt", "trousers", "pants", "jeans", "shorts", "jumpsuit",
-    "suit", "shirt", "blouse", "sweater", "cardigan", "hoodie", "pullover",
-    "silk", "wool", "cashmere", "satin", "crepe", "denim", "linen", "velvet",
-    "fleece", "nylon", "polyester", "cotton", "ladies", "womens", "women's",
-    "watch", "watches", "automatic", "quartz", "chronograph", "dial", "strap",
-    "bracelet", "sunglasses", "eyeglasses", "eyewear", "frame", "polarized",
-    "handbag", "wallet", "tote", "crossbody", "backpack", "pouch", "clutch",
-    "belt", "pen", "rollerball", "ballpoint", "fountain", "ring", "necklace",
-    "earrings", "pendant", "cufflinks", "bangle", "shoe", "sneaker", "boot",
-    "loafer", "sandal", "scarf", "tie", "hat", "cap",
-    "gift set", "set ", "lotion", "cream", "serum", "cleanser", "moisturizer",
-    "sunscreen", "spf", "shampoo", "conditioner", "mask", "mascara",
-    "lipstick", "lip gloss", "foundation", "concealer", "blush", "eyeshadow",
-    "eyeliner", "nail", "deodorant", "aftershave", "after shave", "shower gel",
-    "body wash", "body spray", "body mist", "hair mist", "candle", "diffuser",
-    "soap", "powder", "balm", "oil", "empty", "case", "refill"
+# Whole-word exclusion regex so substrings like "Capri", "Sunset", "Voile", or "Penhaligon's" are NEVER falsely blocked
+NON_FRAGRANCE_RE = re.compile(
+    r"\b("
+    r"cape|tuxedo|blazer|jacket|coat|parka|trench|gown|dress|skirt|trousers|pants|jeans|shorts|jumpsuit|suit|shirt|blouse|sweater|cardigan|hoodie|pullover|"
+    r"watch|watches|automatic|quartz|chronograph|dial|strap|bracelet|sunglasses|eyeglasses|eyewear|polarized|"
+    r"handbag|wallet|tote|crossbody|backpack|pouch|clutch|belt|ballpoint|fountain|ring|necklace|earrings|pendant|cufflinks|bangle|"
+    r"shoe|sneaker|boot|loafer|sandal|scarf|tie|hat|"
+    r"gift\s*set|lotion|cream|serum|cleanser|moisturizer|sunscreen|spf|shampoo|conditioner|mascara|"
+    r"lipstick|lip\s*gloss|foundation|concealer|blush|eyeshadow|eyeliner|deodorant|aftershave|after\s*shave|"
+    r"shower\s*gel|body\s*wash|body\s*spray|body\s*mist|hair\s*mist|candle|diffuser|soap|powder|balm|empty\s*bottle|refill\s*cartridge"
+    r")\b",
+    re.IGNORECASE,
 )
 
 CONC_SUFFIXES = ("-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir")
@@ -319,45 +308,49 @@ def parse_single_size_ml(text: str) -> int:
     return -1
 
 
-def resolve_variant_size_ml(title: str, var_title: str = "") -> int:
+def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0) -> int:
     if var_title and var_title.lower().strip() not in ("default title", "default"):
         v_ml = parse_single_size_ml(var_title)
         if v_ml > 0:
             return v_ml
-    return parse_single_size_ml(title)
+    t_ml = parse_single_size_ml(title)
+    if t_ml > 0:
+        return t_ml
+
+    # If a store omits ml/oz from a full bottle listing (e.g. "Creed Aventus", price >= $45, not a sample), default to 100ml
+    combined = f"{title} {var_title}"
+    if not DECANT_RE.search(combined) and price >= 45:
+        return 100
+    return -1
 
 
 def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
-    combined = f"{title} {var_title}".lower()
-    if any(bad in combined for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
+    combined = f"{title} {var_title}"
+    if NON_FRAGRANCE_RE.search(combined):
         return False
-    if any(dk in combined for dk in DECANT_KEYWORDS):
+    if DECANT_RE.search(combined):
         return False
     if size_ml < MIN_BOTTLE_ML:
         return False
     if price < 28 or price > 1500:
         return False
     ppml = price / float(size_ml)
-    if tier in ("Niche", "High-End Designer") and ppml < 0.45:
+    if tier in ("Niche", "High-End Designer") and ppml < 0.42:
         return False
-    if ppml < 0.25:
+    if ppml < 0.22:
         return False
     return True
 
 
-def is_strict_fragrance(title: str, category: str = "", adv_category: str = "") -> bool:
-    t_low = title.lower()
+def is_strict_cj_fragrance(title: str, category: str = "", adv_category: str = "") -> bool:
     cat_low = f"{category} {adv_category}".lower()
-
-    if any(bad in t_low for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
+    if NON_FRAGRANCE_RE.search(title):
         return False
     if any(bad in cat_low for bad in ("watch", "eyewear", "sunglasses", "jewelry", "handbag", "apparel", "clothing", "shoe", "skin care", "hair care", "makeup", "cosmetics")):
         return False
     if cat_low.strip() and not any(w in cat_low for w in ("fragrance", "perfume", "cologne")):
         return False
-    if not STRICT_CONCENTRATION_RE.search(title):
-        return False
-    return parse_single_size_ml(title) > 0
+    return True
 
 
 def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
@@ -408,30 +401,40 @@ def strip_conc_from_slug(slug: str) -> str:
     return slug
 
 
-def merge_catalog_duplicates(grouped_bottles: dict) -> dict:
-    """Catalog-wide deduplication across ALL houses: merges bare vs. concentration entries and collapses identical house+base-name pairs."""
-    base_to_slugs = {}
-    for slug in list(grouped_bottles.keys()):
-        base = strip_conc_from_slug(slug)
-        base_to_slugs.setdefault(base, []).append(slug)
+def token_canonical_key(house: str, slug: str) -> str:
+    """Produces a word-order-independent key (e.g. 'Creed:absolu+aventus' == 'Creed:aventus+absolu')."""
+    base = strip_conc_from_slug(slug)
+    h_slug = re.sub(r"[^a-z0-9]+", "-", house.lower()).strip("-")
+    if base.startswith(h_slug + "-"):
+        name_part = base[len(h_slug) + 1 :]
+    else:
+        name_part = base
+    tokens = sorted(set(t for t in name_part.split("-") if t))
+    return f"{h_slug}:{'+'.join(tokens)}"
 
-    for base_slug, slugs in base_to_slugs.items():
+
+def merge_catalog_duplicates(grouped_bottles: dict) -> dict:
+    """Merges bare vs concentration slugs AND word-order inversions ('Absolu Aventus' vs 'Aventus Absolu') across all houses."""
+    groups = {}
+    for slug, item in list(grouped_bottles.items()):
+        tkey = token_canonical_key(item["house"], slug)
+        groups.setdefault(tkey, []).append(slug)
+
+    for tkey, slugs in groups.items():
         if len(slugs) <= 1:
             continue
 
-        # Prefer a concentration-labeled slug if one exists (e.g., '-edp', '-edt', '-parfum', '-extrait')
-        conc_slugs = [s for s in slugs if s != base_slug]
-        if base_slug in grouped_bottles and len(conc_slugs) == 1:
+        # Prefer concentration-labeled slug if unambiguous, otherwise longest clean slug
+        conc_slugs = [s for s in slugs if strip_conc_from_slug(s) != s]
+        if len(conc_slugs) == 1:
             keeper_slug = conc_slugs[0]
-            merge_sources = [base_slug]
         else:
-            # Collapse multiple slugs sharing the exact same house + base name into the first/longest slug
-            ordered = sorted(slugs, key=lambda s: (-len(s), s))
-            keeper_slug = ordered[0]
-            merge_sources = ordered[1:]
+            keeper_slug = sorted(slugs, key=lambda s: (-len(s), s))[0]
 
         keeper = grouped_bottles[keeper_slug]
-        for src_slug in merge_sources:
+        for src_slug in slugs:
+            if src_slug == keeper_slug:
+                continue
             src = grouped_bottles.pop(src_slug, None)
             if not src:
                 continue
@@ -481,7 +484,7 @@ def fetch_cj_products():
 
     bottles = []
     decants = []
-    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait"]
+    keywords_list = ["eau de parfum", "eau de toilette", "parfum", "cologne", "extrait", "spray"]
 
     for adv_id in targets:
         adv_bottles = 0
@@ -545,7 +548,7 @@ def fetch_cj_products():
                 if not title or not link:
                     continue
 
-                if not is_strict_fragrance(title, category, adv_category):
+                if not is_strict_cj_fragrance(title, category, adv_category):
                     continue
 
                 try:
@@ -559,7 +562,7 @@ def fetch_cj_products():
                     continue
 
                 store_name = normalize_cj_store_name(adv_name, link, adv_id)
-                size_ml = parse_single_size_ml(title)
+                size_ml = resolve_variant_size_ml(title, "", price)
                 if size_ml <= 0:
                     continue
 
@@ -617,14 +620,21 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
     headers = {"User-Agent": "Mozilla/5.0 (compatible; InTheNoseCatalogSync/1.0)"}
     fx_multiplier = cad_to_usd if cfg.get("currency") == "CAD" else 1.0
 
-    for page in range(1, 15):
+    for page in range(1, 40):
         url = f"https://{cfg['domain']}/products.json?limit=250&page={page}"
-        try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-        except Exception as exc:
-            print(f"[{cfg['name']}] Page {page} stopped: {exc}")
+        data = None
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(url, headers=headers)
+                with urllib.request.urlopen(req, timeout=25) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                break
+            except Exception as exc:
+                if attempt == 0:
+                    time.sleep(1.2)
+                else:
+                    print(f"[{cfg['name']}] Page {page} stopped: {exc}")
+        if not data:
             break
 
         products = data.get("products", [])
@@ -638,7 +648,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
             handle = prod.get("handle", "")
             notes = clean_shopify_tags(prod.get("tags", []))
 
-            if any(bad in title.lower() for bad in NON_FRAGRANCE_EXCLUDE_TERMS):
+            if NON_FRAGRANCE_RE.search(title):
                 continue
 
             tier = classify_tier(house)
@@ -657,7 +667,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
 
                 var_title = var.get("title", "").strip()
                 combined_text = f"{title} {var_title}".lower()
-                size_ml = resolve_variant_size_ml(title, var_title)
+                size_ml = resolve_variant_size_ml(title, var_title, price)
                 if size_ml <= 0:
                     continue
 
@@ -673,7 +683,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                     else:
                         product_url = base
 
-                if (1 <= size_ml <= MAX_DECANT_ML or any(dk in combined_text for dk in DECANT_KEYWORDS)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
+                if (1 <= size_ml <= MAX_DECANT_ML or DECANT_RE.search(combined_text)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
                     decants.append({
                         "slug": f"decant-{slug}",
                         "house": house,
@@ -706,7 +716,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
                             "url": product_url,
                         }
                     })
-        time.sleep(0.5)
+        time.sleep(0.35)
 
     print(f"[{cfg['name']}] Collected {len(bottles)} full bottles & {len(decants)} samples")
     return bottles, decants
