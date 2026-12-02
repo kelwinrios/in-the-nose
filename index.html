@@ -562,7 +562,6 @@
     const EXCLUDED_STORES = new Set(["mystic perfume", "fragrancebuy"]);
     const CONC_SUFFIXES = ["-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir"];
 
-    // 17 Vetted Discounters (8 Creator Affiliate Partners + 9 Vetted Grey-Market Discounters; 0 3rd-party marketplaces)
     const VETTED_STORES = [
       { name: "Aromatrail", isAffiliate: true, badge: "Fastest Shipping • Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Go-to spot for best prices & fastest shipping" },
       { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner Link", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Customizable fragrances & unique scents" },
@@ -1885,13 +1884,14 @@
       else if (activeMainTab === "coupons") renderCouponsGrid();
     }
 
-    renderActiveViews();
-    loadLiveCatalog();
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("/sw.js").catch(() => {});
       });
     }
+
+    renderActiveViews();
+    loadLiveCatalog();
   </script>
 </body>
 </html>
