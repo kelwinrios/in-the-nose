@@ -942,13 +942,42 @@
       return o;
     }
 
+    function cleanDisplayNotes(notes) {
+      const clean = (notes || []).filter(n => {
+        const s = String(n || "").trim();
+        return s && !s.includes("_") && !/\d/.test(s) && s.toLowerCase() !== "b2s";
+      });
+      return clean.length ? clean.slice(0, 3) : ["Verified Stock"];
+    }
+
+    function canonicalizeFragName(name) {
+      return String(name || "")
+        .replace(/\bfor\s+(?:men|women|man|woman|him|her)(?:\s*\/\s*(?:men|women|man|woman|him|her))?\b/gi, "")
+        .replace(/\b(?:man|woman|men|women)\s*\/\s*(?:man|woman|men|women)\b/gi, "")
+        .replace(/\b(?:unisex|pour\s+homme|pour\s+femme)\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function canonicalSlug(house, name) {
+      const clean = canonicalizeFragName(name)
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      return `${String(house || "").toLowerCase()}-${clean}`.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    }
+
     function mergeDuplicateEntries(list) {
       const byId = new Map();
-      list.forEach(frag => {
-        if (!byId.has(frag.id)) {
-          byId.set(frag.id, { ...frag, sizes: frag.sizes.map(s => ({ ...s, offers: [...s.offers] })) });
+      list.forEach(rawFrag => {
+        const cleanName = canonicalizeFragName(rawFrag.name) || rawFrag.name;
+        const id = canonicalSlug(rawFrag.house, cleanName);
+        const frag = { ...rawFrag, id, name: cleanName, notes: cleanDisplayNotes(rawFrag.notes) };
+
+        if (!byId.has(id)) {
+          byId.set(id, { ...frag, sizes: frag.sizes.map(s => ({ ...s, offers: [...s.offers] })) });
         } else {
-          const existing = byId.get(frag.id);
+          const existing = byId.get(id);
           frag.sizes.forEach(sz => {
             const matchSz = existing.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
             if (!matchSz) {
@@ -965,7 +994,6 @@
         }
       });
 
-      // Merge bare names (e.g. "creed-centaurus") into single concentration match ("creed-centaurus-edp")
       const concSuffixes = ["-edp", "-edt", "-edc", "-parfum", "-extrait", "-cologne", "-elixir"];
       const baseMap = new Map();
       for (const id of byId.keys()) {
@@ -1000,7 +1028,10 @@
         }
       }
 
-      return Array.from(byId.values());
+      return Array.from(byId.values()).map(f => ({
+        ...f,
+        sizes: f.sizes.sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml))
+      }));
     }
 
     function sanitizeFragrances(list) {
@@ -1014,8 +1045,7 @@
                 .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
                 .map(normalizeOffer)
             }))
-            .filter(s => s.offers.length > 0)
-            .sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
+            .filter(s => s.offers.length > 0);
           return { ...frag, sizes: validSizes };
         })
         .filter(frag => frag.sizes.length > 0);
@@ -1050,6 +1080,7 @@
         if (payload && Array.isArray(payload.decants) && payload.decants.length > 0) {
           decants = payload.decants.map(d => ({
             ...d,
+            notes: cleanDisplayNotes(d.notes),
             options: (d.options || [])
               .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
               .map(normalizeOffer)
