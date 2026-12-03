@@ -188,7 +188,7 @@
       </div>
       <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-xs font-semibold text-espresso-800">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-brass-500"></span>
-        <span id="syncStatusText">Loaded Curated Library Index</span>
+        <span id="syncStatusText">Loading catalog…</span>
       </div>
     </div>
 
@@ -458,7 +458,7 @@
               <div id="modalHistAvg" class="font-mono text-sm font-bold text-espresso-900 mt-0.5">$0</div>
             </div>
             <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
-              <div class="text-[11px] font-semibold uppercase text-espresso-700">Retail MSRP</div>
+              <div class="text-[11px] font-semibold uppercase text-espresso-700">Retailer reference price</div>
               <div id="modalRetail" class="font-mono text-sm font-bold text-oxblood line-through mt-0.5">$0</div>
             </div>
           </div>
@@ -790,8 +790,8 @@
       if (mapped) {
         return {
           ...o,
-          isAffiliate: mapped.isAffiliate,
-          badge: mapped.badge,
+          isAffiliate: Boolean(o.isAffiliate),
+          badge: o.badge || mapped.badge,
           url: keepOfferUrl ? o.url : mapped.url
         };
       }
@@ -904,12 +904,6 @@
       for (const raw of list) {
         let name = raw.name;
         let id = raw.id || canonicalSlug(raw.house, name);
-        if (String(raw.house).toLowerCase() === "creed") {
-          const key = canonicalizeFragName(raw.house, name).toLowerCase()
-            .replace(/\bedp\b/g, " ").replace(/\s+/g, " ").trim();
-          const aliases = {"aventus":"Aventus", "aventus cologne":"Aventus Cologne", "absolu aventus":"Absolu Aventus", "aventus absolu":"Absolu Aventus", "aventus for her":"Aventus For Her"};
-          if (Object.hasOwn(aliases, key)) { name = aliases[key]; id = canonicalSlug(raw.house, name); }
-        }
         if (!merged.has(id)) {
           const notes = cleanDisplayNotes(raw.notes);
           merged.set(id, {...raw, id, name, notes, images: [], sizes: [],
@@ -940,9 +934,9 @@
       return mergeDuplicateEntries(cleaned);
     }
 
-    let fragrances = sanitizeFragrances(STARTER_FRAGRANCES);
+    let fragrances = [];
     let fragrancesById = new Map(fragrances.map(f => [f.id, f]));
-    let decants = [...STARTER_DECANTS];
+    let decants = [];
     let selectedSizeIndex = {};
     let watchlist = new Set(JSON.parse(localStorage.getItem("itn_watchlist") || "[]"));
     let watchlistOnly = false;
@@ -974,7 +968,7 @@
     async function loadLiveCatalog() {
       try {
         const res = await fetch("./catalog.json?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error("Catalog unavailable");
         const payload = await res.json();
         if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
           const cleaned = sanitizeFragrances(payload.fragrances);
@@ -983,7 +977,7 @@
             fragrancesById = new Map(fragrances.map(f => [f.id, f]));
             const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
             document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
-            document.getElementById("syncStatusText").textContent = `Live Feed (${fragrances.length} bottles • Synced ${dt})`;
+            document.getElementById("syncStatusText").textContent = `Live Feed (${Object.values(payload.storeCounts || {}).filter(n => n > 0).length}/18 stores • ${fragrances.length} bottles • Synced ${dt})`;
             renderActiveViews();
           }
         }
@@ -1000,7 +994,7 @@
           if (activeMainTab === "decants") renderDecantsGrid();
         }
       } catch (e) {
-        // Standalone fallback stays active silently
+        document.getElementById("syncStatusText").textContent = "Catalog unavailable — try refreshing";
       }
     }
 
@@ -1142,7 +1136,7 @@
                   ${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% below avg" : "At avg"}
                 </span>
                 <div class="text-xs text-espresso-700 font-medium mt-0.5">
-                  Avg <span class="font-mono font-bold">$${m.avg}</span> • <span class="font-mono line-through text-oxblood/85">$${sz.retail}</span>
+                  Avg <span class="font-mono font-bold">$${m.avg}</span> • ${sz.retail > 0 ? `<span class="font-mono">Ref. $${sz.retail}</span>` : ""}
                 </div>
               </div>
             </div>
@@ -1260,7 +1254,7 @@
           if (activeDealTab === "partner" && !metrics.best.isAffiliate) continue;
           const score = activeDealTab === "pct"
             ? metrics.pctBelowAvg
-            : (metrics.pctBelowAvg * 1.4 + (sz.retail - metrics.best.price) * 0.1);
+            : (metrics.pctBelowAvg * 1.4 + Math.max(0, sz.retail - metrics.best.price) * 0.1);
           candidates.push({ frag, sz, idx, score, ...metrics });
         }
       }
@@ -1596,10 +1590,10 @@
       document.getElementById("modalHistLow").textContent = `$${sz.histLow}`;
       document.getElementById("modalBestNow").textContent = `$${m.best.price.toFixed(2)}`;
       document.getElementById("modalHistAvg").textContent = `$${sz.rollingAvg}`;
-      document.getElementById("modalRetail").textContent = `$${sz.retail}`;
+      document.getElementById("modalRetail").textContent = sz.retail > 0 ? `$${sz.retail}` : "Unavailable";
       document.getElementById("modalSavingsBadge").textContent = m.pctBelowAvg > 0
-        ? `${m.pctBelowAvg}% below 6-mo avg`
-        : `Save $${Math.max(0, Math.round(sz.retail - m.best.price))} vs MSRP`;
+        ? `${m.pctBelowAvg}% below tracked avg`
+        : "Current lowest listed price";
 
       document.getElementById("modalOffersList").innerHTML = m.offers.map((offer, i) => {
         const ppml = (offer.price / (sz.ml || 100)).toFixed(2);
@@ -1615,6 +1609,7 @@
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
+              ${offer.productUrl && offer.productUrl !== offer.url ? `<a href="${offer.productUrl}" target="_blank" rel="noopener noreferrer" class="text-xs underline">Exact product</a>` : ""}
               <a href="${offer.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
                 Go to Store ↗
               </a>
@@ -1643,7 +1638,7 @@
       if (!frag) return;
       const sz = getActiveSizeObj(frag);
       const m = getDealMetrics(frag, sz);
-      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — Lowest vetted price: $${m.best.price.toFixed(2)} at ${m.best.store} (6-mo avg: $${sz.rollingAvg} | MSRP: $${sz.retail}) → https://inthenose.co`;
+      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — Lowest vetted price: $${m.best.price.toFixed(2)} at ${m.best.store} (tracked avg: $${sz.rollingAvg}) → https://inthenose.co`;
       navigator.clipboard.writeText(text);
       const btn = document.getElementById("copySummaryBtn");
       btn.textContent = "Copied ✓";
