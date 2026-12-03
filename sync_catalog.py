@@ -176,6 +176,8 @@ AFFILIATE_CONFIG = {
 }
 
 FEED_ONLY_STORES = [
+    {"name": "Venba Fragrance", "feed_env": "VENBA_FEED_URL", "default_url": "https://www.venbafragrance.com"},
+    {"name": "Jomashop", "feed_env": "JOMASHOP_FEED_URL", "default_url": "https://www.jomashop.com"},
     {"name": "MaxAroma", "feed_env": "MAXAROMA_FEED_URL", "default_url": "https://www.maxaroma.com"},
     {"name": "The Perfume Spot", "feed_env": "THEPERFUMESPOT_FEED_URL", "default_url": "https://theperfumespot.com"},
     {"name": "EdiscountPerfumes", "feed_env": "EDISCOUNTPERFUMES_FEED_URL", "default_url": "https://ediscountperfumes.com"},
@@ -370,6 +372,17 @@ def strip_accents(text: str) -> str:
     )
 
 
+BRAND_ALIASES.update({"atelier des ors":"Atelier des Ors", "ateliers des ors":"Atelier des Ors", "goldfield & banks":"Goldfield & Banks", "goldfield and banks":"Goldfield & Banks", "d'annam":"D'Annam", "dusita":"Dusita", "parfums dusita":"Dusita"})
+NICHE_BRANDS.update({"atelier des ors", "goldfield & banks", "d'annam", "dusita"})
+
+PREORDER_RE = re.compile(r"\bpre[\s-]*order(?:s|ed)?\b|\bcoming soon\b", re.I)
+UNBOXED_RE = re.compile(r"\b(?:unboxed|no\s+box|without\s+box|damaged\s+box|no\s+cap|without\s+cap|no\s+cellophane)\b", re.I)
+INVALID_CONDITION_RE = re.compile(r"\b(?:used|partial|pre-owned|preowned|refill|empty bottle)\b", re.I)
+
+def excluded_condition(title, variant=""):
+    text = title + " " + variant
+    return bool(PREORDER_RE.search(text) or INVALID_CONDITION_RE.search(text) or (UNBOXED_RE.search(text) and not re.search(r"\btester\b", text, re.I)))
+
 def resolve_house(raw_vendor: str, raw_title: str = "") -> str:
     v_clean = strip_accents(raw_vendor).strip()
     v_low = v_clean.lower()
@@ -380,11 +393,15 @@ def resolve_house(raw_vendor: str, raw_title: str = "") -> str:
             return BRAND_ALIASES.get(h.lower(), h.title() if h.islower() else h)
 
     t_clean = strip_accents(raw_title).lower()
-    for h in KNOWN_HOUSES:
+    # Inspiration references are not the manufacturer.
+    t_clean = re.split(r"\([^)]*(?:twist|clone|inspired|type)[^)]*\)|\b(?:inspired by|type perfume)\b", t_clean, maxsplit=1)[0]
+    if v_clean and v_low not in STORE_VENDOR_NAMES and re.search(r"\b(?:twist|clone|inspired by)\b", raw_title, re.I):
+        return v_clean
+    for h in sorted(set(KNOWN_HOUSES) | set(BRAND_ALIASES), key=len, reverse=True):
         if re.search(rf"\b{re.escape(h.lower())}\b", t_clean):
             return BRAND_ALIASES.get(h.lower(), h.title() if h.islower() else h)
 
-    if re.search(r"\baventus\b", t_clean) and (not v_clean or v_low in STORE_VENDOR_NAMES):
+    if re.match(r"^(?:absolu\s+)?aventus(?:\s|$)", t_clean) and (not v_clean or v_low in STORE_VENDOR_NAMES):
         return "Creed"
     if v_clean and v_low not in STORE_VENDOR_NAMES:
         return v_clean
@@ -488,6 +505,7 @@ def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0)
 
 def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
     combined = f"{title} {var_title}"
+    if excluded_condition(title, var_title): return False
     if re.search(r"\b(?:used|partial|pre-owned|preowned|refill)\b", combined, re.I):
         return False
     if NON_FRAGRANCE_RE.search(combined):
@@ -509,7 +527,7 @@ def is_strict_cj_fragrance(title: str) -> bool:
     return bool(CJ_FRAGRANCE_WORD_RE.search(title) or (re.search(r"\baventus\b", title, re.I) and parse_single_size_ml(title) > 0))
 
 
-def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
+def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     raw_norm = strip_accents(raw_title)
     raw_norm = re.sub(r"\b(?:perfume(?=\s+for)|new\s+no\s+cellophane|no\s+cellophane|brand\s+new|new|with\s+cap|no\s+cap)\b", " ", raw_norm, flags=re.I)
     if house.lower() in {"dolce & gabbana", "jean paul gaultier", "chanel", "versace", "giorgio armani"}:
@@ -554,6 +572,28 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     slug_key = re.sub(r"[^a-z0-9]+", "-", f"{house.lower()}-{display_name.lower()}").strip("-")
     return display_name, slug_key
 
+
+# Exact, house-scoped aliases only; never infer concentration for an unknown release.
+IDENTITY_ALIASES = {
+    "creed": {"aventus cologne edition":"Aventus Cologne", "aventus cologne edition edp":"Aventus Cologne", "aventus":"Aventus", "aventus edp":"Aventus", "aventus cologne":"Aventus Cologne", "aventus cologne edp":"Aventus Cologne", "aventus for her":"Aventus For Her", "aventus for her edp":"Aventus For Her", "aventus absolu":"Absolu Aventus", "absolu aventus":"Absolu Aventus", "aventus absolu edp":"Absolu Aventus", "absolu aventus edp":"Absolu Aventus"},
+    "parfums de marly": {**{n.lower(): n+" EDP" for n in ("Layton", "Althair", "Pegasus", "Greenley", "Godolphin", "Herod", "Sedley", "Percival", "Haltane", "Carlisle", "Oajan")}, "layton edp in":"Layton EDP"},
+    "tom ford": {"oud wood":"Oud Wood EDP", "oud wood edp":"Oud Wood EDP"},
+    "dior": {"christian sauvage edt":"Sauvage EDT", "christian sauvage eau forte":"Sauvage Eau Forte", "sauvage eau forte parfum":"Sauvage Eau Forte"},
+}
+
+def identity(house, name):
+    house = BRAND_ALIASES.get(strip_accents(house).lower().strip(), house)
+    key = re.sub(r"[^a-z0-9]+", " ", strip_accents(name).lower()).strip()
+    name = IDENTITY_ALIASES.get(house.lower(), {}).get(key, name)
+    fid = re.sub(r"[^a-z0-9]+", "-", strip_accents(house + " " + name).lower()).strip("-")
+    return house, name, fid
+
+def normalize_title(raw_title, house="", raw_vendor=""):
+    # Remove explicit marketing annotations, not arbitrary parenthetical editions.
+    raw_title = re.sub(r"\([^)]*\b(?:twist|clone|inspired by)\b[^)]*\)", " ", raw_title, flags=re.I)
+    name, _ = _legacy_normalize_title(raw_title, house, raw_vendor)
+    _, name, fid = identity(house, name)
+    return name, fid
 
 def get_canonical_token_sets(house: str, name: str):
     h_key = re.sub(r"[^a-z0-9]+", "-", strip_accents(house).lower()).strip("-")
@@ -610,8 +650,7 @@ def canonical_aventus(name):
 def merge_catalog_for_comparison(grouped_bottles):
     merged = {}
     for item in grouped_bottles.values():
-        name = canonical_aventus(item["name"]) if item["house"].lower() == "creed" else item["name"]
-        fid = re.sub(r"[^a-z0-9]+", "-", strip_accents(item["house"] + " " + name).lower()).strip("-")
+        house, name, fid = identity(item["house"], item["name"])
         dst = merged.setdefault(fid, {**item, "id": fid, "name": name, "images": [], "sizes_map": {}})
         add_unique_images(dst["images"], item.get("images", []))
         _merge_two_size_maps(dst["sizes_map"], item["sizes_map"])
@@ -620,9 +659,9 @@ def merge_catalog_for_comparison(grouped_bottles):
 
 def classify_tier(house: str) -> str:
     h = house.lower().strip()
-    if any(b in h for b in NICHE_BRANDS):
+    if h in NICHE_BRANDS:
         return "Niche"
-    if any(b in h for b in HIGH_END_BRANDS):
+    if h in HIGH_END_BRANDS:
         return "High-End Designer"
     return "Designer"
 
@@ -778,6 +817,9 @@ def fetch_cj_products():
                     if "aventus" in title.lower(): print(f"[CJ Aventus] reject size {title!r}")
                     continue
 
+                if excluded_condition(title):
+                    rejected["excluded_condition"] += 1
+                    continue
                 tier = classify_tier(house)
                 is_tester = "tester" in title.lower()
                 clean_name, slug = normalize_title(title, house, raw_brand)
@@ -787,7 +829,7 @@ def fetch_cj_products():
                         "slug": f"decant-{slug}",
                         "house": house,
                         "name": clean_name,
-                        "notes": ["CJ Verified"],
+                        "notes": [],
                         "images": images,
                         "option": {
                             "ml": size_ml,
@@ -806,7 +848,7 @@ def fetch_cj_products():
                         "name": clean_name,
                         "house": house,
                         "tier": tier,
-                        "notes": ["Verified Stock"],
+                        "notes": [],
                         "images": images,
                         "size_ml": size_ml,
                         "is_tester": is_tester,
@@ -841,6 +883,9 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
         rejected["title"] += 1
         return
 
+    if PREORDER_RE.search(title) or INVALID_CONDITION_RE.search(title):
+        rejected["excluded_condition"] += 1
+        return
     raw_vendor = (prod.get("vendor") or "").strip()
     house = resolve_house(raw_vendor, title)
     handle = (prod.get("handle") or "").strip()
@@ -871,6 +916,9 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
         compare_at = round(raw_compare_at * fx_multiplier, 2)
 
         var_title = (var.get("title") or "").strip()
+        if excluded_condition(title, var_title):
+            rejected["excluded_condition"] += 1
+            continue
         direct_url = f"https://{cfg['domain']}/products/{handle}" + (f"?variant={vid}" if vid else "")
         product_url = build_store_url(cfg, handle + (f"?variant={vid}" if vid else ""))
         combined_text = f"{title} {var_title}".lower()
@@ -1034,7 +1082,8 @@ def fetch_feed_only_stores():
 
     for scfg in FEED_ONLY_STORES:
         feed_url = os.environ.get(scfg["feed_env"], "").strip()
-        if not feed_url.startswith("http"):
+        if not feed_url.startswith("https://"):
+            print(f"[{scfg['name']}] Authorized feed not configured ({scfg['feed_env']})")
             continue
         try:
             raw = _read_url_bytes(feed_url, timeout=30).decode("utf-8", errors="replace")
@@ -1068,8 +1117,8 @@ def fetch_feed_only_stores():
             raw_brand = r.get("brand") or r.get("manufacturer") or r.get("vendor") or ""
             link = r.get("link") or r.get("url") or r.get("buy_url") or scfg["default_url"]
             img = r.get("image_link") or r.get("image") or r.get("image_url") or ""
-            avail = (r.get("availability") or "in stock").lower()
-            if "out of stock" in avail or not title:
+            avail = (r.get("availability") or "").lower()
+            if avail.strip() not in {"in stock", "in_stock", "instock", "available"} or not title or excluded_condition(title):
                 continue
 
             price_raw = r.get("sale_price") or r.get("price") or ""
@@ -1097,7 +1146,7 @@ def fetch_feed_only_stores():
                     "slug": f"decant-{slug}",
                     "house": house,
                     "name": clean_name,
-                    "notes": ["Verified Stock"],
+                    "notes": [],
                     "images": images,
                     "option": {
                         "ml": size_ml,
@@ -1115,7 +1164,7 @@ def fetch_feed_only_stores():
                     "name": clean_name,
                     "house": house,
                     "tier": tier,
-                    "notes": ["Verified Stock"],
+                    "notes": [],
                     "images": images,
                     "size_ml": size_ml,
                     "is_tester": is_tester,
@@ -1227,6 +1276,7 @@ def scrape_public_store(cfg):
         if re.match(r"^/[a-z]{2}(?:-[a-z]{2})?/products/", path): return False
         if urllib.parse.urlsplit(u).query: return False
         if path.endswith("/products.html"): return False
+        if cfg["name"] == "MaxAroma" and re.search(r"/(?:myaccount|order-history|wish-category|site-page|login|cart|checkout)(?:[/.]|$)", path): return False
         return any(k in path for k in cfg.get("url_include", ("/product",))) and path.strip("/") != ""
     urls = {u: None for u in urls if product_candidate(u)}
     def priority(u):
@@ -1254,6 +1304,7 @@ def scrape_public_store(cfg):
                     try: price = float(off.get("price"))
                     except (ValueError, TypeError): continue
                     variant = str(off.get("name") or p.get("size") or "")
+                    if excluded_condition(title, variant): continue
                     ml = resolve_variant_size_ml(title, variant, price)
                     link = urllib.parse.urljoin(u, off.get("url") or p.get("url") or u)
                     if not local(link): continue
@@ -1261,7 +1312,7 @@ def scrape_public_store(cfg):
                     if isinstance(images, str): images = [images]
                     images = [x for x in images if isinstance(x, str) and x.startswith("http")] if isinstance(images, list) else []
                     offer = {"store": cfg["name"], "price": round(price,2), "isAffiliate": False, "badge": "Vetted", "url": link}
-                    common = {"slug": slug, "name": name, "house": house, "notes": ["Verified Stock"], "images": images}
+                    common = {"slug": slug, "name": name, "house": house, "notes": [], "images": images}
                     if is_valid_full_bottle(title, variant, ml, price, classify_tier(house)):
                         bottles.append({**common, "tier": classify_tier(house), "size_ml": ml, "is_tester": "tester" in (title+variant).lower(), "retail": 0, "offer": offer})
                     elif 1 <= ml <= MAX_DECANT_ML and 4 <= price <= 85:
@@ -1446,7 +1497,8 @@ def build_catalog():
         "fragrances": final_fragrances,
         "decants": final_decants,
     }
-    payload["schemaVersion"] = 2
+    payload["schemaVersion"] = 4
+    print("[Identity audit] raw bottle offers:", len(all_bottles), "canonical cards:", len(final_fragrances))
     for path, data in ((HISTORY_FILE, history), (OUTPUT_FILE, payload)):
         with open(path + ".tmp", "w", encoding="utf-8") as f: json.dump(data, f, separators=(",", ":"))
     for path in (HISTORY_FILE, OUTPUT_FILE): os.replace(path + ".tmp", path)
