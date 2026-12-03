@@ -665,6 +665,8 @@ def fetch_cj_products():
         partner_filter = f'partnerIds: ["{adv_id}"],' if adv_id else ""
 
         rejected = Counter()
+        returned_advertisers = Counter()
+        examples = Counter()
         seen_cj = set()
         for kw in keywords_list:
             keyword_filter = f'keywords: "{kw}",' if kw else ""
@@ -724,7 +726,7 @@ def fetch_cj_products():
                 title = (item.get("title") or "").strip()
                 raw_brand = (item.get("brand") or "").strip()
                 house = resolve_house(raw_brand, title)
-                adv_id_item = str((item.get("advertiserId") or adv_id or "")).strip()
+                adv_id_item = str(item.get("advertiserId") or "").strip()
                 link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
                 adv_name = (item.get("advertiserName") or "").strip()
                 img_link = (item.get("imageLink") or "").strip()
@@ -739,25 +741,41 @@ def fetch_cj_products():
                     else:
                         continue
 
-                if adv_id_item != adv_id or not is_strict_cj_fragrance(title):
-                    rejected["advertiser_or_title"] += 1
+                returned_advertisers[(adv_id_item, adv_name)] += 1
+                reason = None
+                if not adv_id_item: reason = "missing_advertiser"
+                elif adv_id_item != adv_id: reason = "advertiser_mismatch"
+                elif not title: reason = "missing_title"
+                elif not is_strict_cj_fragrance(title): reason = "title_filter"
+                if reason:
+                    rejected[reason] += 1
+                    if examples[reason] < 5 or "aventus" in title.lower():
+                        print(f"[CJ API][{adv_id}] reject={reason} returned={adv_id_item} name={adv_name!r} title={title!r}")
+                        examples[reason] += 1
                     continue
                 fingerprint = (adv_id_item, title, link, str(item.get("price")), str(item.get("salePrice")))
-                if fingerprint in seen_cj: continue
+                if fingerprint in seen_cj:
+                    rejected["duplicate"] += 1
+                    continue
                 seen_cj.add(fingerprint)
 
                 try:
                     reg_price = float(((item.get("price") or {}).get("amount")) or 0)
                     sale_price = float(((item.get("salePrice") or {}).get("amount")) or 0)
-                except ValueError:
+                except (ValueError, TypeError):
+                    rejected["invalid_price"] += 1
                     continue
 
                 price = sale_price if sale_price > 0 and (reg_price <= 0 or sale_price < reg_price) else reg_price
                 if price <= 0 or price > 3000:
+                    rejected["price_range"] += 1
+                    if "aventus" in title.lower(): print(f"[CJ Aventus] reject price {title!r}")
                     continue
 
                 size_ml = resolve_variant_size_ml(title, "", price)
                 if size_ml <= 0:
+                    rejected["unknown_size"] += 1
+                    if "aventus" in title.lower(): print(f"[CJ Aventus] reject size {title!r}")
                     continue
 
                 tier = classify_tier(house)
@@ -802,8 +820,13 @@ def fetch_cj_products():
                         }
                     })
                     adv_bottles += 1
+                    if "aventus" in title.lower(): print(f"[CJ Aventus] accepted {title!r} -> {clean_name!r} {size_ml}ml")
+                else:
+                    rejected["condition_or_size"] += 1
+                    if "aventus" in title.lower(): print(f"[CJ Aventus] reject condition_or_size {title!r}")
             time.sleep(0.25)
 
+        print(f"[CJ API][{adv_id}] returned advertisers={dict(returned_advertisers)}")
         print(f"[CJ API][{adv_id}] unique={len(seen_cj)} rejected={dict(rejected)}")
         print(f"[CJ API][Advertiser {adv_id or 'ALL'}] Collected {adv_bottles} fragrances & {adv_decants} samples")
 
@@ -811,9 +834,11 @@ def fetch_cj_products():
     return bottles, decants
 
 
-def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles: list, decants: list):
+def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles: list, decants: list, rejected=None):
+    if rejected is None: rejected = Counter()
     title = (prod.get("title") or "").strip()
     if not title or NON_FRAGRANCE_RE.search(title):
+        rejected["title"] += 1
         return
 
     raw_vendor = (prod.get("vendor") or "").strip()
@@ -833,11 +858,13 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
         if vid is not None and vid in seen_variants: continue
         if vid is not None: seen_variants.add(vid)
         if not var.get("available", False):
+            rejected["unavailable"] += 1
             continue
         try:
             raw_price = float(var.get("price", 0))
             raw_compare_at = float(var.get("compare_at_price") or 0)
         except (ValueError, TypeError):
+            rejected["invalid_price"] += 1
             continue
 
         price = round(raw_price * fx_multiplier, 2)
@@ -849,6 +876,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
         combined_text = f"{title} {var_title}".lower()
         size_ml = resolve_variant_size_ml(title, var_title, price)
         if size_ml <= 0:
+            rejected["unknown_size"] += 1
             continue
 
         is_tester = "tester" in combined_text
@@ -891,111 +919,111 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "productUrl": direct_url,
                 }
             })
+        else:
+            rejected["condition_or_size"] += 1
 
 
-def fetch_shopify_via_predictive_search(cfg: dict, fx_multiplier: float, bottles: list, decants: list):
-    terms = [
-        "creed", "marly", "xerjoff", "tom ford", "nishane", "initio", "amouage",
-        "dior", "versace", "armani", "ysl", "prada", "valentino", "parfum",
-        "cologne", "extrait", "tester", "oud", "vanilla", "amber", "rose", "sandalwood"
-    ]
-    seen_ids = set()
-    before_b = len(bottles)
-    before_d = len(decants)
-    last_err = None
-
-    for term in terms:
-        q = urllib.parse.quote(term)
-        url = f"https://{cfg['domain']}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=20"
+def fetch_shopify_store(store_key, cfg, cad_to_usd=0.701):
+    bottles, decants = [], []
+    fx = cad_to_usd if cfg.get("currency") == "CAD" else 1.0
+    base = "https://" + cfg["domain"]
+    seen, handles, rejected = set(), set(), Counter()
+    blocked = False
+    def get(url):
+        nonlocal blocked
+        if blocked: return None
         try:
-            raw = _read_url_bytes(url, timeout=15, headers=BROWSER_FALLBACK_HEADERS).decode("utf-8")
-            payload = json.loads(raw)
-            prods = (((payload.get("resources") or {}).get("results") or {}).get("products")) or []
-            for p in prods:
-                pid = p.get("id") or p.get("url")
-                if pid in seen_ids:
-                    continue
-                seen_ids.add(pid)
-                handle_match = re.search(r"/products/([^/?#]+)", str(p.get("url") or ""))
-                if not handle_match:
-                    continue
-                try:
-                    detail = json.loads(_read_url_bytes(f"https://{cfg['domain']}/products/{handle_match.group(1)}.json", headers=BROWSER_FALLBACK_HEADERS))
-                    _ingest_shopify_product(detail["product"], cfg, fx_multiplier, bottles, decants)
-                except Exception:
-                    continue
-        except Exception as exc:
-            last_err = exc
-            continue
-        time.sleep(0.2)
-
-    added_b = len(bottles) - before_b
-    added_d = len(decants) - before_d
-    if added_b == 0 and added_d == 0 and last_err is not None:
-        print(f"[{cfg['name']}] Predictive search fallback blocked/failed: {last_err}")
-    elif added_b > 0 or added_d > 0:
-        print(f"[{cfg['name']}] Predictive search fallback added {added_b} full bottles & {added_d} samples")
-
-
-def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
-    bottles = []
-    decants = []
-    fx_multiplier = cad_to_usd if cfg.get("currency") == "CAD" else 1.0
-    preferred_endpoint = None
-    seen_products = set()
-    seen_pages = set()
-
-    for page in range(1, 201):
-        candidates = (
-            [preferred_endpoint.format(page=page)]
-            if preferred_endpoint
-            else [
-                f"https://{cfg['domain']}/products.json?limit=250&page={{page}}",
-                f"https://{cfg['domain']}/collections/all/products.json?limit=250&page={{page}}",
-            ]
-        )
-        data = None
-        for tmpl in candidates:
-            url = tmpl.format(page=page)
-            try:
-                req = urllib.request.Request(url, headers=BOT_HEADERS)
-                with urllib.request.urlopen(req, timeout=25) as resp:
-                    parsed = json.loads(resp.read().decode("utf-8"))
-                    if parsed and "products" in parsed:
-                        data = parsed
-                        preferred_endpoint = tmpl
-                        break
-            except Exception as exc:
-                if page == 1:
-                    print(f"[{cfg['name']}] Endpoint {url} failed: {exc}")
-                time.sleep(0.4)
-
-        if not data:
-            break
-
-        products = data.get("products", [])
-        if not products:
-            break
-
-        signature = tuple(sorted(str(p.get("id") or p.get("handle")) for p in products))
-        if signature in seen_pages:
-            print(f"[{cfg['name']}] Repeated page {page}; stopping")
-            break
-        seen_pages.add(signature)
-        for prod in products:
-            pid = prod.get("id") or prod.get("handle")
-            if not pid or pid in seen_products: continue
-            seen_products.add(pid)
-            _ingest_shopify_product(prod, cfg, fx_multiplier, bottles, decants)
-        time.sleep(0.25)
-
-    print(f"[{cfg['name']}] unique products={len(seen_products)} pages={len(seen_pages)}")
-    if len(bottles) == 0 and len(decants) == 0:
-        fetch_shopify_via_predictive_search(cfg, fx_multiplier, bottles, decants)
-    if not bottles and not decants:
-        b, d = scrape_public_store({**cfg, "default_url": f"https://{cfg['domain']}", "sitemaps": [f"https://{cfg['domain']}/sitemap.xml"], "url_include": ("/products/",)})
-        bottles.extend(b); decants.extend(d)
-
+            return _read_url_bytes(url, timeout=20, headers=BOT_HEADERS)
+        except urllib.error.HTTPError as e:
+            rejected[f"http_{e.code}"] += 1
+            if e.code in (403, 429):
+                blocked = True
+                print(f"[{cfg['name']}] access stopped: HTTP {e.code}")
+        except Exception as e:
+            rejected[type(e).__name__] += 1
+        return None
+    def payload(url):
+        raw = get(url)
+        if raw is None: return {}
+        try: return json.loads(raw)
+        except ValueError: rejected["invalid_json"] += 1; return {}
+    def ingest(p):
+        h = str(p.get("handle") or "").lower()
+        key = str(p.get("id") or h)
+        if not key or key in seen or (h and h in handles): return False
+        seen.add(key)
+        if h: handles.add(h)
+        before = len(bottles)+len(decants)
+        _ingest_shopify_product(p,cfg,fx,bottles,decants,rejected)
+        if "aventus" in str(p.get("title", "")).lower():
+            print(f"[{cfg['name']}] Aventus product {p.get('title')!r}: accepted variants={len(bottles)+len(decants)-before}")
+        return True
+    # Try ID-based pagination as well as page-based endpoints; stop on no progress.
+    for path, mode in [("/products.json", "page"), ("/collections/all/products.json", "page"), ("/products.json", "since_id")]:
+        cursor = 0
+        signatures = set()
+        for page in range(1,201):
+            if blocked: break
+            param = f"page={page}" if mode == "page" else f"since_id={cursor}"
+            products = payload(f"{base}{path}?limit=250&{param}").get("products") or []
+            if not products: break
+            signature = tuple(sorted(str(p.get("id") or p.get("handle")) for p in products))
+            if signature in signatures: break
+            signatures.add(signature)
+            added = sum(ingest(p) for p in products)
+            ids = [int(p['id']) for p in products if str(p.get('id','')).isdigit()]
+            next_cursor = max(ids, default=cursor)
+            if mode == "since_id":
+                if next_cursor <= cursor: break
+                cursor = next_cursor
+            elif not added and page > 2: break
+            if len(products)<250: break
+            time.sleep(.2)
+    print(f"[{cfg['name']}] list unique={len(seen)}")
+    # Sitemap and targeted discovery supplement even nonempty lists.
+    candidates = set()
+    def add_url(url):
+        u = urllib.parse.urlsplit(urllib.parse.urljoin(base,url))
+        if (u.hostname or '').removeprefix('www.') != cfg['domain'].removeprefix('www.'): return
+        m = re.fullmatch(r'/products/([a-zA-Z0-9_-]+)/?',u.path)
+        if m: candidates.add(m.group(1).lower())
+    if not blocked:
+        robots = RobotFileParser(); raw = get(base+'/robots.txt')
+        robots.parse(raw.decode('utf-8','replace').splitlines() if raw else [])
+        def allowed(url): return robots.can_fetch('InTheNoseCatalogSync',url)
+        maps = deque([base+'/sitemap.xml']); visited = set()
+        while maps and len(visited)<100 and not blocked:
+            url=maps.popleft()
+            if url in visited or not allowed(url): continue
+            if (urllib.parse.urlsplit(url).hostname or '').removeprefix('www.') != cfg['domain'].removeprefix('www.'): continue
+            visited.add(url); raw=get(url)
+            if not raw: continue
+            try: root=ET.fromstring(raw)
+            except ET.ParseError: rejected['invalid_sitemap']+=1; continue
+            for el in root:
+                loc=next((c.text for c in el if c.tag.split('}')[-1]=='loc'),None)
+                if not loc: continue
+                if el.tag.split('}')[-1]=='sitemap' and 'product' in loc.lower(): maps.append(loc)
+                elif el.tag.split('}')[-1]=='url': add_url(loc)
+        for term in ('aventus','absolu aventus','aventus cologne','aventus for her','creed','parfums de marly','xerjoff','tom ford','dior','chanel','amouage','nishane','initio','ysl'):
+            if blocked: break
+            url=base+'/search/suggest.json?'+urllib.parse.urlencode({'q':term,'resources[type]':'product','resources[limit]':10})
+            if not allowed(url): continue
+            results=payload(url).get('resources',{}).get('results',{}).get('products',[])
+            for p in results: add_url(str(p.get('url') or ''))
+            time.sleep(.2)
+        pending=sorted(candidates-handles,key=lambda h:(0 if 'aventus' in h else 1 if 'creed' in h else 2,h))
+        limit=max(0,int(os.getenv('SHOPIFY_DETAIL_LIMIT','500')))
+        print(f"[{cfg['name']}] discovered handles={len(candidates)} unseen={len(pending)} detail budget={limit}")
+        for h in pending[:limit]:
+            if blocked: break
+            url=base+'/products/'+h+'.json'
+            if not allowed(url): rejected['robots_denied']+=1; continue
+            p=payload(url).get('product')
+            if p: ingest(p)
+            else: rejected['missing_product_detail']+=1
+            time.sleep(.25)
+    print(f"[{cfg['name']}] unique products={len(seen)} rejected={dict(rejected)}")
     print(f"[{cfg['name']}] Collected {len(bottles)} full bottles & {len(decants)} samples")
     return bottles, decants
 
