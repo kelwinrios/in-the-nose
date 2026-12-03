@@ -120,7 +120,7 @@
               </span>
             </div>
             <p class="text-parchment-200/80 mt-0.5 font-serif italic text-[14px]">
-              17 Vetted Discounters • Full Bottles & Decants • No Third-Party Marketplaces
+              Vetted Discounters • Full Bottles & Decants • No Third-Party Marketplaces
             </p>
           </div>
         </a>
@@ -154,7 +154,7 @@
 
           <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-800 hover:bg-espresso-700 border border-parchment-200/20 text-parchment-50 transition">
             <span>Vetted Stores</span>
-            <span class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-xs font-bold">17</span>
+            <span id="storesBadgeCount" class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-xs font-bold">18</span>
           </button>
         </div>
       </div>
@@ -284,8 +284,8 @@
             </select>
 
             <select id="storeScopeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
-              <option value="all">All 17 Vetted Stores</option>
-              <option value="affiliate">Partner Links Only (8)</option>
+              <option value="all">All Vetted Stores</option>
+              <option value="affiliate">Partner Links Only</option>
             </select>
           </div>
 
@@ -404,7 +404,6 @@
       </div>
 
       <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-        <!-- Multi-Angle / Multi-Store Image Strip -->
         <div id="modalGalleryWrap" class="hidden rounded-xl bg-parchment-100/80 border border-parchment-300 p-3.5">
           <div class="flex flex-col sm:flex-row items-center gap-4">
             <div class="w-28 h-28 rounded-xl bg-parchment-50 border border-parchment-300 flex items-center justify-center overflow-hidden shrink-0">
@@ -487,18 +486,12 @@
       <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
         <div>
           <span class="text-[11px] uppercase tracking-widest text-brass-400 font-bold">Screened Directory</span>
-          <h3 class="font-serif text-2xl font-bold">17 Vetted Discounters</h3>
+          <h3 id="storesModalTitle" class="font-serif text-2xl font-bold">Vetted Discounters</h3>
         </div>
         <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg font-bold">×</button>
       </div>
       <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex gap-1.5">
-            <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50">All (17)</button>
-            <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Partner Links (8)</button>
-            <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Other Vetted (9)</button>
-          </div>
-        </div>
+        <div id="storesFilterTabs" class="flex flex-wrap items-center justify-between gap-2"></div>
         <div id="storesDirectoryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
     </div>
@@ -524,6 +517,7 @@
       { name: "FragranceShop", isAffiliate: true, badge: "Partner", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Designer & luxury fragrances" },
       { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "10% off via partner referral link" },
       { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off Link", url: "https://i.refs.cc/nc1G0t2Q", note: "$5 off first order via referral" },
+      { name: "Maple Prime", isAffiliate: true, badge: "5% Off Link", url: "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program", note: "5% off order (REF-9170 auto-applied via link)" },
       { name: "The Perfume Spot", isAffiliate: false, badge: "Vetted", url: "https://theperfumespot.com", note: "Vetted grey-market discounter" },
       { name: "Aura Fragrance", isAffiliate: false, badge: "Vetted", url: "https://www.aurafragrance.com", note: "Vetted grey-market discounter" },
       { name: "Venba Fragrance", isAffiliate: false, badge: "Vetted", url: "https://www.venbafragrance.com", note: "Vetted niche & tester discounter" },
@@ -550,6 +544,15 @@
     ];
 
     const ACTIVE_COUPONS = [
+      {
+        store: "Maple Prime",
+        code: "REF-9170 (Auto-Applied)",
+        copyText: "REF-9170",
+        discount: "5% Off Order",
+        details: "5% off entire order auto-applied at checkout via affiliate link.",
+        isAffiliate: true,
+        url: "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program"
+      },
       {
         store: "Argos Fragrances",
         code: "Auto-Applied via Link",
@@ -914,7 +917,6 @@
         };
       });
 
-      // Pass 1: Merge exact token-set matches (Absolu Aventus == Aventus Absolu, For Her == For Women)
       const exactMap = new Map();
       cleanedItems.forEach(item => {
         const key = item._sigs.fullSig;
@@ -935,7 +937,6 @@
         pass1Merged.push(combined);
       }
 
-      // Pass 2: Merge bare title (e.g. 'Layton') with single concentration title ('Layton EDP') when unambiguous
       const coreMap = new Map();
       pass1Merged.forEach(item => {
         const key = item._sigs.coreSig;
@@ -1004,6 +1005,21 @@
     let browseDisplayLimit = PAGE_BATCH_SIZE;
     let decantsDisplayLimit = PAGE_BATCH_SIZE;
     let searchDebounceTimer = null;
+
+    function syncStoreCounters() {
+      const total = VETTED_STORES.length;
+      const partners = VETTED_STORES.filter(s => s.isAffiliate).length;
+      const others = total - partners;
+      document.getElementById("storesBadgeCount").textContent = total;
+      document.getElementById("storesModalTitle").textContent = `${total} Vetted Discounters`;
+      document.getElementById("storesFilterTabs").innerHTML = `
+        <div class="flex gap-1.5">
+          <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50">All (${total})</button>
+          <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Partner Links (${partners})</button>
+          <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Other Vetted (${others})</button>
+        </div>
+      `;
+    }
 
     async function loadLiveCatalog() {
       try {
@@ -1816,6 +1832,7 @@
     });
 
     function renderActiveViews() {
+      syncStoreCounters();
       updateWatchlistBadge();
       renderLedgerStrip();
       if (activeMainTab === "deals") renderBestDeals();
