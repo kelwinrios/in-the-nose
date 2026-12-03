@@ -8,9 +8,15 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: fragrance-catalog-sync
+  cancel-in-progress: false
+
 jobs:
   sync-prices:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,23 +26,38 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Validate Python script
+        run: python -m py_compile sync_catalog.py
+
       - name: Run full-catalog price aggregator
         env:
+          PYTHONUNBUFFERED: "1"
+          PUBLIC_PRODUCT_LIMIT: "500"
+
           CJ_PERSONAL_TOKEN: ${{ secrets.CJ_PERSONAL_TOKEN }}
           CJ_COMPANY_ID: ${{ secrets.CJ_COMPANY_ID }}
           CJ_WEBSITE_ID: ${{ secrets.CJ_WEBSITE_ID }}
           CJ_ADVERTISER_IDS: ${{ secrets.CJ_ADVERTISER_IDS }}
+
           MAXAROMA_FEED_URL: ${{ secrets.MAXAROMA_FEED_URL }}
-          PERFUMESPOT_FEED_URL: ${{ secrets.PERFUMESPOT_FEED_URL }}
-          EDISCOUNT_FEED_URL: ${{ secrets.EDISCOUNT_FEED_URL }}
+          THEPERFUMESPOT_FEED_URL: ${{ secrets.PERFUMESPOT_FEED_URL }}
+          EDISCOUNTPERFUMES_FEED_URL: ${{ secrets.EDISCOUNT_FEED_URL }}
           FRAGRANCECOM_FEED_URL: ${{ secrets.FRAGRANCECOM_FEED_URL }}
-        run: python sync_catalog.py
+
+        run: python -u sync_catalog.py
+
+      - name: Validate generated catalog files
+        run: |
+          python -m json.tool catalog.json > /dev/null
+          python -m json.tool price_history.json > /dev/null
 
       - name: Commit updated catalog and history
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add catalog.json price_history.json
+
           if ! git diff --staged --quiet; then
             git commit -m "chore: sync vetted fragrance catalog and price history"
             git push
