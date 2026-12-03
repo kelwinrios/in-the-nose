@@ -16,8 +16,9 @@ AFFILIATE_CONFIG = {
         "name": "Aromatrail",
         "domain": "aromatrail.com",
         "is_affiliate": True,
-        "badge": "Fastest Shipping • Partner",
+        "badge": "Partner",
         "url_template": "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX",
+        "append_to_product": True,
         "shopify": True,
         "currency": "USD",
     },
@@ -25,8 +26,9 @@ AFFILIATE_CONFIG = {
         "name": "Olfactory Factory LLC",
         "domain": "olfactoryfactoryllc.com",
         "is_affiliate": True,
-        "badge": "Partner Link",
+        "badge": "Partner",
         "url_template": "https://www.olfactoryfactoryllc.com/kelwinrios",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -34,8 +36,9 @@ AFFILIATE_CONFIG = {
         "name": "HDYS Parfums",
         "domain": "parfums-hdys.myshopify.com",
         "is_affiliate": True,
-        "badge": "Partner Discount",
+        "badge": "Partner",
         "url_template": "https://parfums-hdys.myshopify.com?ref=kelwin_rios",
+        "append_to_product": True,
         "shopify": True,
         "currency": "USD",
     },
@@ -43,8 +46,9 @@ AFFILIATE_CONFIG = {
         "name": "FragFlex",
         "domain": "fragflex.com",
         "is_affiliate": True,
-        "badge": "Partner Link",
+        "badge": "Partner",
         "url_template": "https://i.refs.cc/oexkeSxR",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -54,6 +58,7 @@ AFFILIATE_CONFIG = {
         "is_affiliate": True,
         "badge": "10% Off Link",
         "url_template": "https://refrr.app/Vkp3BS0dTM/92064",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -61,8 +66,9 @@ AFFILIATE_CONFIG = {
         "name": "PerfumeOnline",
         "domain": "perfumeonline.com",
         "is_affiliate": True,
-        "badge": "$5 Off First Order",
+        "badge": "$5 Off Link",
         "url_template": "https://i.refs.cc/nc1G0t2Q",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -70,8 +76,9 @@ AFFILIATE_CONFIG = {
         "name": "Aura Fragrance",
         "domain": "aurafragrance.com",
         "is_affiliate": False,
-        "badge": "Vetted Grey-Market",
+        "badge": "Vetted",
         "url_template": "https://www.aurafragrance.com",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -79,8 +86,9 @@ AFFILIATE_CONFIG = {
         "name": "Venba Fragrance",
         "domain": "venbafragrance.com",
         "is_affiliate": False,
-        "badge": "Vetted Niche Discounter",
+        "badge": "Vetted",
         "url_template": "https://www.venbafragrance.com",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -88,8 +96,9 @@ AFFILIATE_CONFIG = {
         "name": "Fragrance Nevaeh",
         "domain": "fragrance-nevaeh.com",
         "is_affiliate": False,
-        "badge": "Vetted Boutique",
+        "badge": "Vetted",
         "url_template": "https://fragrance-nevaeh.com",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -97,8 +106,9 @@ AFFILIATE_CONFIG = {
         "name": "FragranceLord",
         "domain": "fragrancelord.com",
         "is_affiliate": False,
-        "badge": "Vetted Discounter",
+        "badge": "Vetted",
         "url_template": "https://fragrancelord.com",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -106,8 +116,9 @@ AFFILIATE_CONFIG = {
         "name": "ScentsAngel",
         "domain": "scentsangel.com",
         "is_affiliate": False,
-        "badge": "Vetted Niche Store",
+        "badge": "Vetted",
         "url_template": "https://www.scentsangel.com",
+        "append_to_product": False,
         "shopify": True,
         "currency": "USD",
     },
@@ -220,6 +231,17 @@ DISTINCT_MODIFIERS = (
     "for her", "pour femme", "femme", "women", "l'homme", "pour homme", "homme",
     "le parfum", "noir", "oud", "rouge", "blanc", "gold", "silver", "blue", "green"
 )
+
+
+def build_store_url(cfg: dict, handle: str = "") -> str:
+    base = (cfg.get("url_template") or f"https://{cfg['domain']}").strip()
+    if cfg.get("is_affiliate") and cfg.get("append_to_product") and handle and "?" in base:
+        ref_query = base.split("?", 1)[1]
+        sep = "&" if "?" in handle else "?"
+        return f"https://{cfg['domain']}/products/{handle}{sep}{ref_query}"
+    if cfg.get("is_affiliate"):
+        return base
+    return f"https://{cfg['domain']}/products/{handle}" if handle else base
 
 
 def get_cad_to_usd_rate() -> float:
@@ -591,7 +613,7 @@ def fetch_cj_products():
                 adv_name = (item.get("advertiserName") or "").strip()
                 img_link = (item.get("imageLink") or "").strip()
                 images = [img_link] if img_link.startswith("http") else []
-                if not title or not link:
+                if not title or not link.startswith("http"):
                     continue
 
                 if not is_strict_cj_fragrance(title, category, adv_category):
@@ -649,7 +671,7 @@ def fetch_cj_products():
                             "store": store_name,
                             "price": round(price, 2),
                             "isAffiliate": True,
-                            "badge": "CJ Affiliate Deal",
+                            "badge": "Partner",
                             "url": link,
                         }
                     })
@@ -696,6 +718,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
             handle = prod.get("handle", "")
             notes = clean_shopify_tags(prod.get("tags", []))
             prod_images = extract_shopify_images(prod, limit=4)
+            product_url = build_store_url(cfg, handle)
 
             if NON_FRAGRANCE_RE.search(title):
                 continue
@@ -722,15 +745,6 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
 
                 is_tester = "tester" in combined_text
                 clean_name, slug = normalize_title(title, house, raw_vendor)
-
-                product_url = f"https://{cfg['domain']}/products/{handle}"
-                if cfg["is_affiliate"]:
-                    base = cfg["url_template"]
-                    if "?" in base and ("sca_ref=" in base or "ref=" in base):
-                        ref_query = base.split("?", 1)[1]
-                        product_url = f"https://{cfg['domain']}/products/{handle}?{ref_query}"
-                    else:
-                        product_url = base
 
                 if (1 <= size_ml <= MAX_DECANT_ML or DECANT_RE.search(combined_text)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
                     decants.append({
