@@ -270,6 +270,24 @@ NON_FRAGRANCE_RE = re.compile(
     re.IGNORECASE,
 )
 
+CJ_NON_FRAGRANCE_RE = re.compile(
+    r"\b("
+    r"watch|watches|automatic|quartz|chronograph|stainless\s*steel|dial|bezel|case\s*size|"
+    r"\d{2}\s*mm\b|sunglasses|eyeglasses|eyewear|polarized|aviator|cat\s*eye|frames|"
+    r"handbag|wallet|tote|crossbody|backpack|pouch|clutch|belt|fountain\s*pen|ballpoint|"
+    r"ring|necklace|earrings|pendant|cufflinks|bangle|bracelet|"
+    r"shoe|sneaker|boot|loafer|sandal|scarf|tie|hat|cap|hoodie|sweater|jacket|coat|dress|shirt|"
+    r"lotion|cream|serum|cleanser|moisturizer|sunscreen|shampoo|conditioner|mascara|lipstick|"
+    r"deodorant|aftershave|after\s*shave|shower\s*gel|body\s*wash|body\s*spray|body\s*mist|candle|diffuser|soap|balm"
+    r")\b",
+    re.IGNORECASE,
+)
+
+CJ_FRAGRANCE_SIGNAL_RE = re.compile(
+    r"\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|extrait\s+de\s+parfum|parfum\s+extrait|parfum|cologne|fragrance|edp|edt|edc)\b|(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)\b)",
+    re.IGNORECASE,
+)
+
 CONC_TOKENS = {"edp", "edt", "edc", "parfum", "extrait"}
 
 
@@ -446,9 +464,14 @@ def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float,
 
 
 def is_strict_cj_fragrance(title: str) -> bool:
-    if not title or NON_FRAGRANCE_RE.search(title):
+    if not title:
         return False
-    return True
+    if NON_FRAGRANCE_RE.search(title) or CJ_NON_FRAGRANCE_RE.search(title):
+        return False
+    if not CJ_FRAGRANCE_SIGNAL_RE.search(title):
+        return False
+    has_volume = bool(re.search(r"\b\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)\b", title, re.IGNORECASE))
+    return has_volume
 
 
 def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
@@ -663,10 +686,10 @@ def fetch_cj_products():
     bottles = []
     decants = []
     keywords_list = [
-        "eau de parfum", "eau de toilette", "parfum", "cologne", "extrait", "spray",
-        "creed", "aventus", "marly", "xerjoff", "tom ford", "nishane", "initio",
-        "amouage", "dior", "chanel", "versace", "armani", "ysl", "prada",
-        "valentino", "givenchy", "gucci", "burberry", "montblanc", "azzaro"
+        "eau de parfum", "eau de toilette", "extrait de parfum",
+        "cologne spray", "perfume spray", "fragrance",
+        "creed", "aventus", "marly", "xerjoff", "tom ford",
+        "nishane", "initio", "amouage", "dior", "versace", "armani", "ysl"
     ]
 
     for adv_id in targets:
@@ -758,7 +781,7 @@ def fetch_cj_products():
                 if price <= 0 or price > 3000:
                     continue
 
-                size_ml = resolve_variant_size_ml(title, "", price)
+                size_ml = resolve_variant_size_ml(title, "", 0.0)
                 if size_ml <= 0:
                     continue
 
@@ -894,6 +917,10 @@ def fetch_shopify_via_predictive_search(cfg: dict, fx_multiplier: float, bottles
         "cologne", "extrait", "tester", "oud", "vanilla", "amber", "rose", "sandalwood"
     ]
     seen_ids = set()
+    before_b = len(bottles)
+    before_d = len(decants)
+    last_err = None
+
     for term in terms:
         q = urllib.parse.quote(term)
         url = f"https://{cfg['domain']}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=20"
@@ -967,9 +994,17 @@ def fetch_shopify_via_predictive_search(cfg: dict, fx_multiplier: float, bottles
                             "url": product_url,
                         }
                     })
-        except Exception:
+        except Exception as exc:
+            last_err = exc
             continue
         time.sleep(0.2)
+
+    added_b = len(bottles) - before_b
+    added_d = len(decants) - before_d
+    if added_b == 0 and added_d == 0 and last_err is not None:
+        print(f"[{cfg['name']}] Predictive search fallback blocked/failed: {last_err}")
+    elif added_b > 0 or added_d > 0:
+        print(f"[{cfg['name']}] Predictive search fallback added {added_b} full bottles & {added_d} samples")
 
 
 def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
