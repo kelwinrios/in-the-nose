@@ -1,1440 +1,1799 @@
-import csv
-from html.parser import HTMLParser
-from collections import deque, Counter
-from urllib.robotparser import RobotFileParser
-import gzip
-import io
-import json
-import os
-import re
-import time
-import unicodedata
-import urllib.error
-import urllib.parse
-import urllib.request
-import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
-
-OUTPUT_FILE = "catalog.json"
-HISTORY_FILE = "price_history.json"
-MIN_BOTTLE_ML = 30
-MAX_DECANT_ML = 15
-
-ALL_18_STORES = [
-    "Aromatrail",
-    "Olfactory Factory LLC",
-    "HDYS Parfums",
-    "FragFlex",
-    "Jomashop",
-    "FragranceShop",
-    "Argos Fragrances",
-    "PerfumeOnline",
-    "The Perfume Spot",
-    "Aura Fragrance",
-    "Venba Fragrance",
-    "Fragrance Nevaeh",
-    "FragranceLord",
-    "EdiscountPerfumes",
-    "ScentsAngel",
-    "MaxAroma",
-    "Fragrance.com",
-    "Maple Prime",
-]
-
-BOT_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; InTheNoseCatalogSync/1.0; +https://inthenose.co)",
-    "Accept": "application/json,*/*;q=0.8",
-}
-
-BROWSER_FALLBACK_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; InTheNoseCatalogSync/1.0; +https://inthenose.co)",
-    "Accept": "application/json,text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
-}
-
-AFFILIATE_CONFIG = {
-    "aromatrail": {
-        "name": "Aromatrail",
-        "domain": "aromatrail.com",
-        "is_affiliate": True,
-        "badge": "Partner",
-        "url_template": "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX",
-        "append_to_product": True,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "olfactoryfactory": {
-        "name": "Olfactory Factory LLC",
-        "domain": "olfactoryfactoryllc.com",
-        "is_affiliate": True,
-        "badge": "Partner",
-        "url_template": "https://www.olfactoryfactoryllc.com/kelwinrios",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "hdys": {
-        "name": "HDYS Parfums",
-        "domain": "parfums-hdys.myshopify.com",
-        "is_affiliate": True,
-        "badge": "Partner",
-        "url_template": "https://parfums-hdys.myshopify.com?ref=kelwin_rios",
-        "append_to_product": True,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "fragflex": {
-        "name": "FragFlex",
-        "domain": "fragflex.com",
-        "is_affiliate": True,
-        "badge": "Partner",
-        "url_template": "https://i.refs.cc/oexkeSxR",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "argos": {
-        "name": "Argos Fragrances",
-        "domain": "buyargos.com",
-        "is_affiliate": True,
-        "badge": "10% Off Link",
-        "url_template": "https://refrr.app/Vkp3BS0dTM/92064",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "perfumeonline": {
-        "name": "PerfumeOnline",
-        "domain": "perfumeonline.com",
-        "is_affiliate": True,
-        "badge": "$5 Off Link",
-        "url_template": "https://i.refs.cc/nc1G0t2Q",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "mapleprime": {
-        "name": "Maple Prime",
-        "domain": "mapleprime.com",
-        "is_affiliate": True,
-        "badge": "5% Off Link",
-        "url_template": "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "aura": {
-        "name": "Aura Fragrance",
-        "domain": "aurafragrance.com",
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "url_template": "https://www.aurafragrance.com",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "venba": {
-        "name": "Venba Fragrance",
-        "domain": "www.venbafragrance.com",
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "url_template": "https://www.venbafragrance.com",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "nevaeh": {
-        "name": "Fragrance Nevaeh",
-        "domain": "fragrance-nevaeh.com",
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "url_template": "https://fragrance-nevaeh.com",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "fragrancelord": {
-        "name": "FragranceLord",
-        "domain": "fragrancelord.com",
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "url_template": "https://fragrancelord.com",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-    "scentsangel": {
-        "name": "ScentsAngel",
-        "domain": "scentsangel.com",
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "url_template": "https://www.scentsangel.com",
-        "append_to_product": False,
-        "shopify": True,
-        "currency": "USD",
-    },
-}
-
-FEED_ONLY_STORES = [
-    {"name": "MaxAroma", "feed_env": "MAXAROMA_FEED_URL", "default_url": "https://www.maxaroma.com"},
-    {"name": "The Perfume Spot", "feed_env": "THEPERFUMESPOT_FEED_URL", "default_url": "https://theperfumespot.com"},
-    {"name": "EdiscountPerfumes", "feed_env": "EDISCOUNTPERFUMES_FEED_URL", "default_url": "https://ediscountperfumes.com"},
-    {"name": "Fragrance.com", "feed_env": "FRAGRANCECOM_FEED_URL", "default_url": "https://www.fragrance.com"},
-]
-
-PUBLIC_STORES = [
-    {"name": "MaxAroma", "domain": "www.maxaroma.com", "default_url": "https://www.maxaroma.com", "sitemaps": ["https://www.maxaroma.com/sitemap.xml"], "url_include": ("/product", ".html", "/perfume/")},
-    {
-        "name": "The Perfume Spot",
-        "domain": "theperfumespot.com",
-        "sitemaps": ["https://theperfumespot.com/sitemap.xml", "https://theperfumespot.com/sitemap.php"],
-        "url_include": (".html", "/product", "-by-"),
-        "default_url": "https://theperfumespot.com",
-    },
-    {
-        "name": "EdiscountPerfumes",
-        "domain": "ediscountperfumes.com",
-        "sitemaps": ["https://ediscountperfumes.com/sitemap.xml"],
-        "url_include": ("/",),
-        "default_url": "https://ediscountperfumes.com",
-    },
-    {
-        "name": "Fragrance.com",
-        "domain": "www.fragrance.com",
-        "sitemaps": ["https://www.fragrance.com/sitemap.xml", "https://www.fragrance.com/sitemap_index.xml"],
-        "url_include": ("/product/", "/cologne/", "/perfume/"),
-        "default_url": "https://www.fragrance.com",
-    },
-]
-
-BRAND_ALIASES = {
-    "pdm": "Parfums de Marly",
-    "parfums de marly": "Parfums de Marly",
-    "marly": "Parfums de Marly",
-    "mfk": "Maison Francis Kurkdjian",
-    "maison francis kurkdjian": "Maison Francis Kurkdjian",
-    "ysl": "Yves Saint Laurent",
-    "yves saint laurent": "Yves Saint Laurent",
-    "christian dior": "Dior",
-    "dior": "Dior",
-    "kilian paris": "Kilian",
-    "by kilian": "Kilian",
-    "kilian": "Kilian",
-    "giorgio armani": "Giorgio Armani",
-    "armani": "Giorgio Armani",
-    "dolce & gabbana": "Dolce & Gabbana",
-    "dolce and gabbana": "Dolce & Gabbana",
-    "dolce gabbana": "Dolce & Gabbana",
-    "jean paul gaultier": "Jean Paul Gaultier",
-    "jpg": "Jean Paul Gaultier",
-    "paco rabanne": "Rabanne",
-    "rabanne": "Rabanne",
-    "viktor & rolf": "Viktor & Rolf",
-    "viktor and rolf": "Viktor & Rolf",
-    "frederic malle": "Frederic Malle",
-    "roja parfums": "Roja",
-    "roja dove": "Roja",
-    "roja": "Roja",
-    "maison margiela": "Maison Margiela",
-    "replica": "Maison Margiela",
-    "acqua di parma": "Acqua di Parma",
-    "bond no 9": "Bond No. 9",
-    "bond no. 9": "Bond No. 9",
-    "penhaligons": "Penhaligon's",
-    "penhaligon's": "Penhaligon's",
-    "tiziana terenzi": "Tiziana Terenzi",
-    "bdk": "BDK Parfums",
-    "bdk parfums": "BDK Parfums",
-}
-
-NICHE_BRANDS = {
-    "creed", "parfums de marly", "maison francis kurkdjian", "mfk", "initio",
-    "nishane", "xerjoff", "amouage", "byredo", "le labo", "kilian", "argos",
-    "roja", "clive christian", "memo paris", "pdm", "mancera", "montale",
-    "bdk parfums", "ex nihilo", "frederic malle", "penhaligon's", "tiziana terenzi",
-    "acqua di parma", "diptyque", "jo malone", "bond no. 9", "maison margiela",
-    "ortoparisi", "orto parisi", "nasomatto", "sospiro", "casamorati",
-    "electimuss", "stephane humbert lucas", "zoologist", "mind games", "ath",
-    "aaron terence hughes", "vilhelm", "fragrance du bois", "thameen", "ormonde jayne"
-}
-
-HIGH_END_BRANDS = {
-    "tom ford", "louis vuitton", "chanel", "guerlain", "celine", "ysl",
-    "yves saint laurent", "dior", "christian dior", "hermes", "cartier", "loewe",
-    "bvlgari", "bulgari", "givenchy", "valentino", "prada"
-}
-
-STORE_VENDOR_NAMES = {
-    "aromatrail", "olfactory factory", "olfactory factory llc", "hdys parfums",
-    "fragflex", "perfumeonline", "aura fragrance", "venba fragrance",
-    "fragrance nevaeh", "fragrancelord", "scentsangel", "jomashop",
-    "fragranceshop", "the perfume spot", "maxaroma", "fragrance.com",
-    "ediscountperfumes", "maple prime", "fragrance house", "designer house",
-    "default", "warehouse", "store", "perfume", "fragrance", "niche"
-}
-
-KNOWN_HOUSES = sorted(
-    set(BRAND_ALIASES.values()) | NICHE_BRANDS | HIGH_END_BRANDS | {
-        "versace", "giorgio armani", "armani", "jean paul gaultier", "jpg",
-        "paco rabanne", "rabanne", "valentino", "prada", "gucci", "burberry",
-        "dolce & gabbana", "dolce gabbana", "givenchy", "hermes", "guerlain",
-        "azzaro", "viktor & rolf", "montblanc", "bvlgari", "acqua di parma",
-        "diptyque", "jo malone", "bond no. 9", "maison margiela", "marly",
-        "carolina herrera", "hugo boss", "boss", "calvin klein", "davidoff",
-        "issey miyake", "kenzo", "lacoste", "lancome", "mugler", "thierry mugler",
-        "narciso rodriguez", "ralph lauren", "coach", "jimmy choo", "mercedes-benz",
-        "bentley", "ferrari", "dunhill", "john varvatos", "abercrombie & fitch",
-        "hollister", "nautica", "salvatore ferragamo", "ferragamo", "moschino",
-        "missoni", "rochas", "lalique", "boucheron", "van cleef & arpels"
-    },
-    key=len,
-    reverse=True,
-)
-
-DECANT_RE = re.compile(
-    r"\b(decant|sample|vial|mini|miniature|splash|dabber|rollerball|roll-on|travel\s*spray|travel\s*size|atomizer)\b",
-    re.IGNORECASE,
-)
-
-NON_FRAGRANCE_RE = re.compile(
-    r"\b("
-    r"cape|blazer|jacket|coat|parka|trench|gown|dress|skirt|trousers|pants|jeans|shorts|jumpsuit|suit|shirt|blouse|sweater|cardigan|hoodie|pullover|"
-    r"watch|watches|automatic|quartz|chronograph|dial|strap|bracelet|sunglasses|eyeglasses|eyewear|polarized|"
-    r"handbag|wallet|tote|crossbody|backpack|pouch|clutch|belt|ballpoint|fountain|ring|necklace|earrings|pendant|cufflinks|bangle|"
-    r"shoe|sneaker|boot|loafer|sandal|scarf|tie|hat|"
-    r"gift\s*set|lotion|cream|serum|cleanser|moisturizer|sunscreen|spf|shampoo|conditioner|mascara|"
-    r"lipstick|lip\s*gloss|foundation|concealer|blush|eyeshadow|eyeliner|deodorant|aftershave|after\s*shave|"
-    r"shower\s*gel|body\s*wash|body\s*spray|body\s*mist|hair\s*mist|candle|diffuser|soap|powder|balm|empty\s*bottle|refill\s*cartridge"
-    r")\b",
-    re.IGNORECASE,
-)
-
-CJ_NON_FRAGRANCE_RE = re.compile(
-    r"\b("
-    r"watch|watches|automatic|quartz|chronograph|stainless\s*steel|dial|bezel|case\s*size|"
-    r"\d{2}\s*mm\b|sunglasses|eyeglasses|eyewear|polarized|aviator|cat\s*eye|frames|"
-    r"handbag|wallet|tote|crossbody|backpack|pouch|clutch|belt|fountain\s*pen|ballpoint|"
-    r"ring|necklace|earrings|pendant|cufflinks|bangle|bracelet|"
-    r"shoe|sneaker|boot|loafer|sandal|scarf|tie|hat|hoodie|sweater|jacket|coat|dress|shirt|"
-    r"lotion|cream|serum|cleanser|moisturizer|sunscreen|shampoo|conditioner|mascara|lipstick|"
-    r"deodorant|aftershave|after\s*shave|shower\s*gel|body\s*wash|body\s*spray|body\s*mist|candle|diffuser|soap|balm"
-    r")\b",
-    re.IGNORECASE,
-)
-
-CJ_FRAGRANCE_WORD_RE = re.compile(
-    r"\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|extrait\s+de\s+parfum|parfum\s+extrait|parfum|cologne|fragrance|edp|edt|edc|extrait)\b",
-    re.IGNORECASE,
-)
-
-CONC_TOKENS = {"edp", "edt", "edc", "parfum", "extrait"}
-
-
-def build_store_url(cfg: dict, handle: str = "") -> str:
-    base = (cfg.get("url_template") or f"https://{cfg['domain']}").strip()
-    if cfg.get("is_affiliate") and cfg.get("append_to_product") and handle and "?" in base:
-        ref_query = base.split("?", 1)[1]
-        sep = "&" if "?" in handle else "?"
-        return f"https://{cfg['domain']}/products/{handle}{sep}{ref_query}"
-    if cfg.get("is_affiliate"):
-        return base
-    return f"https://{cfg['domain']}/products/{handle}" if handle else base
-
-
-def _read_url_bytes(url: str, timeout: int = 25, headers: dict = None) -> bytes:
-    req = urllib.request.Request(url, headers=headers or BOT_HEADERS)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read()
-        if url.endswith(".gz") or raw[:2] == b"\x1f\x8b":
-            return gzip.decompress(raw)
-        return raw
-
-
-def get_cad_to_usd_rate() -> float:
-    fallback = 0.701
-    try:
-        data = json.loads(_read_url_bytes("https://open.er-api.com/v6/latest/CAD", timeout=10).decode("utf-8"))
-        rate = float(((data.get("rates") or {}).get("USD")) or 0)
-        if 0.55 <= rate <= 0.95:
-            print(f"[FX] Live CAD -> USD rate: {rate:.4f}")
-            return rate
-    except Exception as exc:
-        print(f"[FX] Live rate lookup failed ({exc}); using fallback {fallback}")
-    return fallback
-
-
-def strip_accents(text: str) -> str:
-    return "".join(
-        ch for ch in unicodedata.normalize("NFKD", text)
-        if not unicodedata.combining(ch)
-    )
-
-
-def resolve_house(raw_vendor: str, raw_title: str = "") -> str:
-    v_clean = strip_accents(raw_vendor).strip()
-    v_low = v_clean.lower()
-    if v_low in BRAND_ALIASES:
-        return BRAND_ALIASES[v_low]
-    for h in KNOWN_HOUSES:
-        if v_low == h.lower():
-            return BRAND_ALIASES.get(h.lower(), h.title() if h.islower() else h)
-
-    t_clean = strip_accents(raw_title).lower()
-    for h in KNOWN_HOUSES:
-        if re.search(rf"\b{re.escape(h.lower())}\b", t_clean):
-            return BRAND_ALIASES.get(h.lower(), h.title() if h.islower() else h)
-
-    if re.search(r"\baventus\b", t_clean) and (not v_clean or v_low in STORE_VENDOR_NAMES):
-        return "Creed"
-    if v_clean and v_low not in STORE_VENDOR_NAMES:
-        return v_clean
-    return "Designer House"
-
-
-def clean_shopify_tags(tags: list) -> list:
-    cleaned = []
-    for t in tags:
-        s = str(t).strip()
-        if not s or len(s) > 22:
-            continue
-        if "_" in s or any(ch.isdigit() for ch in s):
-            continue
-        if s.lower() in ("b2s", "men", "women", "unisex", "niche", "designer", "perfume", "cologne", "fragrance", "tester", "new"):
-            continue
-        cleaned.append(s)
-    return cleaned[:3] if cleaned else ["Verified Stock"]
-
-
-def extract_shopify_images(prod: dict, limit: int = 4) -> list:
-    urls = []
-    seen = set()
-
-    for img in (prod.get("images") or []):
-        src = (img.get("src") or "").strip() if isinstance(img, dict) else str(img or "").strip()
-        if src.startswith("//"):
-            src = "https:" + src
-        if src.startswith("http") and src not in seen:
-            seen.add(src)
-            urls.append(src)
-            if len(urls) >= limit:
-                return urls
-
-    main_img = prod.get("image")
-    if isinstance(main_img, dict):
-        src = (main_img.get("src") or "").strip()
-        if src.startswith("//"):
-            src = "https:" + src
-        if src.startswith("http") and src not in seen:
-            seen.add(src)
-            urls.append(src)
-
-    return urls
-
-
-def add_unique_images(target_list: list, incoming: list, limit: int = 5):
-    seen = set(target_list)
-    for u in (incoming or []):
-        if len(target_list) >= limit:
-            break
-        if isinstance(u, str):
-            u_clean = ("https:" + u) if u.startswith("//") else u
-            if u_clean.startswith("http") and u_clean not in seen:
-                seen.add(u_clean)
-                target_list.append(u_clean)
-
-
-def parse_single_size_ml(text: str) -> int:
-    t = text.lower()
-    ml_matches = re.findall(r"(\d+(?:\.\d+)?)\s*ml\b", t)
-    if ml_matches:
-        vals = [int(round(float(m))) for m in ml_matches if 1 <= float(m) <= 500]
-        if vals:
-            full_vals = [v for v in vals if v >= MIN_BOTTLE_ML]
-            return max(full_vals) if full_vals else min(vals)
-
-    oz_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b", t)
-    if oz_matches:
-        mapping = {
-            0.03: 1, 0.05: 2, 0.07: 2, 0.10: 3, 0.17: 5, 0.27: 8,
-            0.33: 10, 0.34: 10, 0.5: 15, 0.67: 20,
-            1.0: 30, 1.7: 50, 2.0: 60, 2.5: 75, 3.0: 90,
-            3.3: 100, 3.4: 100, 4.2: 125, 5.0: 150, 6.7: 200, 6.8: 200
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>In The Nose — Vetted Fragrance Prices & Grey-Market Ledger</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231C1410'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23B58938' stroke-width='1.8'/%3E%3Cpath d='M32 14v34M18 24h28M18 24l-5 11h10l-5-11zm28 0l-5 11h10l-5-11zM23 48h18' stroke='%23D6AC5B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#1C1410" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231C1410'/%3E%3Crect x='12' y='12' width='156' height='156' rx='28' fill='none' stroke='%23B58938' stroke-width='4.5'/%3E%3Cpath d='M90 40v96M50 68h80M50 68l-14 31h28L50 68zm80 0l-14 31h28l-14-31zM64 136h52' stroke='%23D6AC5B' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains+Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            espresso: {
+              950: '#120C09',
+              900: '#1C1410',
+              800: '#2E211A',
+              700: '#4A382E',
+            },
+            parchment: {
+              50: '#FFFDF9',
+              100: '#F7F3EA',
+              200: '#ECE4D5',
+              300: '#DDD1BC',
+            },
+            brass: {
+              400: '#D6AC5B',
+              500: '#B58938',
+              600: '#8E6822',
+              700: '#6B4D16',
+            },
+            hunter: {
+              50: '#EEF5F1',
+              700: '#1E4D38',
+              800: '#153A29',
+            },
+            oxblood: '#7E2929',
+          },
+          boxShadow: {
+            folio: '0 4px 18px -6px rgba(28, 20, 16, 0.08), 0 1px 2px 0 rgba(28, 20, 16, 0.05)',
+            'folio-hover': '0 14px 28px -10px rgba(28, 20, 16, 0.15), 0 4px 10px -4px rgba(142, 104, 34, 0.14)',
+          }
         }
-        parsed = []
-        for raw_oz in oz_matches:
-            oz = float(raw_oz)
-            matched = None
-            for k, v in mapping.items():
-                if abs(oz - k) <= 0.06:
-                    matched = v
-                    break
-            parsed.append(matched if matched is not None else int(round(oz * 29.57)))
-        if parsed:
-            full_parsed = [v for v in parsed if v >= MIN_BOTTLE_ML]
-            return max(full_parsed) if full_parsed else min(parsed)
-    return -1
-
-
-def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0) -> int:
-    v_ml = parse_single_size_ml(var_title) if (var_title and var_title.lower().strip() not in ("default title", "default")) else -1
-    t_ml = parse_single_size_ml(title)
-    if v_ml > 0:
-        return v_ml
-    if t_ml > 0:
-        return t_ml
-
-    return -1
-
-
-def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
-    combined = f"{title} {var_title}"
-    if re.search(r"\b(?:used|partial|pre-owned|preowned|refill)\b", combined, re.I):
-        return False
-    if NON_FRAGRANCE_RE.search(combined):
-        return False
-    if DECANT_RE.search(var_title) or (DECANT_RE.search(title) and parse_single_size_ml(var_title) < MIN_BOTTLE_ML):
-        return False
-    if size_ml < MIN_BOTTLE_ML:
-        return False
-    if price <= 0 or price > 3000:
-        return False
-    return True
-
-
-def is_strict_cj_fragrance(title: str) -> bool:
-    if not title:
-        return False
-    if NON_FRAGRANCE_RE.search(title) or CJ_NON_FRAGRANCE_RE.search(title):
-        return False
-    return bool(CJ_FRAGRANCE_WORD_RE.search(title) or (re.search(r"\baventus\b", title, re.I) and parse_single_size_ml(title) > 0))
-
-
-def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
-    raw_norm = strip_accents(raw_title)
-    raw_norm = re.sub(r"\b(?:perfume(?=\s+for)|new\s+no\s+cellophane|no\s+cellophane|brand\s+new|new|with\s+cap|no\s+cap)\b", " ", raw_norm, flags=re.I)
-    if house.lower() in {"dolce & gabbana", "jean paul gaultier", "chanel", "versace", "giorgio armani"}:
-        raw_norm = re.sub(r"\b(?:pour homme|for men|for him|mens|men's)\b", " MasculineRelease ", raw_norm, flags=re.I)
-    clean = re.sub(r"[()\[\]]", " ", raw_norm)
-
-    if house:
-        clean = re.sub(rf"\b{re.escape(strip_accents(house))}\b", " ", clean, flags=re.IGNORECASE)
-    if raw_vendor:
-        clean = re.sub(rf"\b{re.escape(strip_accents(raw_vendor))}\b", " ", clean, flags=re.IGNORECASE)
-    for alias in (a for a, canonical in BRAND_ALIASES.items() if canonical.lower() == house.lower()):
-        clean = re.sub(rf"\b{re.escape(alias)}\b", " ", clean, flags=re.IGNORECASE)
-
-    clean = re.sub(
-        r"\b(for\s+women|for\s+woman|for\s+her|for\s+ladies|pour\s+femme|femme|women's|womens|woman's|women|woman|ladies)\b",
-        " For Her ",
-        clean,
-        flags=re.IGNORECASE,
-    )
-    clean = re.sub(r"\beau\s+de\s+parfum\b", " EDP ", clean, flags=re.IGNORECASE)
-    clean = re.sub(r"\beau\s+de\s+toilette\b", " EDT ", clean, flags=re.IGNORECASE)
-    clean = re.sub(r"\beau\s+de\s+cologne\b", " Cologne ", clean, flags=re.IGNORECASE)
-    clean = re.sub(r"\b(extrait\s+de\s+parfum|parfum\s+extrait)\b", " Extrait ", clean, flags=re.IGNORECASE)
-
-    clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by|the)\b",
-        " ",
-        clean,
-        flags=re.IGNORECASE,
-    )
-    clean = re.sub(r"['’`/&\-–—|:,.*]", " ", clean)
-    clean = re.sub(r"\s+", " ", clean).strip()
-    clean = re.sub(r"\b(For Her)(?:\s+\1)+\b", r"\1", clean, flags=re.IGNORECASE)
-
-    clean = clean.replace("MasculineRelease", "For Him")
-    clean = re.sub(r"\b(EDP|EDT|Cologne|Extrait)(?:\s+\1)+\b", r"\1", clean, flags=re.I)
-    if house.lower() == "chanel" and re.match(r"bleu de(?:\s|$)", clean, re.I):
-        clean = re.sub(r"^bleu de\b", "Bleu de Chanel", clean, flags=re.I)
-    if house.lower() == "creed":
-        clean = canonical_aventus(clean)
-    display_name = clean or raw_title
-    slug_key = re.sub(r"[^a-z0-9]+", "-", f"{house.lower()}-{display_name.lower()}").strip("-")
-    return display_name, slug_key
-
-
-def get_canonical_token_sets(house: str, name: str):
-    h_key = re.sub(r"[^a-z0-9]+", "-", strip_accents(house).lower()).strip("-")
-    t = strip_accents(name).lower()
-    t = re.sub(r"\b(for\s+women|for\s+woman|for\s+her|for\s+ladies|pour\s+femme|femme|women's|womens|woman's|women|woman|ladies)\b", " forher ", t)
-    t = re.sub(r"\beau\s+de\s+parfum\b", " edp ", t)
-    t = re.sub(r"\beau\s+de\s+toilette\b", " edt ", t)
-    t = re.sub(r"\beau\s+de\s+cologne\b", " cologne ", t)
-    t = re.sub(r"\b(extrait\s+de\s+parfum|parfum\s+extrait)\b", " extrait ", t)
-    t = re.sub(r"\b(for\s+men|for\s+man|for\s+him|pour\s+homme|men's|mens|unisex|by|the|and)\b", " ", t)
-    t = re.sub(r"[^a-z0-9]+", " ", t)
-
-    raw_tokens = [tok for tok in t.split() if tok]
-    norm_tokens = set()
-    for tok in raw_tokens:
-        if len(tok) > 4 and tok.endswith("s") and tok not in ("absolus", "paris", "naxos", "layton", "eros", "sauvage", "aventus", "bacchus", "pegasus", "herod", "greenley", "sedley", "percival", "haltane", "althair", "oajan", "carlisle"):
-            norm_tokens.add(tok[:-1])
-        else:
-            norm_tokens.add(tok)
-
-    full_sig = tuple(sorted(norm_tokens))
-    conc_found = norm_tokens & CONC_TOKENS
-    core_tokens = tuple(sorted(norm_tokens - CONC_TOKENS)) or full_sig
-    return h_key, full_sig, core_tokens, conc_found
-
-
-def _merge_two_size_maps(dst_sizes: dict, src_sizes: dict):
-    for s_key, s_bucket in src_sizes.items():
-        if s_key not in dst_sizes:
-            dst_sizes[s_key] = {
-                "ml": s_bucket["ml"],
-                "label": s_bucket["label"],
-                "isTester": s_bucket["isTester"],
-                "retail": s_bucket["retail"],
-                "offers_by_store": dict(s_bucket["offers_by_store"]),
-            }
-        else:
-            dst_b = dst_sizes[s_key]
-            dst_b["retail"] = max(dst_b["retail"], s_bucket["retail"])
-            for store, offer in s_bucket["offers_by_store"].items():
-                if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
-                    dst_b["offers_by_store"][store] = offer
-
-
-def canonical_aventus(name):
-    t = re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
-    t = re.sub(r"\b(?:edp|eau de parfum|perfume|new)\b", " ", t)
-    t = re.sub(r"\s+", " ", t).strip()
-    return {"aventus": "Aventus", "aventus cologne": "Aventus Cologne",
-            "absolu aventus": "Absolu Aventus", "aventus absolu": "Absolu Aventus",
-            "aventus for her": "Aventus For Her"}.get(t, name)
-
-
-def merge_catalog_for_comparison(grouped_bottles):
-    merged = {}
-    for item in grouped_bottles.values():
-        name = canonical_aventus(item["name"]) if item["house"].lower() == "creed" else item["name"]
-        fid = re.sub(r"[^a-z0-9]+", "-", strip_accents(item["house"] + " " + name).lower()).strip("-")
-        dst = merged.setdefault(fid, {**item, "id": fid, "name": name, "images": [], "sizes_map": {}})
-        add_unique_images(dst["images"], item.get("images", []))
-        _merge_two_size_maps(dst["sizes_map"], item["sizes_map"])
-    return merged
-
-
-def classify_tier(house: str) -> str:
-    h = house.lower().strip()
-    if any(b in h for b in NICHE_BRANDS):
-        return "Niche"
-    if any(b in h for b in HIGH_END_BRANDS):
-        return "High-End Designer"
-    return "Designer"
-
-
-def normalize_cj_store_name(adv_name: str, link: str, adv_id: str = "") -> str:
-    text = f"{adv_name} {link}".lower()
-    if "jomashop" in text or adv_id == "2746548":
-        return "Jomashop"
-    if "fragranceshop" in text or "fragrance shop" in text or adv_id == "7287203":
-        return "FragranceShop"
-    return adv_name.strip() or "CJ Partner"
-
-
-def fetch_cj_products():
-    token = os.environ.get("CJ_PERSONAL_TOKEN", "").strip()
-    company_id = os.environ.get("CJ_COMPANY_ID", "").strip()
-    website_id = os.environ.get("CJ_WEBSITE_ID", "").strip()
-    advertiser_raw = os.environ.get("CJ_ADVERTISER_IDS", "").strip()
-
-    if not token or not company_id or not website_id:
-        print("[CJ API] Missing credentials; skipping CJ sync.")
-        return [], []
-
-    advertiser_ids = [a.strip() for a in advertiser_raw.split(",") if a.strip().isdigit()]
-    targets = [a for a in (advertiser_ids or ["2746548", "7287203"]) if a in {"2746548", "7287203"}]
-
-    bottles = []
-    decants = []
-    keywords_list = [
-        "",
-        "eau de parfum", "eau de toilette", "extrait de parfum",
-        "cologne spray", "perfume spray", "fragrance",
-        "creed fragrance", "aventus", "parfums de marly", "xerjoff", "tom ford fragrance", "creed aventus", "absolu aventus", "aventus cologne", "aventus for her",
-        "nishane", "initio", "amouage", "dior", "versace", "armani", "ysl"
-    ]
-
-    for adv_id in targets:
-        adv_bottles = 0
-        adv_decants = 0
-        partner_filter = f'partnerIds: ["{adv_id}"],' if adv_id else ""
-
-        rejected = Counter()
-        seen_cj = set()
-        for kw in keywords_list:
-            keyword_filter = f'keywords: "{kw}",' if kw else ""
-            query = f"""
-            {{
-              products(
-                companyId: "{company_id}",
-                {partner_filter}
-                {keyword_filter}
-                limit: 100
-              ) {{
-                resultList {{
-                  title
-                  brand
-                  imageLink
-                  advertiserId
-                  advertiserName
-                  price {{ amount }}
-                  salePrice {{ amount }}
-                  linkCode(pid: "{website_id}") {{
-                    clickUrl
-                  }}
-                }}
-              }}
-            }}
-            """
-            req = urllib.request.Request(
-                "https://ads.api.cj.com/query",
-                data=json.dumps({"query": query}).encode("utf-8"),
-                headers={
-                    "Authorization": f"Bearer {token}",
-                    "Content-Type": "application/json",
-                },
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=30) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-            except urllib.error.HTTPError as exc:
-                err_body = exc.read().decode("utf-8", errors="replace")[:300]
-                print(f"[CJ API][{adv_id or 'ALL'}] Query '{kw}' HTTP {exc.code}: {err_body}")
-                if exc.code in (400, 401, 403):
-                    break
-                continue
-            except Exception as exc:
-                print(f"[CJ API][{adv_id or 'ALL'}] Query '{kw}' failed: {exc}")
-                continue
-
-            if data.get("errors"):
-                print(f"[CJ API][{adv_id or 'ALL'}] GraphQL error on '{kw}': {data['errors']}")
-                continue
-
-            products_node = (data.get("data") or {}).get("products") or {}
-            results = products_node.get("resultList") or []
-
-            print(f"[CJ API][{adv_id}] query={kw or 'advertiser-only'} raw={len(results)}")
-            for item in results:
-                title = (item.get("title") or "").strip()
-                raw_brand = (item.get("brand") or "").strip()
-                house = resolve_house(raw_brand, title)
-                adv_id_item = str((item.get("advertiserId") or adv_id or "")).strip()
-                link = (((item.get("linkCode") or {}).get("clickUrl")) or "").strip()
-                adv_name = (item.get("advertiserName") or "").strip()
-                img_link = (item.get("imageLink") or "").strip()
-                images = [img_link] if img_link.startswith("http") else []
-
-                store_name = normalize_cj_store_name(adv_name, link, adv_id_item)
-                if not link.startswith("http"):
-                    if store_name == "Jomashop":
-                        link = "https://www.dpbolvw.net/click-101227765-15095646"
-                    elif store_name == "FragranceShop":
-                        link = "https://www.tkqlhce.com/s-101227765-16942205"
-                    else:
-                        continue
-
-                if adv_id_item != adv_id or not is_strict_cj_fragrance(title):
-                    rejected["advertiser_or_title"] += 1
-                    continue
-                fingerprint = (adv_id_item, title, link, str(item.get("price")), str(item.get("salePrice")))
-                if fingerprint in seen_cj: continue
-                seen_cj.add(fingerprint)
-
-                try:
-                    reg_price = float(((item.get("price") or {}).get("amount")) or 0)
-                    sale_price = float(((item.get("salePrice") or {}).get("amount")) or 0)
-                except ValueError:
-                    continue
-
-                price = sale_price if sale_price > 0 and (reg_price <= 0 or sale_price < reg_price) else reg_price
-                if price <= 0 or price > 3000:
-                    continue
-
-                size_ml = resolve_variant_size_ml(title, "", price)
-                if size_ml <= 0:
-                    continue
-
-                tier = classify_tier(house)
-                is_tester = "tester" in title.lower()
-                clean_name, slug = normalize_title(title, house, raw_brand)
-
-                if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-                    decants.append({
-                        "slug": f"decant-{slug}",
-                        "house": house,
-                        "name": clean_name,
-                        "notes": ["CJ Verified"],
-                        "images": images,
-                        "option": {
-                            "ml": size_ml,
-                            "label": f"{size_ml}ml Sample",
-                            "price": round(price, 2),
-                            "store": store_name,
-                            "isAffiliate": True,
-                            "url": link,
-                        }
-                    })
-                    adv_decants += 1
-                elif is_valid_full_bottle(title, "", size_ml, price, tier):
-                    retail = round(reg_price) if reg_price > price else 0
-                    bottles.append({
-                        "slug": slug,
-                        "name": clean_name,
-                        "house": house,
-                        "tier": tier,
-                        "notes": ["Verified Stock"],
-                        "images": images,
-                        "size_ml": size_ml,
-                        "is_tester": is_tester,
-                        "retail": retail,
-                        "offer": {
-                            "store": store_name,
-                            "price": round(price, 2),
-                            "isAffiliate": True,
-                            "badge": "Partner",
-                            "url": link,
-                        }
-                    })
-                    adv_bottles += 1
-            time.sleep(0.25)
-
-        print(f"[CJ API][{adv_id}] unique={len(seen_cj)} rejected={dict(rejected)}")
-        print(f"[CJ API][Advertiser {adv_id or 'ALL'}] Collected {adv_bottles} fragrances & {adv_decants} samples")
-
-    print(f"[CJ API Total] Collected {len(bottles)} full bottles and {len(decants)} samples")
-    return bottles, decants
-
-
-def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles: list, decants: list):
-    title = (prod.get("title") or "").strip()
-    if not title or NON_FRAGRANCE_RE.search(title):
-        return
-
-    raw_vendor = (prod.get("vendor") or "").strip()
-    house = resolve_house(raw_vendor, title)
-    handle = (prod.get("handle") or "").strip()
-    tags_raw = prod.get("tags", [])
-    if isinstance(tags_raw, str):
-        tags_raw = [x.strip() for x in tags_raw.split(",")]
-    notes = []
-    prod_images = extract_shopify_images(prod, limit=4)
-    product_url = build_store_url(cfg, handle)
-    tier = classify_tier(house)
-
-    seen_variants = set()
-    for var in (prod.get("variants") or []):
-        vid = var.get("id")
-        if vid is not None and vid in seen_variants: continue
-        if vid is not None: seen_variants.add(vid)
-        if not var.get("available", False):
-            continue
-        try:
-            raw_price = float(var.get("price", 0))
-            raw_compare_at = float(var.get("compare_at_price") or 0)
-        except (ValueError, TypeError):
-            continue
-
-        price = round(raw_price * fx_multiplier, 2)
-        compare_at = round(raw_compare_at * fx_multiplier, 2)
-
-        var_title = (var.get("title") or "").strip()
-        direct_url = f"https://{cfg['domain']}/products/{handle}" + (f"?variant={vid}" if vid else "")
-        product_url = build_store_url(cfg, handle + (f"?variant={vid}" if vid else ""))
-        combined_text = f"{title} {var_title}".lower()
-        size_ml = resolve_variant_size_ml(title, var_title, price)
-        if size_ml <= 0:
-            continue
-
-        is_tester = "tester" in combined_text
-        clean_name, slug = normalize_title(title, house, raw_vendor)
-
-        if (1 <= size_ml <= MAX_DECANT_ML or DECANT_RE.search(combined_text)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-            decants.append({
-                "slug": f"decant-{slug}",
-                "house": house,
-                "name": clean_name,
-                "notes": notes,
-                "images": prod_images,
-                "option": {
-                    "ml": size_ml,
-                    "label": f"{size_ml}ml Decant",
-                    "price": price,
-                    "store": cfg["name"],
-                    "isAffiliate": cfg["is_affiliate"],
-                    "url": product_url,
-                    "productUrl": direct_url,
-                }
-            })
-        elif is_valid_full_bottle(title, var_title, size_ml, price, tier):
-            bottles.append({
-                "slug": slug,
-                "name": clean_name,
-                "house": house,
-                "tier": tier,
-                "notes": notes,
-                "images": prod_images,
-                "size_ml": size_ml,
-                "is_tester": is_tester,
-                "retail": round(compare_at) if compare_at > price else 0,
-                "offer": {
-                    "store": cfg["name"],
-                    "price": price,
-                    "isAffiliate": cfg["is_affiliate"],
-                    "badge": cfg["badge"],
-                    "url": product_url,
-                    "productUrl": direct_url,
-                }
-            })
-
-
-def fetch_shopify_via_predictive_search(cfg: dict, fx_multiplier: float, bottles: list, decants: list):
-    terms = [
-        "creed", "marly", "xerjoff", "tom ford", "nishane", "initio", "amouage",
-        "dior", "versace", "armani", "ysl", "prada", "valentino", "parfum",
-        "cologne", "extrait", "tester", "oud", "vanilla", "amber", "rose", "sandalwood"
-    ]
-    seen_ids = set()
-    before_b = len(bottles)
-    before_d = len(decants)
-    last_err = None
-
-    for term in terms:
-        q = urllib.parse.quote(term)
-        url = f"https://{cfg['domain']}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=20"
-        try:
-            raw = _read_url_bytes(url, timeout=15, headers=BROWSER_FALLBACK_HEADERS).decode("utf-8")
-            payload = json.loads(raw)
-            prods = (((payload.get("resources") or {}).get("results") or {}).get("products")) or []
-            for p in prods:
-                pid = p.get("id") or p.get("url")
-                if pid in seen_ids:
-                    continue
-                seen_ids.add(pid)
-                handle_match = re.search(r"/products/([^/?#]+)", str(p.get("url") or ""))
-                if not handle_match:
-                    continue
-                try:
-                    detail = json.loads(_read_url_bytes(f"https://{cfg['domain']}/products/{handle_match.group(1)}.json", headers=BROWSER_FALLBACK_HEADERS))
-                    _ingest_shopify_product(detail["product"], cfg, fx_multiplier, bottles, decants)
-                except Exception:
-                    continue
-        except Exception as exc:
-            last_err = exc
-            continue
-        time.sleep(0.2)
-
-    added_b = len(bottles) - before_b
-    added_d = len(decants) - before_d
-    if added_b == 0 and added_d == 0 and last_err is not None:
-        print(f"[{cfg['name']}] Predictive search fallback blocked/failed: {last_err}")
-    elif added_b > 0 or added_d > 0:
-        print(f"[{cfg['name']}] Predictive search fallback added {added_b} full bottles & {added_d} samples")
-
-
-def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
-    bottles = []
-    decants = []
-    fx_multiplier = cad_to_usd if cfg.get("currency") == "CAD" else 1.0
-    preferred_endpoint = None
-    seen_products = set()
-    seen_pages = set()
-
-    for page in range(1, 201):
-        candidates = (
-            [preferred_endpoint.format(page=page)]
-            if preferred_endpoint
-            else [
-                f"https://{cfg['domain']}/products.json?limit=250&page={{page}}",
-                f"https://{cfg['domain']}/collections/all/products.json?limit=250&page={{page}}",
-            ]
-        )
-        data = None
-        for tmpl in candidates:
-            url = tmpl.format(page=page)
-            try:
-                req = urllib.request.Request(url, headers=BOT_HEADERS)
-                with urllib.request.urlopen(req, timeout=25) as resp:
-                    parsed = json.loads(resp.read().decode("utf-8"))
-                    if parsed and "products" in parsed:
-                        data = parsed
-                        preferred_endpoint = tmpl
-                        break
-            except Exception as exc:
-                if page == 1:
-                    print(f"[{cfg['name']}] Endpoint {url} failed: {exc}")
-                time.sleep(0.4)
-
-        if not data:
-            break
-
-        products = data.get("products", [])
-        if not products:
-            break
-
-        signature = tuple(sorted(str(p.get("id") or p.get("handle")) for p in products))
-        if signature in seen_pages:
-            print(f"[{cfg['name']}] Repeated page {page}; stopping")
-            break
-        seen_pages.add(signature)
-        for prod in products:
-            pid = prod.get("id") or prod.get("handle")
-            if not pid or pid in seen_products: continue
-            seen_products.add(pid)
-            _ingest_shopify_product(prod, cfg, fx_multiplier, bottles, decants)
-        time.sleep(0.25)
-
-    print(f"[{cfg['name']}] unique products={len(seen_products)} pages={len(seen_pages)}")
-    if len(bottles) == 0 and len(decants) == 0:
-        fetch_shopify_via_predictive_search(cfg, fx_multiplier, bottles, decants)
-    if not bottles and not decants:
-        b, d = scrape_public_store({**cfg, "default_url": f"https://{cfg['domain']}", "sitemaps": [f"https://{cfg['domain']}/sitemap.xml"], "url_include": ("/products/",)})
-        bottles.extend(b); decants.extend(d)
-
-    print(f"[{cfg['name']}] Collected {len(bottles)} full bottles & {len(decants)} samples")
-    return bottles, decants
-
-
-def fetch_feed_only_stores():
-    bottles = []
-    decants = []
-
-    for scfg in FEED_ONLY_STORES:
-        feed_url = os.environ.get(scfg["feed_env"], "").strip()
-        if not feed_url.startswith("http"):
-            continue
-        try:
-            raw = _read_url_bytes(feed_url, timeout=30).decode("utf-8", errors="replace")
-        except Exception as exc:
-            print(f"[{scfg['name']}] Affiliate feed fetch failed: {exc}")
-            continue
-
-        rows = []
-        if raw.lstrip().startswith("<"):
-            try:
-                root = ET.fromstring(raw)
-                for item in root.iter():
-                    if item.tag.endswith(("item", "entry", "product")):
-                        row = {}
-                        for child in item:
-                            tag = child.tag.split("}")[-1].lower()
-                            row[tag] = (child.text or "").strip()
-                        if row.get("title") or row.get("name"):
-                            rows.append(row)
-            except Exception as exc:
-                print(f"[{scfg['name']}] XML feed parse error: {exc}")
-        else:
-            reader = csv.DictReader(io.StringIO(raw))
-            for r in reader:
-                rows.append({(k or "").strip().lower(): (v or "").strip() for k, v in r.items()})
-
-        store_b = 0
-        store_d = 0
-        for r in rows:
-            title = r.get("title") or r.get("name") or r.get("product_name") or ""
-            raw_brand = r.get("brand") or r.get("manufacturer") or r.get("vendor") or ""
-            link = r.get("link") or r.get("url") or r.get("buy_url") or scfg["default_url"]
-            img = r.get("image_link") or r.get("image") or r.get("image_url") or ""
-            avail = (r.get("availability") or "in stock").lower()
-            if "out of stock" in avail or not title:
-                continue
-
-            price_raw = r.get("sale_price") or r.get("price") or ""
-            m_price = re.search(r"(\d+(?:\.\d+)?)", price_raw.replace(",", ""))
-            if not m_price:
-                continue
-            price = float(m_price.group(1))
-
-            reg_raw = r.get("price") or ""
-            m_reg = re.search(r"(\d+(?:\.\d+)?)", reg_raw.replace(",", ""))
-            reg_price = float(m_reg.group(1)) if m_reg else price
-
-            house = resolve_house(raw_brand, title)
-            tier = classify_tier(house)
-            size_ml = resolve_variant_size_ml(title, "", price)
-            if size_ml <= 0:
-                continue
-
-            is_tester = "tester" in title.lower()
-            clean_name, slug = normalize_title(title, house, raw_brand)
-            images = [img] if img.startswith("http") else []
-
-            if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-                decants.append({
-                    "slug": f"decant-{slug}",
-                    "house": house,
-                    "name": clean_name,
-                    "notes": ["Verified Stock"],
-                    "images": images,
-                    "option": {
-                        "ml": size_ml,
-                        "label": f"{size_ml}ml Sample",
-                        "price": round(price, 2),
-                        "store": scfg["name"],
-                        "isAffiliate": True,
-                        "url": link,
-                    }
-                })
-                store_d += 1
-            elif is_valid_full_bottle(title, "", size_ml, price, tier):
-                bottles.append({
-                    "slug": slug,
-                    "name": clean_name,
-                    "house": house,
-                    "tier": tier,
-                    "notes": ["Verified Stock"],
-                    "images": images,
-                    "size_ml": size_ml,
-                    "is_tester": is_tester,
-                    "retail": round(reg_price) if reg_price > price else 0,
-                    "offer": {
-                        "store": scfg["name"],
-                        "price": round(price, 2),
-                        "isAffiliate": True,
-                        "badge": "Partner",
-                        "url": link,
-                    }
-                })
-                store_b += 1
-
-        print(f"[{scfg['name']}] Feed collected {store_b} full bottles & {store_d} samples")
-
-    return bottles, decants
-
-
-class StoreHTML(HTMLParser):
-    def __init__(self, source):
-        super().__init__(convert_charrefs=True)
-        self.links, self.scripts, self.meta = [], [], {}
-        self.active = False
-        self.feed(source)
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if tag == "a" and a.get("href"):
-            self.links.append(a["href"])
-        if tag == "meta" and a.get("content"):
-            self.meta[a.get("property") or a.get("name") or ""] = a["content"]
-        if tag == "script" and a.get("type", "").lower() == "application/ld+json":
-            self.active = True
-            self.scripts.append("")
-    def handle_data(self, data):
-        if self.active:
-            self.scripts[-1] += data
-    def handle_endtag(self, tag):
-        if tag == "script": self.active = False
-
-
-def _extract_public_products(html_text):
-    page = StoreHTML(html_text)
-    found = []
-    def walk(node):
-        if isinstance(node, list):
-            for n in node: walk(n)
-        elif isinstance(node, dict):
-            types = node.get("@type", [])
-            if isinstance(types, str): types = [types]
-            if any(str(t).split("/")[-1] == "Product" for t in types):
-                found.append(node)
-            for key in ("@graph", "hasVariant", "mainEntity", "itemListElement", "item"):
-                if key in node: walk(node[key])
-    for script in page.scripts:
-        try: walk(json.loads(script))
-        except (ValueError, TypeError): continue
-    if not found and page.meta.get("og:type") == "product":
-        m = page.meta
-        found.append({"name": m.get("og:title"), "image": m.get("og:image"), "offers": {"price": m.get("product:price:amount"), "priceCurrency": m.get("product:price:currency"), "availability": m.get("product:availability")}})
-    return found
-
-
-def scrape_public_store(cfg):
-    bottles, decants = [], []
-    base = cfg["default_url"]
-    host = urllib.parse.urlsplit(base).hostname.removeprefix("www.")
-    def local(url):
-        u = urllib.parse.urlsplit(url)
-        return u.scheme == "https" and (u.hostname or "").removeprefix("www.") == host
-    def read(url):
-        return _read_url_bytes(url, timeout=12, headers=BROWSER_FALLBACK_HEADERS).decode("utf-8", errors="replace")
-    robots = RobotFileParser()
-    try:
-        rules = read(base.rstrip("/") + "/robots.txt")
-        robots.parse(rules.splitlines())
-    except urllib.error.HTTPError as exc:
-        if exc.code != 404:
-            print(f"[{cfg['name']}] robots unavailable: {exc}"); return bottles, decants
-        robots.parse([]); rules = ""
-    except Exception as exc:
-        print(f"[{cfg['name']}] robots unavailable: {exc}"); return bottles, decants
-    def allowed(u): return local(u) and robots.can_fetch("InTheNoseCatalogSync", u)
-    maps = deque(cfg.get("sitemaps", []) + [line.split(":",1)[1].strip() for line in rules.splitlines() if line.lower().startswith("sitemap:")])
-    seen_maps, urls = set(), dict()
-    while maps and len(seen_maps) < 100:
-        u = maps.popleft()
-        if u in seen_maps or not allowed(u): continue
-        seen_maps.add(u)
-        try:
-            root = ET.fromstring(read(u))
-            for el in root:
-                loc = next((c.text for c in el if c.tag.split("}")[-1] == "loc"), None)
-                if not loc or not allowed(loc): continue
-                if el.tag.split("}")[-1] == "sitemap": maps.append(loc)
-                elif el.tag.split("}")[-1] == "url": urls[loc] = None
-        except Exception as exc: print(f"[{cfg['name']}] sitemap {u}: {exc}")
-    # Public navigation and search pages supplement sitemap discovery.
-    seeds = [base, base + "/collections/all", base + "/search?q=creed", base + "/search.php?search_query=creed", base + "/search?query=aventus"]
-    for u in seeds:
-        if not allowed(u): continue
-        try:
-            for href in StoreHTML(read(u)).links:
-                link = urllib.parse.urljoin(u, href).split("#")[0]
-                if allowed(link) and any(k in urllib.parse.urlsplit(link).path.lower() for k in cfg.get("url_include", ("/product",))): urls[link] = None
-        except Exception as exc: print(f"[{cfg['name']}] discovery {u}: {exc}")
-    def product_candidate(u):
-        path = urllib.parse.urlsplit(u).path.lower()
-        if re.match(r"^/[a-z]{2}(?:-[a-z]{2})?/products/", path): return False
-        if urllib.parse.urlsplit(u).query: return False
-        if path.endswith("/products.html"): return False
-        return any(k in path for k in cfg.get("url_include", ("/product",))) and path.strip("/") != ""
-    urls = {u: None for u in urls if product_candidate(u)}
-    def priority(u):
-        t = u.lower()
-        return (0 if "aventus" in t else 1 if any(x in t for x in ("creed", "xerjoff", "marly", "tom-ford", "dior")) else 2, 0 if any(k in t for k in cfg.get("url_include", ())) else 1, u)
-    limit = int(os.environ.get("PUBLIC_PRODUCT_LIMIT", "500"))
-    failures = 0
-    for u in sorted(urls, key=priority)[:limit]:
-        if not allowed(u): continue
-        try:
-            for p in _extract_public_products(read(u)):
-                title = str(p.get("name") or "")
-                brand = p.get("brand") or ""
-                if isinstance(brand, dict): brand = brand.get("name", "")
-                if not is_strict_cj_fragrance(title) and not (parse_single_size_ml(title) > 0 and resolve_house(str(brand), title).lower() in {h.lower() for h in KNOWN_HOUSES} and not NON_FRAGRANCE_RE.search(title)): continue
-                house = resolve_house(str(brand), title)
-                name, slug = normalize_title(title, house, str(brand))
-                offers = p.get("offers") or []
-                if isinstance(offers, dict): offers = [offers]
-                for off in offers:
-                    if not isinstance(off, dict): continue
-                    if str(off.get("availability", "")).lower().split("/")[-1] not in {"instock", "in stock", "in_stock"}: continue
-                    if off.get("priceCurrency") != "USD": continue
-                    if str(off.get("@type", "")).endswith("AggregateOffer"): continue
-                    try: price = float(off.get("price"))
-                    except (ValueError, TypeError): continue
-                    variant = str(off.get("name") or p.get("size") or "")
-                    ml = resolve_variant_size_ml(title, variant, price)
-                    link = urllib.parse.urljoin(u, off.get("url") or p.get("url") or u)
-                    if not local(link): continue
-                    images = p.get("image") or []
-                    if isinstance(images, str): images = [images]
-                    images = [x for x in images if isinstance(x, str) and x.startswith("http")] if isinstance(images, list) else []
-                    offer = {"store": cfg["name"], "price": round(price,2), "isAffiliate": False, "badge": "Vetted", "url": link}
-                    common = {"slug": slug, "name": name, "house": house, "notes": ["Verified Stock"], "images": images}
-                    if is_valid_full_bottle(title, variant, ml, price, classify_tier(house)):
-                        bottles.append({**common, "tier": classify_tier(house), "size_ml": ml, "is_tester": "tester" in (title+variant).lower(), "retail": 0, "offer": offer})
-                    elif 1 <= ml <= MAX_DECANT_ML and 4 <= price <= 85:
-                        decants.append({**common, "slug": "decant-"+slug, "option": {**offer, "ml": ml, "label": f"{ml}ml Sample"}})
-        except Exception as exc:
-            failures += 1
-            if failures <= 5: print(f"[{cfg['name']}] product {u}: {exc}")
-            if isinstance(exc, urllib.error.HTTPError) and exc.code in (403, 429): break
-        time.sleep(.25)
-    print(f"[{cfg['name']}] public discovered={len(urls)} limit={limit} failures={failures} bottles={len(bottles)} samples={len(decants)}")
-    return bottles, decants
-
-
-def fetch_public_non_affiliate_stores():
-    bottles, decants = [], []
-    for cfg in PUBLIC_STORES:
-        b,d = scrape_public_store(cfg)
-        bottles.extend(b); decants.extend(d)
-    return bottles, decants
-
-
-def build_catalog():
-    history = {}
-    if os.path.exists(HISTORY_FILE):
-        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-            history = json.load(f)
-
-    cad_to_usd = get_cad_to_usd_rate()
-    all_bottles = []
-    all_decants = []
-
-    for key, cfg in AFFILIATE_CONFIG.items():
-        if cfg.get("shopify"):
-            b, d = fetch_shopify_store(key, cfg, cad_to_usd=cad_to_usd)
-            all_bottles.extend(b)
-            all_decants.extend(d)
-
-    cj_b, cj_d = fetch_cj_products()
-    all_bottles.extend(cj_b)
-    all_decants.extend(cj_d)
-
-    feed_b, feed_d = fetch_feed_only_stores()
-    all_bottles.extend(feed_b)
-    all_decants.extend(feed_d)
-
-    pub_b, pub_d = fetch_public_non_affiliate_stores()
-    all_bottles.extend(pub_b)
-    all_decants.extend(pub_d)
-
-    grouped_bottles = {}
-    for entry in all_bottles:
-        slug = entry["slug"]
-        if slug not in grouped_bottles:
-            grouped_bottles[slug] = {
-                "id": slug,
-                "name": entry["name"],
-                "house": entry["house"],
-                "tier": entry["tier"],
-                "notes": entry["notes"],
-                "images": [],
-                "sizes_map": {},
-            }
-
-        add_unique_images(grouped_bottles[slug]["images"], entry.get("images", []), limit=5)
-
-        size_key = f"{entry['size_ml']}_{'tester' if entry['is_tester'] else 'retail'}"
-        size_label = f"{entry['size_ml']}ml Tester" if entry["is_tester"] else f"{entry['size_ml']}ml"
-
-        if size_key not in grouped_bottles[slug]["sizes_map"]:
-            grouped_bottles[slug]["sizes_map"][size_key] = {
-                "ml": entry["size_ml"],
-                "label": size_label,
-                "isTester": entry["is_tester"],
-                "retail": entry["retail"],
-                "offers_by_store": {},
-            }
-
-        s_bucket = grouped_bottles[slug]["sizes_map"][size_key]
-        s_bucket["retail"] = max(s_bucket["retail"], entry["retail"])
-        store = entry["offer"]["store"]
-        if store not in s_bucket["offers_by_store"] or entry["offer"]["price"] < s_bucket["offers_by_store"][store]["price"]:
-            s_bucket["offers_by_store"][store] = entry["offer"]
-
-    grouped_bottles = merge_catalog_for_comparison(grouped_bottles)
-
-    final_fragrances = []
-    store_offer_counts = {s: 0 for s in ALL_18_STORES}
-
-    for slug, frag in grouped_bottles.items():
-        sizes_list = []
-        sorted_sizes = sorted(
-            frag["sizes_map"].items(),
-            key=lambda x: (x[1]["isTester"], -x[1]["ml"])
-        )
-        for s_key, s_data in sorted_sizes:
-            offers = sorted(s_data["offers_by_store"].values(), key=lambda o: o["price"])
-            if not offers:
-                continue
-
-            for off in offers:
-                st_name = off["store"]
-                store_offer_counts[st_name] = store_offer_counts.get(st_name, 0) + 1
-
-            low_now = offers[0]["price"]
-            high_now = offers[-1]["price"]
-            hist_key = f"{slug}:{s_key}"
-            prev = history.get(hist_key, {"low": low_now, "high": high_now, "avg": round((low_now + high_now) / 2, 2), "samples": 1})
-
-            samples = min(prev["samples"] + 1, 180)
-            rolling_avg = round(((prev["avg"] * (samples - 1)) + low_now) / samples, 2)
-            hist_low = min(prev["low"], low_now)
-            hist_high = max(prev["high"], high_now)
-            history[hist_key] = {"low": hist_low, "high": hist_high, "avg": rolling_avg, "samples": samples}
-
-            sizes_list.append({
-                "ml": s_data["ml"],
-                "label": s_data["label"],
-                "isTester": s_data["isTester"],
-                "retail": s_data["retail"],
-                "histLow": hist_low,
-                "histHigh": hist_high,
-                "rollingAvg": rolling_avg,
-                "offers": offers,
-            })
-
-        if sizes_list:
-            final_fragrances.append({
-                "id": frag["id"],
-                "name": frag["name"],
-                "house": frag["house"],
-                "tier": frag["tier"],
-                "notes": frag["notes"],
-                "images": frag.get("images", []),
-                "sizes": sizes_list,
-            })
-
-    final_fragrances.sort(key=lambda f: (-max(len(s["offers"]) for s in f["sizes"]), f["house"], f["name"]))
-
-    grouped_decants = {}
-    for d in all_decants:
-        slug = d["slug"]
-        if slug not in grouped_decants:
-            grouped_decants[slug] = {
-                "id": slug,
-                "house": d["house"],
-                "name": d["name"],
-                "notes": d["notes"],
-                "images": [],
-                "options_map": {},
-            }
-        add_unique_images(grouped_decants[slug]["images"], d.get("images", []), limit=4)
-        opt = d["option"]
-        key = f"{opt['ml']}_{opt['store']}"
-        if key not in grouped_decants[slug]["options_map"] or opt["price"] < grouped_decants[slug]["options_map"][key]["price"]:
-            grouped_decants[slug]["options_map"][key] = opt
-
-    final_decants = []
-    for slug, dec in grouped_decants.items():
-        opts = sorted(dec["options_map"].values(), key=lambda x: (x["ml"], x["price"]))
-        if opts:
-            final_decants.append({
-                "id": dec["id"],
-                "house": dec["house"],
-                "name": dec["name"],
-                "notes": dec["notes"],
-                "images": dec.get("images", []),
-                "options": opts,
-            })
-
-    # Preserve old history keys; changed identities start fresh.
-    if os.path.exists(OUTPUT_FILE):
-        with open(OUTPUT_FILE, encoding="utf-8") as f: previous = json.load(f)
-        old_count = len(previous.get("fragrances", []))
-        if old_count and len(final_fragrances) < old_count * 0.7:
-            raise RuntimeError("Catalog quality gate: more than 30% of cards lost; previous files retained")
-
-    payload = {
-        "updatedAt": datetime.now(timezone.utc).isoformat(),
-        "totalFragrances": len(final_fragrances),
-        "totalDecants": len(final_decants),
-        "storeCounts": store_offer_counts,
-        "fragrances": final_fragrances,
-        "decants": final_decants,
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4EFE4;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(214, 172, 91, 0.15) 0%, transparent 75%),
+        radial-gradient(circle at 50% 50%, transparent 60%, rgba(28, 20, 16, 0.06) 100%);
+      color: #1C1410;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
     }
-    payload["schemaVersion"] = 2
-    for path, data in ((HISTORY_FILE, history), (OUTPUT_FILE, payload)):
-        with open(path + ".tmp", "w", encoding="utf-8") as f: json.dump(data, f, separators=(",", ":"))
-    for path in (HISTORY_FILE, OUTPUT_FILE): os.replace(path + ".tmp", path)
-    print("[Audit] multi-store same-size cards:", sum(any(len(z["offers"]) > 1 for z in f["sizes"]) for f in final_fragrances))
-    for f in final_fragrances:
-        if f["house"].lower() == "creed" and "aventus" in f["name"].lower(): print("[Aventus audit]", f["name"], [(z["label"], [o["store"] for o in z["offers"]]) for z in f["sizes"]])
 
-    print("\n=== STORE COVERAGE REPORT (18 vetted stores) ===")
-    sample_counts = {st: sum(o["store"] == st for d in final_decants for o in d["options"]) for st in ALL_18_STORES}
-    for st in ALL_18_STORES:
-        cnt = store_offer_counts.get(st, 0)
-        status = "OK" if cnt > 0 else "0 OFFERS"
-        print(f"  - {st:<24}: {cnt:>5} bottle offers | {sample_counts[st]:>5} sample offers [{status}]")
-    print(f"Coverage: {sum(store_offer_counts.get(st, 0) > 0 for st in ALL_18_STORES)}/18 stores with full bottles")
-    print(f"Saved {len(final_fragrances)} full bottles and {len(final_decants)} decants to {OUTPUT_FILE}")
+    .library-header {
+      background-color: #1C1410;
+      background-image:
+        radial-gradient(ellipse 30% 90% at 20% 0%, rgba(214, 172, 91, 0.18) 0%, transparent 75%),
+        radial-gradient(ellipse 30% 90% at 50% 0%, rgba(214, 172, 91, 0.22) 0%, transparent 75%),
+        radial-gradient(ellipse 30% 90% at 80% 0%, rgba(214, 172, 91, 0.18) 0%, transparent 75%);
+    }
 
+    .library-card {
+      background-color: #FFFDF9;
+      border: 1px solid #DDD1BC;
+      content-visibility: auto;
+      contain-intrinsic-size: 280px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .library-card:hover {
+      transform: translateY(-2px);
+      border-color: #B58938;
+      box-shadow: 0 14px 28px -10px rgba(28, 20, 16, 0.15), 0 4px 10px -4px rgba(142, 104, 34, 0.14);
+    }
 
-if __name__ == "__main__":
-    build_catalog()
+    .club-panel {
+      background-color: #FFFDF9;
+      border: 1px solid #DDD1BC;
+      box-shadow: 0 4px 18px -6px rgba(28, 20, 16, 0.07);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+  <!-- Editorial Header -->
+  <header class="library-header sticky top-0 z-30 border-b border-brass-500/65 text-parchment-50 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
+        <!-- Brand Mark -->
+        <a href="#" onclick="resetAllFilters(event)" class="flex items-center gap-3.5 group">
+          <div class="w-10 h-10 rounded-lg bg-espresso-950 border border-brass-500/65 flex items-center justify-center group-hover:border-brass-400 transition">
+            <svg class="w-5 h-5 text-brass-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v17M5 7h14M5 7l-3 6h6l-3-6zm14 0l-3 6h6l-3-6zM8 20h8"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="font-serif text-2xl sm:text-[28px] font-bold tracking-wide text-parchment-50 leading-none">IN THE NOSE</span>
+              <span class="hidden md:inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-brass-400 border-l border-brass-500/40 pl-2.5">
+                Grey-Market Price Ledger
+              </span>
+            </div>
+            <p class="text-parchment-200/80 mt-0.5 font-serif italic text-[14px]">
+              Vetted Discounters • Full Bottles & Decants • No Third-Party Marketplaces
+            </p>
+          </div>
+        </a>
+
+        <!-- Search Bar -->
+        <div class="order-3 lg:order-2 w-full lg:w-[420px] xl:w-[480px]">
+          <div class="relative">
+            <svg class="w-4 h-4 text-parchment-200/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search fragrance, house, or size..."
+              class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/90 border border-parchment-200/25 text-sm font-medium text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 transition"
+            />
+            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-brass-400 hover:text-parchment-50">
+              Clear
+            </button>
+            <kbd id="searchShortcutHint" class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-semibold text-parchment-200/55 border border-parchment-200/25 rounded px-1.5 py-0.5 pointer-events-none">⌘K</kbd>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="order-2 lg:order-3 flex items-center gap-2">
+          <button onclick="toggleWatchlistOnly()" id="watchlistFilterBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-800 hover:bg-espresso-700 border border-parchment-200/20 text-parchment-50 transition">
+            <span id="watchlistHeart">♡</span>
+            <span class="hidden sm:inline">Saved</span>
+            <span id="watchlistCount" class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-xs font-bold">0</span>
+          </button>
+
+          <button onclick="openStoresModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-800 hover:bg-espresso-700 border border-parchment-200/20 text-parchment-50 transition">
+            <span>Vetted Stores</span>
+            <span id="storesBadgeCount" class="font-mono px-1.5 py-0.2 rounded bg-espresso-950 text-brass-400 text-xs font-bold">18</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar border-t border-parchment-200/10">
+        <button onclick="switchMainTab('deals')" data-main-tab="deals" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brass-500 text-espresso-950 transition shrink-0">
+          Best Deals Right Now
+        </button>
+        <button onclick="switchMainTab('browse')" data-main-tab="browse" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
+          Browse Full Bottles (30ml+)
+        </button>
+        <button onclick="switchMainTab('decants')" data-main-tab="decants" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
+          Decants & Samples (1ml–15ml)
+        </button>
+        <button onclick="switchMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
+          Active Coupons & Codes
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- Status & Authenticity Bar -->
+    <div class="club-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-xs">
+      <div class="flex items-center gap-2 text-espresso-800 font-medium">
+        <span class="font-bold text-hunter-700">Vetted Sources Only:</span>
+        <span>Screened grey-market discounters and creator partner links. Third-party marketplaces are excluded.</span>
+      </div>
+      <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-xs font-semibold text-espresso-800">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-brass-500"></span>
+        <span id="syncStatusText">Loading catalog…</span>
+      </div>
+    </div>
+
+    <!-- House Index & Catalog Summary -->
+    <div class="club-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <span class="font-serif italic font-bold text-[15px] text-espresso-900 shrink-0 pr-1.5">Houses:</span>
+        <div id="houseQuickIndex" class="flex items-center gap-1.5"></div>
+      </div>
+
+      <div class="flex items-center gap-3 text-xs font-mono text-espresso-800 shrink-0 ml-auto">
+        <span><strong id="ledgerBottleCount" class="text-espresso-900 font-bold">0</strong> bottles</span>
+        <span class="text-parchment-300">|</span>
+        <span><strong id="ledgerHouseCount" class="text-espresso-900 font-bold">0</strong> houses</span>
+        <span class="text-parchment-300">|</span>
+        <span class="text-hunter-700 font-bold">Up to <span id="ledgerTopDrop">0%</span> below avg</span>
+      </div>
+    </div>
+
+    <!-- Search Results Section -->
+    <section id="searchResultsSection" class="hidden space-y-4">
+      <div class="club-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Catalog Search</span>
+          <h2 id="searchResultsHeading" class="font-serif text-2xl sm:text-[26px] font-bold text-espresso-900">Search Results</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="searchSortSelect" onchange="resetSearchLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
+            <option value="savings">Sort: Highest % Off Avg</option>
+            <option value="priceAsc">Sort: Price Low to High</option>
+            <option value="priceDesc">Sort: Price High to Low</option>
+            <option value="ppml">Sort: Best $/ml Value</option>
+          </select>
+          <button onclick="clearSearch()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="searchResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="searchLoadMoreWrap" class="hidden text-center pt-2">
+        <button onclick="loadMoreSearch()" id="searchLoadMoreBtn" class="px-5 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-bold transition">
+          Load More Results
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 1: Best Deals Going On Right Now -->
+    <section id="tab-deals" class="tab-panel space-y-5">
+      <div class="club-panel rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-parchment-200">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Price Ledger</span>
+            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Best Deals Going On Right Now</h2>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
+            <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Highest % Off</button>
+            <button onclick="setDealTab('under120')" data-deal-tab="under120" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Under $120</button>
+            <button onclick="setDealTab('partner')" data-deal-tab="partner" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Partner Links</button>
+          </div>
+        </div>
+
+        <div id="bestDealsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <p class="text-espresso-800 font-serif italic text-[15px]">Explore the full catalog by house tier, bottle size, or price.</p>
+        <button onclick="switchMainTab('browse')" class="text-xs font-bold text-espresso-900 hover:text-brass-700 underline underline-offset-4 transition">
+          Browse Full Bottles →
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: Browse Full Bottles (30ml+) -->
+    <section id="tab-browse" class="tab-panel hidden space-y-5">
+      <div class="club-panel rounded-xl px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="tierFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="all">All Tiers</option>
+              <option value="Niche">Niche</option>
+              <option value="High-End Designer">High-End Designer</option>
+              <option value="Designer">Designer</option>
+            </select>
+
+            <select id="sizeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="all">All Sizes (30ml+)</option>
+              <option value="small">30ml – 60ml</option>
+              <option value="standard">70ml – 100ml</option>
+              <option value="large">125ml – 200ml+</option>
+              <option value="tester">Testers</option>
+            </select>
+
+            <select id="storeScopeFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="all">All Vetted Stores</option>
+              <option value="affiliate">Partner Links Only</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-3 ml-auto">
+            <span id="resultsCount" class="font-mono text-xs font-bold text-espresso-800">0 bottles</span>
+            <select id="sortSelect" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
+              <option value="pctDesc">Sort: Highest % Off Avg</option>
+              <option value="pctAsc">Sort: Lowest % Off Avg</option>
+              <option value="priceAsc">Sort: Price Low to High</option>
+              <option value="priceDesc">Sort: Price High to Low</option>
+              <option value="ppml">Sort: Best $/ml Value</option>
+              <option value="name">Sort: Alphabetical</option>
+            </select>
+            <button id="resetFiltersBtn" onclick="resetAllFilters()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold text-oxblood bg-oxblood/10 hover:bg-oxblood/15 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="fragranceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <div id="browseLoadMoreWrap" class="hidden text-center pt-2">
+        <button onclick="loadMoreBrowse()" id="browseLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-bold transition">
+          Load More Bottles
+        </button>
+      </div>
+
+      <div id="emptyState" class="hidden club-panel rounded-2xl p-10 text-center space-y-3">
+        <p class="font-serif text-2xl font-bold text-espresso-900">No matching fragrances found</p>
+        <p class="text-sm text-espresso-700 max-w-md mx-auto">
+          Try clearing your filters or searching by house or fragrance name.
+        </p>
+        <div class="pt-2">
+          <button onclick="resetAllFilters()" class="px-4 py-2 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 hover:bg-espresso-800 transition">Clear Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Decants & Samples (1ml – 15ml) -->
+    <section id="tab-decants" class="tab-panel hidden space-y-5">
+      <div class="club-panel rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-parchment-200">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Sample Index</span>
+            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Decants & Samples (1ml – 15ml)</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="decantSizeFilter" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
+              <option value="all">All Sizes (1ml–15ml)</option>
+              <option value="2">2ml</option>
+              <option value="5">5ml</option>
+              <option value="10">10ml</option>
+            </select>
+            <select id="decantSortSelect" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
+              <option value="ppml">Sort: Best $/ml Value</option>
+              <option value="priceAsc">Sort: Price Low to High</option>
+              <option value="priceDesc">Sort: Price High to Low</option>
+            </select>
+          </div>
+        </div>
+        <div id="decantsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="decantsLoadMoreWrap" class="hidden text-center pt-5">
+          <button onclick="loadMoreDecants()" id="decantsLoadMoreBtn" class="px-6 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-parchment-50 text-xs font-bold transition">
+            Load More Samples
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Active Coupons & Codes -->
+    <section id="tab-coupons" class="tab-panel hidden space-y-5">
+      <div class="club-panel rounded-2xl p-5">
+        <div class="pb-4 mb-4 border-b border-parchment-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Checkout Codes</span>
+            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Active Coupons & Partner Links</h2>
+          </div>
+        </div>
+        <div id="couponsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-parchment-300 bg-parchment-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-espresso-800">
+      <div>
+        <p class="font-serif text-xl font-bold text-espresso-900">IN THE NOSE — <span class="italic font-bold">Kelwin Rios</span></p>
+        <p class="mt-0.5 text-xs text-espresso-700">
+          Affiliate Disclosure: Outbound links to select discounters are affiliate or referral links and may earn a commission at no additional cost to you.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="exportCatalogJSON()" class="px-3.5 py-1.5 rounded-lg border border-parchment-300 bg-parchment-100 hover:bg-parchment-200 font-bold text-espresso-900 transition">
+          Export JSON
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Discounter Comparison Modal -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 p-4 overflow-y-auto">
+    <div class="bg-parchment-50 border border-parchment-300 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+      <div class="bg-espresso-900 px-6 py-4 flex items-start justify-between gap-4 border-b border-brass-500/50 text-parchment-50">
+        <div>
+          <div class="flex items-center gap-2 text-xs uppercase tracking-widest text-brass-400 font-bold">
+            <span id="modalHouse">HOUSE</span>
+            <span>•</span>
+            <span id="modalTier">TIER</span>
+          </div>
+          <h3 id="modalTitle" class="font-serif text-2xl sm:text-3xl font-bold text-parchment-50 mt-0.5">Fragrance Name</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg font-bold leading-none">×</button>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <div id="modalGalleryWrap" class="hidden rounded-xl bg-parchment-100/80 border border-parchment-300 p-3.5">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <div class="w-28 h-28 rounded-xl bg-parchment-50 border border-parchment-300 flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                id="modalMainImage"
+                src=""
+                alt=""
+                class="w-full h-full object-contain p-1.5"
+                onerror="handleModalImageError(this)"
+              />
+            </div>
+            <div class="flex-1 min-w-0 w-full">
+              <div class="text-xs font-bold uppercase tracking-wider text-espresso-800 mb-2">
+                Bottle & Store Views
+              </div>
+              <div id="modalThumbStrip" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-espresso-800 block mb-1.5">Bottle Size</span>
+            <div id="modalSizePills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="copyModalDealSummary()" id="copySummaryBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition">
+              Copy Summary
+            </button>
+            <button onclick="toggleModalWatchlist()" id="modalWatchlistBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition">
+              ♡ Save
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-parchment-100 border border-parchment-300 p-4">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-bold uppercase tracking-wider text-espresso-900">Price Benchmark</span>
+            <span id="modalSavingsBadge" class="px-2.5 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold"></span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center py-2">
+            <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
+              <div class="text-[11px] font-semibold uppercase text-espresso-700">6-Mo Low</div>
+              <div id="modalHistLow" class="font-mono text-sm font-bold text-hunter-700 mt-0.5">$0</div>
+            </div>
+            <div class="rounded-lg bg-parchment-50 p-2 border border-brass-500/60">
+              <div class="text-[11px] uppercase text-brass-700 font-bold">Best Now</div>
+              <div id="modalBestNow" class="font-mono text-sm font-bold text-espresso-900 mt-0.5">$0</div>
+            </div>
+            <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
+              <div class="text-[11px] font-semibold uppercase text-espresso-700">6-Mo Avg</div>
+              <div id="modalHistAvg" class="font-mono text-sm font-bold text-espresso-900 mt-0.5">$0</div>
+            </div>
+            <div class="rounded-lg bg-parchment-50 p-2 border border-parchment-200">
+              <div class="text-[11px] font-semibold uppercase text-espresso-700">Retailer reference price</div>
+              <div id="modalRetail" class="font-mono text-sm font-bold text-oxblood line-through mt-0.5">$0</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-espresso-900">Discounter Prices</h4>
+            <span class="text-xs font-medium text-espresso-700">Lowest first</span>
+          </div>
+          <div id="modalOffersList" class="space-y-2"></div>
+        </div>
+
+        <div class="pt-2 border-t border-parchment-200 flex flex-wrap items-center justify-between gap-2 text-xs text-espresso-800">
+          <div id="modalNotes" class="flex flex-wrap items-center gap-1.5"></div>
+          <span class="text-xs italic">Partner links marked</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vetted Stores Directory Modal -->
+  <div id="storesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-950/65 p-4 overflow-y-auto">
+    <div class="bg-parchment-50 border border-parchment-300 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
+      <div class="bg-espresso-900 px-6 py-4 flex items-center justify-between border-b border-brass-500/50 text-parchment-50">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest text-brass-400 font-bold">Screened Directory</span>
+          <h3 id="storesModalTitle" class="font-serif text-2xl font-bold">Vetted Discounters</h3>
+        </div>
+        <button onclick="closeStoresModal()" class="w-8 h-8 rounded-lg bg-espresso-800 hover:bg-espresso-700 text-parchment-100 flex items-center justify-center text-lg font-bold">×</button>
+      </div>
+      <div class="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+        <div id="storesFilterTabs" class="flex flex-wrap items-center justify-between gap-2"></div>
+        <div id="storesDirectoryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MIN_BOTTLE_ML = 30;
+    const PAGE_BATCH_SIZE = 36;
+    const EXCLUDED_STORES = new Set(["mystic perfume", "fragrancebuy"]);
+    const CONC_TOKENS = new Set(["edp", "edt", "edc", "parfum", "extrait"]);
+    const SINGULAR_EXCEPTIONS = new Set([
+      "absolus", "paris", "naxos", "layton", "eros", "sauvage", "aventus",
+      "bacchus", "pegasus", "herod", "greenley", "sedley", "percival",
+      "haltane", "althair", "oajan", "carlisle"
+    ]);
+
+    const VETTED_STORES = [
+      { name: "Aromatrail", isAffiliate: true, badge: "Partner", url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX", note: "Fast dispatch & competitive pricing" },
+      { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Niche & designer discounter" },
+      { name: "HDYS Parfums", isAffiliate: true, badge: "Partner", url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios", note: "Curated niche & designer stock" },
+      { name: "FragFlex", isAffiliate: true, badge: "Partner", url: "https://i.refs.cc/oexkeSxR", note: "North American grey-market store" },
+      { name: "Jomashop", isAffiliate: true, badge: "Partner", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Broad niche & designer catalog" },
+      { name: "FragranceShop", isAffiliate: true, badge: "Partner", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Designer & luxury fragrances" },
+      { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "10% off via partner referral link" },
+      { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off Link", url: "https://i.refs.cc/nc1G0t2Q", note: "$5 off first order via referral" },
+      { name: "Maple Prime", isAffiliate: true, badge: "5% Off Link", url: "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program", note: "5% off order (REF-9170 auto-applied via link)" },
+      { name: "The Perfume Spot", isAffiliate: false, badge: "Vetted", url: "https://theperfumespot.com", note: "Vetted grey-market discounter" },
+      { name: "Aura Fragrance", isAffiliate: false, badge: "Vetted", url: "https://www.aurafragrance.com", note: "Vetted grey-market discounter" },
+      { name: "Venba Fragrance", isAffiliate: false, badge: "Vetted", url: "https://www.venbafragrance.com", note: "Vetted niche & tester discounter" },
+      { name: "Fragrance Nevaeh", isAffiliate: false, badge: "Vetted", url: "https://fragrance-nevaeh.com", note: "Vetted boutique discounter" },
+      { name: "FragranceLord", isAffiliate: false, badge: "Vetted", url: "https://fragrancelord.com", note: "Vetted grey-market discounter" },
+      { name: "EdiscountPerfumes", isAffiliate: false, badge: "Vetted", url: "https://ediscountperfumes.com", note: "Vetted grey-market discounter" },
+      { name: "ScentsAngel", isAffiliate: false, badge: "Vetted", url: "https://www.scentsangel.com", note: "Vetted luxury & niche stock" },
+      { name: "MaxAroma", isAffiliate: false, badge: "Vetted", url: "https://www.maxaroma.com", note: "Vetted luxury & designer stock" },
+      { name: "Fragrance.com", isAffiliate: false, badge: "Vetted", url: "https://www.fragrance.com", note: "Vetted online fragrance retailer" }
+    ];
+
+    const STORE_NAMES_LOWER = new Set(VETTED_STORES.map(s => s.name.toLowerCase()));
+    const CURATED_HOUSES = [
+      "Creed",
+      "Parfums de Marly",
+      "Xerjoff",
+      "Maison Francis Kurkdjian",
+      "Initio",
+      "Nishane",
+      "Tom Ford",
+      "Dior",
+      "Amouage",
+      "Argos"
+    ];
+
+    const ACTIVE_COUPONS = [
+      {
+        store: "Maple Prime",
+        code: "REF-9170 (Auto-Applied)",
+        copyText: "REF-9170",
+        discount: "5% Off Order",
+        details: "5% off entire order auto-applied at checkout via affiliate link.",
+        isAffiliate: true,
+        url: "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program"
+      },
+      {
+        store: "Argos Fragrances",
+        code: "Auto-Applied via Link",
+        copyText: null,
+        discount: "10% Off",
+        details: "Applies automatically at checkout when opening Argos through the partner link.",
+        isAffiliate: true,
+        url: "https://refrr.app/Vkp3BS0dTM/92064"
+      },
+      {
+        store: "FragFlex",
+        code: "Partner Link Active",
+        copyText: null,
+        discount: "Partner Perk",
+        details: "Opens FragFlex with your partner referral link applied.",
+        isAffiliate: true,
+        url: "https://i.refs.cc/oexkeSxR"
+      },
+      {
+        store: "PerfumeOnline",
+        code: "$5 Referral Credit",
+        copyText: null,
+        discount: "$5 Off 1st Order",
+        details: "Applies $5 off a first order when redeemed through the referral link.",
+        isAffiliate: true,
+        url: "https://i.refs.cc/nc1G0t2Q"
+      },
+      {
+        store: "Aromatrail",
+        code: "Partner Link Active",
+        copyText: null,
+        discount: "Partner Link",
+        details: "Direct partner link across vetted niche and designer bottles.",
+        isAffiliate: true,
+        url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX"
+      },
+      {
+        store: "Olfactory Factory LLC",
+        code: "Partner Link Active",
+        copyText: null,
+        discount: "Partner Link",
+        details: "Direct partner link for testers and full bottles.",
+        isAffiliate: true,
+        url: "https://www.olfactoryfactoryllc.com/kelwinrios"
+      },
+      {
+        store: "HDYS Parfums",
+        code: "Partner Link Active",
+        copyText: null,
+        discount: "Partner Link",
+        details: "Direct partner link across niche and designer releases.",
+        isAffiliate: true,
+        url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios"
+      },
+      {
+        store: "Jomashop",
+        code: "FLASHFS20",
+        copyText: "FLASHFS20",
+        discount: "$20 Off $250+",
+        details: "Eligible luxury and niche orders over $250 (or use FS50 for free shipping over $50).",
+        isAffiliate: true,
+        url: "https://www.dpbolvw.net/click-101227765-15095646"
+      },
+      {
+        store: "MaxAroma",
+        code: "MAX15",
+        copyText: "MAX15",
+        discount: "15% Off Select",
+        details: "Eligible full-price niche and designer fragrances.",
+        isAffiliate: false,
+        url: "https://www.maxaroma.com"
+      },
+      {
+        store: "Fragrance.com",
+        code: "SAVE15",
+        copyText: "SAVE15",
+        discount: "15% Off Sitewide",
+        details: "Standard sitewide discount code on Fragrance.com.",
+        isAffiliate: false,
+        url: "https://www.fragrance.com"
+      }
+    ];
+
+    const STORE_MAP = Object.fromEntries(VETTED_STORES.map(s => [s.name, s]));
+
+    function makeOffer(storeName, price, customUrl = null) {
+      const st = STORE_MAP[storeName] || { name: storeName, isAffiliate: false, badge: "Vetted", url: "#" };
+      return {
+        store: st.name,
+        price,
+        isAffiliate: st.isAffiliate,
+        badge: st.badge,
+        url: customUrl || st.url
+      };
+    }
+
+    const STARTER_FRAGRANCES = [
+      {
+        id: "argos-triumph-of-bacchus",
+        name: "Triumph of Bacchus",
+        house: "Argos",
+        tier: "Niche",
+        notes: ["White Peach", "Rum", "Tobacco", "Vanilla", "Sandalwood"],
+        images: [],
+        sizes: [
+          {
+            ml: 100, label: "100ml", isTester: false, retail: 265, histLow: 215, histHigh: 265, rollingAvg: 245,
+            offers: [makeOffer("Argos Fragrances", 225), makeOffer("Venba Fragrance", 232), makeOffer("Fragrance Nevaeh", 238)]
+          },
+          {
+            ml: 30, label: "30ml", isTester: false, retail: 145, histLow: 118, histHigh: 145, rollingAvg: 134,
+            offers: [makeOffer("Argos Fragrances", 121.50)]
+          }
+        ]
+      },
+      {
+        id: "creed-aventus",
+        name: "Aventus",
+        house: "Creed",
+        tier: "Niche",
+        notes: ["Pineapple", "Bergamot", "Birch", "Oakmoss", "Musk"],
+        images: [],
+        sizes: [
+          {
+            ml: 100, label: "100ml", isTester: false, retail: 495, histLow: 229, histHigh: 315, rollingAvg: 268,
+            offers: [makeOffer("Aromatrail", 234), makeOffer("Olfactory Factory LLC", 239), makeOffer("Aura Fragrance", 242), makeOffer("Jomashop", 254.99)]
+          },
+          {
+            ml: 50, label: "50ml", isTester: false, retail: 365, histLow: 169, histHigh: 225, rollingAvg: 196,
+            offers: [makeOffer("Jomashop", 174.99), makeOffer("Aura Fragrance", 179)]
+          },
+          {
+            ml: 100, label: "100ml Tester", isTester: true, retail: 495, histLow: 199, histHigh: 259, rollingAvg: 229,
+            offers: [makeOffer("Olfactory Factory LLC", 204), makeOffer("Venba Fragrance", 209), makeOffer("FragranceLord", 215)]
+          }
+        ]
+      },
+      {
+        id: "pdm-layton",
+        name: "Layton",
+        house: "Parfums de Marly",
+        tier: "Niche",
+        notes: ["Apple", "Cardamom", "Vanilla", "Lavender", "Guaiac Wood"],
+        images: [],
+        sizes: [
+          {
+            ml: 125, label: "125ml", isTester: false, retail: 365, histLow: 168, histHigh: 225, rollingAvg: 198,
+            offers: [makeOffer("Aromatrail", 172), makeOffer("Aura Fragrance", 174.99), makeOffer("Venba Fragrance", 179), makeOffer("Jomashop", 189.99)]
+          },
+          {
+            ml: 75, label: "75ml", isTester: false, retail: 265, histLow: 134, histHigh: 175, rollingAvg: 155,
+            offers: [makeOffer("Aromatrail", 139), makeOffer("Jomashop", 144.99)]
+          }
+        ]
+      },
+      {
+        id: "xerjoff-naxos",
+        name: "XJ 1861 Naxos",
+        house: "Xerjoff",
+        tier: "Niche",
+        notes: ["Honey", "Tobacco Leaf", "Vanilla", "Lavender", "Cinnamon"],
+        images: [],
+        sizes: [
+          {
+            ml: 100, label: "100ml", isTester: false, retail: 245, histLow: 158, histHigh: 205, rollingAvg: 184,
+            offers: [makeOffer("Aromatrail", 162), makeOffer("Aura Fragrance", 164.99), makeOffer("Fragrance Nevaeh", 169), makeOffer("Jomashop", 176.99)]
+          }
+        ]
+      },
+      {
+        id: "tom-ford-ombre-leather",
+        name: "Ombré Leather EDP",
+        house: "Tom Ford",
+        tier: "High-End Designer",
+        notes: ["Black Leather", "Cardamom", "Jasmine Sambac", "Amber", "Moss"],
+        images: [],
+        sizes: [
+          {
+            ml: 100, label: "100ml", isTester: false, retail: 240, histLow: 132, histHigh: 178, rollingAvg: 156,
+            offers: [makeOffer("Jomashop", 136.99), makeOffer("The Perfume Spot", 141.50), makeOffer("FragFlex", 144)]
+          },
+          {
+            ml: 50, label: "50ml", isTester: false, retail: 160, histLow: 94, histHigh: 128, rollingAvg: 112,
+            offers: [makeOffer("Jomashop", 97.99), makeOffer("FragranceShop", 102.50)]
+          }
+        ]
+      },
+      {
+        id: "initio-side-effect",
+        name: "Side Effect",
+        house: "Initio",
+        tier: "Niche",
+        notes: ["Rum", "Tobacco", "Vanilla", "Cinnamon", "Saffron"],
+        images: [],
+        sizes: [
+          {
+            ml: 90, label: "90ml", isTester: false, retail: 380, histLow: 188, histHigh: 245, rollingAvg: 218,
+            offers: [makeOffer("Olfactory Factory LLC", 192), makeOffer("Venba Fragrance", 195), makeOffer("Fragrance Nevaeh", 199), makeOffer("Jomashop", 209.99)]
+          }
+        ]
+      }
+    ];
+
+    const STARTER_DECANTS = [
+      {
+        id: "decant-creed-aventus",
+        house: "Creed",
+        name: "Aventus",
+        notes: ["Pineapple", "Bergamot", "Birch"],
+        images: [],
+        options: [
+          { ml: 2, label: "2ml Spray", price: 11.99, store: "Venba Fragrance", isAffiliate: false, url: "https://www.venbafragrance.com" },
+          { ml: 5, label: "5ml Decant", price: 22.99, store: "Venba Fragrance", isAffiliate: false, url: "https://www.venbafragrance.com" },
+          { ml: 10, label: "10ml Travel", price: 38.99, store: "Aromatrail", isAffiliate: true, url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX" }
+        ]
+      },
+      {
+        id: "decant-pdm-layton",
+        house: "Parfums de Marly",
+        name: "Layton",
+        notes: ["Apple", "Cardamom", "Vanilla"],
+        images: [],
+        options: [
+          { ml: 2, label: "2ml Spray", price: 9.99, store: "Venba Fragrance", isAffiliate: false, url: "https://www.venbafragrance.com" },
+          { ml: 5, label: "5ml Decant", price: 18.50, store: "Aromatrail", isAffiliate: true, url: "https://www.aromatrail.com?sca_ref=9827951.AhP9px18gIFX" },
+          { ml: 10, label: "10ml Travel", price: 31.99, store: "Venba Fragrance", isAffiliate: false, url: "https://www.venbafragrance.com" }
+        ]
+      }
+    ];
+
+    function normalizeOffer(o) {
+      const storeName = (o.store || "").trim();
+      const mapped = STORE_MAP[storeName];
+      const keepOfferUrl = typeof o.url === "string" && o.url.startsWith("http");
+      if (mapped) {
+        return {
+          ...o,
+          isAffiliate: Boolean(o.isAffiliate),
+          badge: o.badge || mapped.badge,
+          url: keepOfferUrl ? o.url : mapped.url
+        };
+      }
+      return o;
+    }
+
+    function cleanDisplayNotes(notes) {
+      const clean = (notes || []).filter(n => {
+        const s = String(n || "").trim();
+        return s && !s.includes("_") && !/\d/.test(s) && s.toLowerCase() !== "b2s";
+      });
+      return clean.length ? clean.slice(0, 3) : ["Verified Stock"];
+    }
+
+    function collectUniqueImages(existing, incoming, limit = 5) {
+      const out = Array.isArray(existing) ? [...existing] : [];
+      const seen = new Set(out);
+      (incoming || []).forEach(u => {
+        if (out.length >= limit) return;
+        if (typeof u === "string" && u.startsWith("http") && !seen.has(u)) {
+          seen.add(u);
+          out.push(u);
+        }
+      });
+      return out;
+    }
+
+    function canonicalizeFragName(house, name) {
+      const hEsc = String(house || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      let clean = String(name || "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\(.*?\)|\[.*?\]/g, " ");
+      if (hEsc) {
+        clean = clean.replace(new RegExp(`\\b${hEsc}\\b`, "gi"), " ");
+      }
+      clean = clean
+        .replace(/\b(for\s+women|for\s+woman|for\s+her|for\s+ladies|pour\s+femme|femme|women's|womens|woman's|women|woman|ladies)\b/gi, " For Her ")
+        .replace(/\beau\s+de\s+parfum\b/gi, " EDP ")
+        .replace(/\beau\s+de\s+toilette\b/gi, " EDT ")
+        .replace(/\beau\s+de\s+cologne\b/gi, " Cologne ")
+        .replace(/\b(extrait\s+de\s+parfum|parfum\s+extrait)\b/gi, " Extrait ")
+        .replace(/\b(no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by|the)\b/gi, " ")
+        .replace(/['’`/&\-–—|:,.*]/g, " ")
+        .replace(/\s+/g, " ")
+        .replace(/\b(For Her)(?:\s+\1)+\b/gi, "$1")
+        .trim();
+      return clean || String(name || "").trim();
+    }
+
+    function canonicalSlug(house, cleanName) {
+      return `${String(house || "").toLowerCase()}-${String(cleanName || "").toLowerCase()}`
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    }
+
+    function getCanonicalTokenSets(house, name) {
+      const hKey = String(house || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      let t = String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      t = t
+        .replace(/\b(for\s+women|for\s+woman|for\s+her|for\s+ladies|pour\s+femme|femme|women's|womens|woman's|women|woman|ladies)\b/g, " forher ")
+        .replace(/\beau\s+de\s+parfum\b/g, " edp ")
+        .replace(/\beau\s+de\s+toilette\b/g, " edt ")
+        .replace(/\beau\s+de\s+cologne\b/g, " cologne ")
+        .replace(/\b(extrait\s+de\s+parfum|parfum\s+extrait)\b/g, " extrait ")
+        .replace(/\b(for\s+men|for\s+man|for\s+him|pour\s+homme|men's|mens|unisex|by|the|and)\b/g, " ")
+        .replace(/[^a-z0-9]+/g, " ");
+
+      const rawTokens = t.split(/\s+/).filter(Boolean);
+      const normSet = new Set();
+      rawTokens.forEach(tok => {
+        if (tok.length > 4 && tok.endsWith("s") && !SINGULAR_EXCEPTIONS.has(tok)) {
+          normSet.add(tok.slice(0, -1));
+        } else {
+          normSet.add(tok);
+        }
+      });
+
+      const fullTokens = Array.from(normSet).sort();
+      const concSet = new Set(fullTokens.filter(x => CONC_TOKENS.has(x)));
+      const coreTokens = fullTokens.filter(x => !CONC_TOKENS.has(x));
+      return {
+        hKey,
+        fullSig: `${hKey}::${fullTokens.join("+")}`,
+        coreSig: `${hKey}::${(coreTokens.length ? coreTokens : fullTokens).join("+")}`,
+        concSet
+      };
+    }
+
+    function absorbSizes(dst, src) {
+      dst.images = collectUniqueImages(dst.images, src.images, 5);
+      src.sizes.forEach(sz => {
+        const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
+        if (!matchSz) {
+          dst.sizes.push({ ...sz, offers: [...sz.offers].sort((a, b) => a.price - b.price) });
+        } else {
+          matchSz.retail = Math.max(matchSz.retail, sz.retail);
+          sz.offers.forEach(off => {
+            const idx = matchSz.offers.findIndex(o => o.store === off.store);
+            if (idx === -1) matchSz.offers.push(off);
+            else if (off.price < matchSz.offers[idx].price) matchSz.offers[idx] = off;
+          });
+          matchSz.offers.sort((a, b) => a.price - b.price);
+        }
+      });
+    }
+
+    function mergeDuplicateEntries(list) {
+      const merged = new Map();
+      for (const raw of list) {
+        let name = raw.name;
+        let id = raw.id || canonicalSlug(raw.house, name);
+        if (!merged.has(id)) {
+          const notes = cleanDisplayNotes(raw.notes);
+          merged.set(id, {...raw, id, name, notes, images: [], sizes: [],
+            _searchHay: `${raw.house} ${name} ${raw.tier} ${notes.join(" ")}`.toLowerCase()});
+        }
+        absorbSizes(merged.get(id), raw);
+      }
+      for (const item of merged.values()) item.sizes.sort((a,b) => Number(Boolean(a.isTester))-Number(Boolean(b.isTester)) || b.ml-a.ml);
+      return [...merged.values()];
+    }
+
+    function sanitizeFragrances(list) {
+      const cleaned = list
+        .map(frag => {
+          const validSizes = (frag.sizes || [])
+            .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
+            .map(s => ({
+              ...s,
+              offers: (s.offers || [])
+                .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
+                .map(normalizeOffer)
+            }))
+            .filter(s => s.offers.length > 0);
+          return { ...frag, sizes: validSizes };
+        })
+        .filter(frag => frag.sizes.length > 0);
+
+      return mergeDuplicateEntries(cleaned);
+    }
+
+    let fragrances = [];
+    let fragrancesById = new Map(fragrances.map(f => [f.id, f]));
+    let decants = [];
+    let selectedSizeIndex = {};
+    let watchlist = new Set(JSON.parse(localStorage.getItem("itn_watchlist") || "[]"));
+    let watchlistOnly = false;
+    let activeMainTab = "deals";
+    let activeDealTab = "all";
+    let activeModalFragId = null;
+    let activeModalImageIndex = 0;
+
+    let searchDisplayLimit = PAGE_BATCH_SIZE;
+    let browseDisplayLimit = PAGE_BATCH_SIZE;
+    let decantsDisplayLimit = PAGE_BATCH_SIZE;
+    let searchDebounceTimer = null;
+
+    function syncStoreCounters() {
+      const total = VETTED_STORES.length;
+      const partners = VETTED_STORES.filter(s => s.isAffiliate).length;
+      const others = total - partners;
+      document.getElementById("storesBadgeCount").textContent = total;
+      document.getElementById("storesModalTitle").textContent = `${total} Vetted Discounters`;
+      document.getElementById("storesFilterTabs").innerHTML = `
+        <div class="flex gap-1.5">
+          <button onclick="renderStoresDirectory('all')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50">All (${total})</button>
+          <button onclick="renderStoresDirectory('partner')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Partner Links (${partners})</button>
+          <button onclick="renderStoresDirectory('other')" class="store-dir-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900">Other Vetted (${others})</button>
+        </div>
+      `;
+    }
+
+    async function loadLiveCatalog() {
+      try {
+        const res = await fetch("./catalog.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("Catalog unavailable");
+        const payload = await res.json();
+        if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
+          const cleaned = sanitizeFragrances(payload.fragrances);
+          if (cleaned.length > 0) {
+            fragrances = cleaned;
+            fragrancesById = new Map(fragrances.map(f => [f.id, f]));
+            const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
+            document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
+            document.getElementById("syncStatusText").textContent = `Live Feed (${Object.values(payload.storeCounts || {}).filter(n => n > 0).length}/18 stores • ${fragrances.length} bottles • Synced ${dt})`;
+            renderActiveViews();
+          }
+        }
+        if (payload && Array.isArray(payload.decants) && payload.decants.length > 0) {
+          decants = payload.decants.map(d => ({
+            ...d,
+            notes: cleanDisplayNotes(d.notes),
+            images: collectUniqueImages([], d.images, 4),
+            _searchHay: `${d.house} ${d.name} ${(d.notes || []).join(" ")}`.toLowerCase(),
+            options: (d.options || [])
+              .filter(o => !EXCLUDED_STORES.has((o.store || "").toLowerCase().trim()))
+              .map(normalizeOffer)
+          })).filter(d => d.options.length > 0);
+          if (activeMainTab === "decants") renderDecantsGrid();
+        }
+      } catch (e) {
+        document.getElementById("syncStatusText").textContent = "Catalog unavailable — try refreshing";
+      }
+    }
+
+    function renderLedgerStrip() {
+      const realHouses = new Set();
+      const counts = {};
+      let bestPct = 0;
+
+      for (let i = 0; i < fragrances.length; i++) {
+        const f = fragrances[i];
+        const h = (f.house || "").trim();
+        if (h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house") {
+          realHouses.add(h);
+          counts[h] = (counts[h] || 0) + 1;
+        }
+        const sz = f.sizes[0];
+        if (sz && sz.offers.length) {
+          const best = sz.offers[0].price;
+          const avg = sz.rollingAvg || best;
+          const pct = avg > 0 ? Math.round(((avg - best) / avg) * 100) : 0;
+          if (pct > bestPct) bestPct = pct;
+        }
+      }
+
+      document.getElementById("ledgerBottleCount").textContent = fragrances.length;
+      document.getElementById("ledgerHouseCount").textContent = realHouses.size;
+      document.getElementById("ledgerTopDrop").textContent = bestPct > 0 ? `${bestPct}%` : "Verified";
+
+      const activeCurated = CURATED_HOUSES.filter(h => counts[h] > 0);
+      const displayHouses = (activeCurated.length >= 5
+        ? activeCurated
+        : Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([h]) => h)
+      ).slice(0, 8);
+
+      document.getElementById("houseQuickIndex").innerHTML = displayHouses.map(h => `
+        <button
+          onclick="quickNote('${h.replace(/'/g, "\\'")}')"
+          class="px-2.5 py-1 rounded-md text-xs font-semibold bg-parchment-100 hover:bg-espresso-900 hover:text-parchment-50 text-espresso-900 border border-parchment-300 transition shrink-0"
+        >${h}</button>
+      `).join("");
+    }
+
+    function switchMainTab(tabName) {
+      activeMainTab = tabName;
+      document.querySelectorAll(".main-tab-btn").forEach(btn => {
+        const isCurrent = btn.dataset.mainTab === tabName;
+        btn.className = isCurrent
+          ? "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brass-500 text-espresso-950 transition shrink-0"
+          : "main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0";
+      });
+
+      document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.add("hidden"));
+      const target = document.getElementById("tab-" + tabName);
+      if (target) target.classList.remove("hidden");
+
+      if (tabName === "deals") renderBestDeals();
+      else if (tabName === "browse") renderBrowseGrid();
+      else if (tabName === "decants") renderDecantsGrid();
+      else if (tabName === "coupons") renderCouponsGrid();
+    }
+
+    function getActiveSizeObj(frag) {
+      const idx = selectedSizeIndex[frag.id] ?? 0;
+      return frag.sizes[idx] || frag.sizes[0];
+    }
+
+    function getFilteredOffers(sizeObj, scope) {
+      if (scope === "affiliate") {
+        return sizeObj.offers.filter(o => o.isAffiliate);
+      }
+      return sizeObj.offers;
+    }
+
+    function getDealMetrics(frag, sizeObj, scope = null) {
+      const activeScope = scope ?? (document.getElementById("storeScopeFilter")?.value || "all");
+      const offers = getFilteredOffers(sizeObj, activeScope);
+      if (!offers.length) return null;
+      const best = offers[0];
+      const avg = sizeObj.rollingAvg || best.price;
+      const pctBelowAvg = avg > 0 ? Math.round(((avg - best.price) / avg) * 100) : 0;
+      const ppml = best.price / (sizeObj.ml || 100);
+      return { best, offers, avg, pctBelowAvg, ppml, ppmlStr: ppml.toFixed(2) };
+    }
+
+    function buildBottleCardHTML(frag, index, scope = "all") {
+      const activeIdx = selectedSizeIndex[frag.id] ?? 0;
+      const sz = getActiveSizeObj(frag);
+      const m = getDealMetrics(frag, sz, scope);
+      if (!m) return "";
+      const isSaved = watchlist.has(frag.id);
+      const catNum = String(index + 1).padStart(2, "0");
+
+      const sizePills = frag.sizes.map((s, idx) => `
+        <button
+          onclick="selectCardSize(event, '${frag.id}', ${idx})"
+          class="font-mono px-2.5 py-0.5 rounded text-xs font-semibold transition ${
+            idx === activeIdx
+              ? "bg-espresso-900 text-parchment-50"
+              : "bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300"
+          }"
+        >${s.label}</button>
+      `).join("");
+
+      return `
+        <article onclick="openDetailModal('${frag.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[11px] font-semibold text-espresso-700">No. ${catNum}</span>
+                <span class="text-parchment-300">•</span>
+                <span class="font-bold uppercase tracking-wider text-brass-700">${frag.house}</span>
+              </div>
+              <button onclick="toggleWatchlist(event, '${frag.id}')" class="text-base leading-none px-1.5 py-0.5 rounded hover:bg-parchment-100 ${isSaved ? 'text-oxblood' : 'text-espresso-700/50'}" title="Save Bottle">
+                ${isSaved ? "♥" : "♡"}
+              </button>
+            </div>
+
+            <div class="mt-2">
+              <h3 class="font-serif text-[26px] font-bold text-espresso-900 leading-tight">${frag.name}</h3>
+              <p class="text-xs font-semibold text-espresso-700 mt-1">${frag.tier}</p>
+            </div>
+
+            <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
+              ${sizePills}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-parchment-200 space-y-3">
+            <div class="flex items-baseline justify-between gap-2">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider font-bold text-espresso-700 block">Lowest Price</span>
+                <div class="flex items-baseline gap-2">
+                  <span class="font-mono text-[26px] font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
+                  <span class="font-mono text-xs font-semibold text-espresso-800">($${m.ppmlStr}/ml)</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold">
+                  ${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% below avg" : "At avg"}
+                </span>
+                <div class="text-xs text-espresso-700 font-medium mt-0.5">
+                  Avg <span class="font-mono font-bold">$${m.avg}</span> • ${sz.retail > 0 ? `<span class="font-mono">Ref. $${sz.retail}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-parchment-100 border border-parchment-300 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold text-espresso-900 truncate">${m.best.store}</span>
+                  ${m.best.isAffiliate ? `<span class="text-[11px] font-bold text-brass-700 shrink-0">• Partner</span>` : ""}
+                </div>
+                <div class="text-xs text-espresso-700 font-medium truncate">${m.offers.length} vetted ${m.offers.length === 1 ? "store" : "stores"}</div>
+              </div>
+              <a
+                href="${m.best.url}"
+                target="_blank"
+                rel="noopener noreferrer"
+                onclick="event.stopPropagation()"
+                class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0"
+              >
+                Compare ↗
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function resetSearchLimitAndRender() {
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      renderSearchResults();
+    }
+
+    function loadMoreSearch() {
+      searchDisplayLimit += PAGE_BATCH_SIZE;
+      renderSearchResults();
+    }
+
+    function renderSearchResults() {
+      const rawQ = document.getElementById("searchInput").value.trim();
+      const q = rawQ.toLowerCase();
+      const section = document.getElementById("searchResultsSection");
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !q);
+      document.getElementById("searchShortcutHint").classList.toggle("hidden", !!q);
+
+      if (!q) {
+        section.classList.add("hidden");
+        return;
+      }
+
+      section.classList.remove("hidden");
+      const sort = document.getElementById("searchSortSelect").value;
+      const scope = document.getElementById("storeScopeFilter").value;
+
+      let matches = [];
+      for (let i = 0; i < fragrances.length; i++) {
+        const frag = fragrances[i];
+        const hay = frag._searchHay || `${frag.house} ${frag.name}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+        const m = getDealMetrics(frag, getActiveSizeObj(frag), scope);
+        if (m) matches.push({ frag, m });
+      }
+
+      matches.sort((a, b) => {
+        if (sort === "priceAsc") return a.m.best.price - b.m.best.price;
+        if (sort === "priceDesc") return b.m.best.price - a.m.best.price;
+        if (sort === "ppml") return a.m.ppml - b.m.ppml;
+        return b.m.pctBelowAvg - a.m.pctBelowAvg;
+      });
+
+      document.getElementById("searchResultsHeading").textContent = `"${rawQ}" (${matches.length})`;
+      const grid = document.getElementById("searchResultsGrid");
+      const loadWrap = document.getElementById("searchLoadMoreWrap");
+
+      if (!matches.length) {
+        grid.innerHTML = `<div class="col-span-full rounded-xl bg-parchment-50 border border-parchment-300 p-6 text-center text-xs font-semibold text-espresso-800">No full-bottle matches for "${rawQ}".</div>`;
+        loadWrap.classList.add("hidden");
+        return;
+      }
+
+      const visible = matches.slice(0, searchDisplayLimit);
+      grid.innerHTML = visible.map((item, idx) => buildBottleCardHTML(item.frag, idx, scope)).join("");
+
+      if (matches.length > visible.length) {
+        loadWrap.classList.remove("hidden");
+        document.getElementById("searchLoadMoreBtn").textContent = `Load More (${visible.length} of ${matches.length})`;
+      } else {
+        loadWrap.classList.add("hidden");
+      }
+    }
+
+    function setDealTab(tab) {
+      activeDealTab = tab;
+      document.querySelectorAll(".deal-tab-btn").forEach(btn => {
+        const isCurrent = btn.dataset.dealTab === tab;
+        btn.className = isCurrent
+          ? "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 transition"
+          : "deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition";
+      });
+      renderBestDeals();
+    }
+
+    function renderBestDeals() {
+      const grid = document.getElementById("bestDealsGrid");
+      const scope = document.getElementById("storeScopeFilter")?.value || "all";
+      let candidates = [];
+
+      for (let i = 0; i < fragrances.length; i++) {
+        const frag = fragrances[i];
+        for (let idx = 0; idx < frag.sizes.length; idx++) {
+          const sz = frag.sizes[idx];
+          if (sz.ml < MIN_BOTTLE_ML) continue;
+          const metrics = getDealMetrics(frag, sz, scope);
+          if (!metrics) continue;
+          if (activeDealTab === "under120" && metrics.best.price > 120) continue;
+          if (activeDealTab === "partner" && !metrics.best.isAffiliate) continue;
+          const score = activeDealTab === "pct"
+            ? metrics.pctBelowAvg
+            : (metrics.pctBelowAvg * 1.4 + Math.max(0, sz.retail - metrics.best.price) * 0.1);
+          candidates.push({ frag, sz, idx, score, ...metrics });
+        }
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+
+      const top8 = candidates.slice(0, 8);
+      if (!top8.length) {
+        grid.innerHTML = `<div class="col-span-full text-xs font-semibold text-espresso-800 py-4 text-center">No deals match this filter.</div>`;
+        return;
+      }
+
+      grid.innerHTML = top8.map(item => `
+        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/80 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700 truncate">${item.frag.house}</span>
+              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-[11px] font-bold shrink-0">
+                ${item.pctBelowAvg > 0 ? item.pctBelowAvg + '% off avg' : 'Low'}
+              </span>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-mono text-xs font-semibold text-espresso-800">(${item.sz.label})</span></h3>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-parchment-200 flex items-end justify-between gap-2">
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-mono text-xl font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
+                <span class="font-mono text-xs font-medium text-espresso-700 line-through">$${item.avg}</span>
+              </div>
+              <div class="text-xs font-semibold text-espresso-800 truncate max-w-[155px]">
+                ${item.best.store}
+              </div>
+            </div>
+            <a href="${item.best.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0">
+              View ↗
+            </a>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function resetBrowseLimitAndRender() {
+      browseDisplayLimit = PAGE_BATCH_SIZE;
+      renderBrowseGrid();
+    }
+
+    function loadMoreBrowse() {
+      browseDisplayLimit += PAGE_BATCH_SIZE;
+      renderBrowseGrid();
+    }
+
+    function renderBrowseGrid() {
+      const tier = document.getElementById("tierFilter").value;
+      const sizeCat = document.getElementById("sizeFilter").value;
+      const scope = document.getElementById("storeScopeFilter").value;
+      const sort = document.getElementById("sortSelect").value;
+
+      const hasActiveFilters = tier !== "all" || sizeCat !== "all" || watchlistOnly || scope !== "all";
+      document.getElementById("resetFiltersBtn").classList.toggle("hidden", !hasActiveFilters);
+
+      let filtered = [];
+      for (let i = 0; i < fragrances.length; i++) {
+        const frag = fragrances[i];
+        if (watchlistOnly && !watchlist.has(frag.id)) continue;
+        if (tier !== "all" && frag.tier !== tier) continue;
+
+        if (sizeCat !== "all") {
+          const matchesSize = frag.sizes.some(s => {
+            if (sizeCat === "small") return s.ml >= 30 && s.ml <= 60;
+            if (sizeCat === "standard") return s.ml >= 70 && s.ml <= 105;
+            if (sizeCat === "large") return s.ml >= 120;
+            if (sizeCat === "tester") return s.isTester;
+            return true;
+          });
+          if (!matchesSize) continue;
+        }
+
+        const sz = getActiveSizeObj(frag);
+        const m = getDealMetrics(frag, sz, scope);
+        if (m) filtered.push({ frag, m });
+      }
+
+      filtered.sort((a, b) => {
+        if (sort === "pctAsc") return a.m.pctBelowAvg - b.m.pctBelowAvg;
+        if (sort === "priceAsc") return a.m.best.price - b.m.best.price;
+        if (sort === "priceDesc") return b.m.best.price - a.m.best.price;
+        if (sort === "ppml") return a.m.ppml - b.m.ppml;
+        if (sort === "name") return `${a.frag.house} ${a.frag.name}`.localeCompare(`${b.frag.house} ${b.frag.name}`);
+        return b.m.pctBelowAvg - a.m.pctBelowAvg;
+      });
+
+      const visible = filtered.slice(0, browseDisplayLimit);
+      document.getElementById("resultsCount").textContent = `${visible.length} of ${filtered.length} bottles`;
+
+      const grid = document.getElementById("fragranceGrid");
+      const empty = document.getElementById("emptyState");
+      const loadWrap = document.getElementById("browseLoadMoreWrap");
+
+      if (!filtered.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        loadWrap.classList.add("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = visible.map((item, index) => buildBottleCardHTML(item.frag, index, scope)).join("");
+
+      if (filtered.length > visible.length) {
+        loadWrap.classList.remove("hidden");
+        document.getElementById("browseLoadMoreBtn").textContent = `Load More (${filtered.length - visible.length} remaining)`;
+      } else {
+        loadWrap.classList.add("hidden");
+      }
+    }
+
+    function resetDecantsLimitAndRender() {
+      decantsDisplayLimit = PAGE_BATCH_SIZE;
+      renderDecantsGrid();
+    }
+
+    function loadMoreDecants() {
+      decantsDisplayLimit += PAGE_BATCH_SIZE;
+      renderDecantsGrid();
+    }
+
+    function renderDecantsGrid() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sizeFilter = document.getElementById("decantSizeFilter").value;
+      const sort = document.getElementById("decantSortSelect").value;
+
+      let rows = [];
+      for (let i = 0; i < decants.length; i++) {
+        const item = decants[i];
+        if (q) {
+          const hay = item._searchHay || `${item.house} ${item.name}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+        }
+        for (let j = 0; j < item.options.length; j++) {
+          const opt = item.options[j];
+          if (EXCLUDED_STORES.has((opt.store || "").toLowerCase().trim())) continue;
+          if (sizeFilter !== "all" && String(opt.ml) !== sizeFilter) continue;
+          const normalized = normalizeOffer(opt);
+          rows.push({
+            house: item.house,
+            name: item.name,
+            notes: item.notes || [],
+            ...normalized,
+            ppml: normalized.price / (normalized.ml || 1)
+          });
+        }
+      }
+
+      rows.sort((a, b) => {
+        if (sort === "priceAsc") return a.price - b.price;
+        if (sort === "priceDesc") return b.price - a.price;
+        return a.ppml - b.ppml;
+      });
+
+      const grid = document.getElementById("decantsGrid");
+      const loadWrap = document.getElementById("decantsLoadMoreWrap");
+
+      if (!rows.length) {
+        grid.innerHTML = `<div class="col-span-full text-xs font-semibold text-espresso-800 py-6 text-center">No matching decants found.</div>`;
+        loadWrap.classList.add("hidden");
+        return;
+      }
+
+      const visible = rows.slice(0, decantsDisplayLimit);
+      grid.innerHTML = visible.map(row => `
+        <div class="library-card rounded-xl p-4 flex flex-col justify-between transition">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700">${row.house}</span>
+              <span class="font-mono px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-espresso-900 text-xs font-bold">${row.label}</span>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">${row.name}</h3>
+          </div>
+          <div class="mt-3.5 pt-3 border-t border-parchment-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-mono text-xl font-bold text-espresso-900">$${row.price.toFixed(2)}</span>
+                <span class="font-mono text-xs font-bold text-hunter-700">($${row.ppml.toFixed(2)}/ml)</span>
+              </div>
+              <div class="text-xs font-semibold text-espresso-800">${row.store}</div>
+            </div>
+            <a href="${row.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
+              View ↗
+            </a>
+          </div>
+        </div>
+      `).join("");
+
+      if (rows.length > visible.length) {
+        loadWrap.classList.remove("hidden");
+        document.getElementById("decantsLoadMoreBtn").textContent = `Load More (${visible.length} of ${rows.length})`;
+      } else {
+        loadWrap.classList.add("hidden");
+      }
+    }
+
+    function renderCouponsGrid() {
+      const grid = document.getElementById("couponsGrid");
+      grid.innerHTML = ACTIVE_COUPONS.map(c => `
+        <div class="library-card rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-serif text-xl font-bold text-espresso-900">${c.store}</span>
+              <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold">
+                ${c.discount}
+              </span>
+            </div>
+            <p class="text-xs font-medium text-espresso-800 mt-2 leading-relaxed">${c.details}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-parchment-200 flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-parchment-100 border border-parchment-300 text-espresso-900">
+              ${c.code}
+            </span>
+            <div class="flex items-center gap-1.5">
+              ${c.copyText ? `<button onclick="copyCouponCode(this, '${c.copyText}')" class="px-2.5 py-1.5 rounded-lg bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 text-xs font-bold transition">Copy</button>` : ""}
+              <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
+                Visit ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function copyCouponCode(btn, code) {
+      navigator.clipboard.writeText(code);
+      btn.textContent = "Copied ✓";
+      setTimeout(() => btn.textContent = "Copy", 1600);
+    }
+
+    function selectCardSize(event, fragId, sizeIdx) {
+      event.stopPropagation();
+      selectedSizeIndex[fragId] = sizeIdx;
+      if (!document.getElementById("searchResultsSection").classList.contains("hidden")) renderSearchResults();
+      if (activeMainTab === "browse") renderBrowseGrid();
+    }
+
+    function handleSearchInputDebounced() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchDisplayLimit = PAGE_BATCH_SIZE;
+        decantsDisplayLimit = PAGE_BATCH_SIZE;
+        renderSearchResults();
+        if (activeMainTab === "decants") renderDecantsGrid();
+      }, 140);
+    }
+
+    function handleModalImageError() {
+      const thumb = document.querySelector(`[data-modal-thumb-idx="${activeModalImageIndex}"]`);
+      if (thumb) thumb.remove();
+      const remaining = Array.from(document.querySelectorAll("[data-modal-thumb-idx]"));
+      if (remaining.length > 0) {
+        selectModalImage(Number(remaining[0].dataset.modalThumbIdx));
+      } else {
+        document.getElementById("modalGalleryWrap").classList.add("hidden");
+      }
+    }
+
+    function selectModalImage(idx) {
+      const frag = fragrancesById.get(activeModalFragId);
+      const imgs = (frag && frag.images) || [];
+      if (!imgs.length || !imgs[idx]) return;
+      activeModalImageIndex = idx;
+      const mainImg = document.getElementById("modalMainImage");
+      mainImg.alt = `${frag.house} ${frag.name}`;
+      mainImg.src = imgs[idx];
+
+      document.querySelectorAll("[data-modal-thumb-idx]").forEach(btn => {
+        const isSel = Number(btn.dataset.modalThumbIdx) === idx;
+        btn.className = isSel
+          ? "w-12 h-12 rounded-lg bg-parchment-50 border-2 border-brass-600 p-1 overflow-hidden transition"
+          : "w-12 h-12 rounded-lg bg-parchment-50 border border-parchment-300 hover:border-brass-500 p-1 overflow-hidden opacity-75 hover:opacity-100 transition";
+      });
+    }
+
+    function renderModalGallery(frag) {
+      const wrap = document.getElementById("modalGalleryWrap");
+      const strip = document.getElementById("modalThumbStrip");
+      const imgs = collectUniqueImages([], frag.images, 5);
+
+      if (!imgs.length) {
+        wrap.classList.add("hidden");
+        strip.innerHTML = "";
+        return;
+      }
+
+      wrap.classList.remove("hidden");
+      activeModalImageIndex = 0;
+      strip.innerHTML = imgs.map((url, i) => `
+        <button
+          type="button"
+          data-modal-thumb-idx="${i}"
+          onclick="selectModalImage(${i})"
+          class="${i === 0
+            ? "w-12 h-12 rounded-lg bg-parchment-50 border-2 border-brass-600 p-1 overflow-hidden transition"
+            : "w-12 h-12 rounded-lg bg-parchment-50 border border-parchment-300 hover:border-brass-500 p-1 overflow-hidden opacity-75 hover:opacity-100 transition"}"
+        >
+          <img src="${url}" alt="${frag.name} view ${i + 1}" class="w-full h-full object-contain" onerror="this.parentElement.remove()" />
+        </button>
+      `).join("");
+
+      const mainImg = document.getElementById("modalMainImage");
+      mainImg.alt = `${frag.house} ${frag.name}`;
+      mainImg.src = imgs[0];
+    }
+
+    function openDetailModal(fragId, sizeIdx = null) {
+      const frag = fragrancesById.get(fragId);
+      if (!frag) return;
+      activeModalFragId = fragId;
+      if (sizeIdx !== null) selectedSizeIndex[fragId] = sizeIdx;
+      const activeIdx = selectedSizeIndex[fragId] ?? 0;
+      const sz = frag.sizes[activeIdx] || frag.sizes[0];
+      const m = getDealMetrics(frag, sz) || { best: sz.offers[0], offers: sz.offers, avg: sz.rollingAvg, pctBelowAvg: 0 };
+
+      document.getElementById("modalHouse").textContent = frag.house;
+      document.getElementById("modalTier").textContent = frag.tier;
+      document.getElementById("modalTitle").textContent = `${frag.name} (${sz.label})`;
+      renderModalGallery(frag);
+
+      document.getElementById("modalSizePills").innerHTML = frag.sizes.map((s, idx) => `
+        <button onclick="openDetailModal('${frag.id}', ${idx})" class="font-mono px-3 py-1 rounded-lg text-xs font-bold transition ${
+          idx === activeIdx ? "bg-espresso-900 text-parchment-50" : "bg-parchment-100 text-espresso-900 border border-parchment-300"
+        }">${s.label}</button>
+      `).join("");
+
+      document.getElementById("modalHistLow").textContent = `$${sz.histLow}`;
+      document.getElementById("modalBestNow").textContent = `$${m.best.price.toFixed(2)}`;
+      document.getElementById("modalHistAvg").textContent = `$${sz.rollingAvg}`;
+      document.getElementById("modalRetail").textContent = sz.retail > 0 ? `$${sz.retail}` : "Unavailable";
+      document.getElementById("modalSavingsBadge").textContent = m.pctBelowAvg > 0
+        ? `${m.pctBelowAvg}% below tracked avg`
+        : "Current lowest listed price";
+
+      document.getElementById("modalOffersList").innerHTML = m.offers.map((offer, i) => {
+        const ppml = (offer.price / (sz.ml || 100)).toFixed(2);
+        return `
+          <div class="rounded-xl p-3 border ${i === 0 ? "bg-hunter-50/75 border-hunter-700/40" : "bg-parchment-100/75 border-parchment-300/80"} flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                ${i === 0 ? `<span class="px-1.5 py-0.5 rounded bg-hunter-700 text-parchment-50 text-[11px] font-bold uppercase">Lowest</span>` : ""}
+                <span class="text-sm font-bold text-espresso-900">${offer.store}</span>
+                ${offer.isAffiliate ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
+              </div>
+              <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span></div>
+            </div>
+            <div class="flex items-center gap-3 ml-auto">
+              <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
+              ${offer.productUrl && offer.productUrl !== offer.url ? `<a href="${offer.productUrl}" target="_blank" rel="noopener noreferrer" class="text-xs underline">Exact product</a>` : ""}
+              <a href="${offer.url}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
+                Go to Store ↗
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("modalNotes").innerHTML = `<span class="font-bold text-espresso-900">Notes:</span> ` +
+        (frag.notes || []).map(n => `<span class="px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">${n}</span>`).join("");
+
+      updateModalWatchlistBtn();
+      const modal = document.getElementById("detailModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById("detailModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function copyModalDealSummary() {
+      const frag = fragrancesById.get(activeModalFragId);
+      if (!frag) return;
+      const sz = getActiveSizeObj(frag);
+      const m = getDealMetrics(frag, sz);
+      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — Lowest vetted price: $${m.best.price.toFixed(2)} at ${m.best.store} (tracked avg: $${sz.rollingAvg}) → https://inthenose.co`;
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copySummaryBtn");
+      btn.textContent = "Copied ✓";
+      setTimeout(() => btn.textContent = "Copy Summary", 1800);
+    }
+
+    function toggleWatchlist(event, fragId) {
+      event.stopPropagation();
+      if (watchlist.has(fragId)) watchlist.delete(fragId);
+      else watchlist.add(fragId);
+      localStorage.setItem("itn_watchlist", JSON.stringify([...watchlist]));
+      updateWatchlistBadge();
+      if (!document.getElementById("searchResultsSection").classList.contains("hidden")) renderSearchResults();
+      if (activeMainTab === "browse") renderBrowseGrid();
+    }
+
+    function toggleModalWatchlist() {
+      if (!activeModalFragId) return;
+      if (watchlist.has(activeModalFragId)) watchlist.delete(activeModalFragId);
+      else watchlist.add(activeModalFragId);
+      localStorage.setItem("itn_watchlist", JSON.stringify([...watchlist]));
+      updateWatchlistBadge();
+      updateModalWatchlistBtn();
+      if (!document.getElementById("searchResultsSection").classList.contains("hidden")) renderSearchResults();
+      if (activeMainTab === "browse") renderBrowseGrid();
+    }
+
+    function updateModalWatchlistBtn() {
+      const btn = document.getElementById("modalWatchlistBtn");
+      const saved = watchlist.has(activeModalFragId);
+      btn.textContent = saved ? "♥ Saved" : "♡ Save";
+      btn.className = saved
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-oxblood/10 border border-oxblood/25 text-oxblood transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 transition";
+    }
+
+    function updateWatchlistBadge() {
+      document.getElementById("watchlistCount").textContent = watchlist.size;
+      document.getElementById("watchlistHeart").textContent = watchlistOnly ? "♥" : "♡";
+    }
+
+    function toggleWatchlistOnly() {
+      watchlistOnly = !watchlistOnly;
+      browseDisplayLimit = PAGE_BATCH_SIZE;
+      updateWatchlistBadge();
+      switchMainTab("browse");
+    }
+
+    function quickNote(note) {
+      const input = document.getElementById("searchInput");
+      input.value = input.value.toLowerCase() === note.toLowerCase() ? "" : note;
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      decantsDisplayLimit = PAGE_BATCH_SIZE;
+      renderSearchResults();
+      if (activeMainTab === "decants") renderDecantsGrid();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      renderSearchResults();
+      if (activeMainTab === "decants") renderDecantsGrid();
+    }
+
+    function resetAllFilters(e) {
+      if (e) e.preventDefault();
+      document.getElementById("searchInput").value = "";
+      document.getElementById("tierFilter").value = "all";
+      document.getElementById("sizeFilter").value = "all";
+      document.getElementById("storeScopeFilter").value = "all";
+      document.getElementById("sortSelect").value = "pctDesc";
+      watchlistOnly = false;
+      searchDisplayLimit = PAGE_BATCH_SIZE;
+      browseDisplayLimit = PAGE_BATCH_SIZE;
+      decantsDisplayLimit = PAGE_BATCH_SIZE;
+      updateWatchlistBadge();
+      renderSearchResults();
+      renderActiveViews();
+    }
+
+    function openStoresModal() {
+      renderStoresDirectory("all");
+      const m = document.getElementById("storesModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeStoresModal() {
+      const m = document.getElementById("storesModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function renderStoresDirectory(filter) {
+      const list = VETTED_STORES.filter(s => {
+        if (filter === "partner") return s.isAffiliate;
+        if (filter === "other") return !s.isAffiliate;
+        return true;
+      });
+      document.getElementById("storesDirectoryGrid").innerHTML = list.map(s => `
+        <div class="rounded-xl bg-parchment-100/80 border border-parchment-300 p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-espresso-900 truncate">${s.name}</span>
+              ${s.isAffiliate ? `<span class="text-xs font-bold text-brass-700 shrink-0">• ${s.badge}</span>` : ""}
+            </div>
+            <p class="text-xs font-medium text-espresso-700 mt-0.5 truncate">${s.note}</p>
+          </div>
+          <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold shrink-0 transition">
+            Visit ↗
+          </a>
+        </div>
+      `).join("");
+    }
+
+    function exportCatalogJSON() {
+      const blob = new Blob([JSON.stringify({ updatedAt: new Date().toISOString(), fragrances, decants }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "in-the-nose-catalog-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("searchInput").addEventListener("input", handleSearchInputDebounced);
+    document.addEventListener("keydown", e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        document.getElementById("searchInput").focus();
+      }
+      if (e.key === "Escape") {
+        closeDetailModal();
+        closeStoresModal();
+      }
+    });
+
+    function renderActiveViews() {
+      syncStoreCounters();
+      updateWatchlistBadge();
+      renderLedgerStrip();
+      if (activeMainTab === "deals") renderBestDeals();
+      else if (activeMainTab === "browse") renderBrowseGrid();
+      else if (activeMainTab === "decants") renderDecantsGrid();
+      else if (activeMainTab === "coupons") renderCouponsGrid();
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    renderActiveViews();
+    loadLiveCatalog();
+  </script>
+</body>
+</html>
