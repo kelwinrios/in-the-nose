@@ -1,6 +1,6 @@
 import csv
 from html.parser import HTMLParser
-from collections import deque
+from collections import deque, Counter
 from urllib.robotparser import RobotFileParser
 import gzip
 import io
@@ -315,7 +315,7 @@ CJ_NON_FRAGRANCE_RE = re.compile(
     r"\d{2}\s*mm\b|sunglasses|eyeglasses|eyewear|polarized|aviator|cat\s*eye|frames|"
     r"handbag|wallet|tote|crossbody|backpack|pouch|clutch|belt|fountain\s*pen|ballpoint|"
     r"ring|necklace|earrings|pendant|cufflinks|bangle|bracelet|"
-    r"shoe|sneaker|boot|loafer|sandal|scarf|tie|hat|cap|hoodie|sweater|jacket|coat|dress|shirt|"
+    r"shoe|sneaker|boot|loafer|sandal|scarf|tie|hat|hoodie|sweater|jacket|coat|dress|shirt|"
     r"lotion|cream|serum|cleanser|moisturizer|sunscreen|shampoo|conditioner|mascara|lipstick|"
     r"deodorant|aftershave|after\s*shave|shower\s*gel|body\s*wash|body\s*spray|body\s*mist|candle|diffuser|soap|balm"
     r")\b",
@@ -488,6 +488,8 @@ def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0)
 
 def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
     combined = f"{title} {var_title}"
+    if re.search(r"\b(?:used|partial|pre-owned|preowned|refill)\b", combined, re.I):
+        return False
     if NON_FRAGRANCE_RE.search(combined):
         return False
     if DECANT_RE.search(var_title) or (DECANT_RE.search(title) and parse_single_size_ml(var_title) < MIN_BOTTLE_ML):
@@ -509,6 +511,9 @@ def is_strict_cj_fragrance(title: str) -> bool:
 
 def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     raw_norm = strip_accents(raw_title)
+    raw_norm = re.sub(r"\b(?:perfume(?=\s+for)|new\s+no\s+cellophane|no\s+cellophane|brand\s+new|new|with\s+cap|no\s+cap)\b", " ", raw_norm, flags=re.I)
+    if house.lower() in {"dolce & gabbana", "jean paul gaultier", "chanel", "versace", "giorgio armani"}:
+        raw_norm = re.sub(r"\b(?:pour homme|for men|for him|mens|men's)\b", " MasculineRelease ", raw_norm, flags=re.I)
     clean = re.sub(r"[()\[\]]", " ", raw_norm)
 
     if house:
@@ -539,6 +544,10 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     clean = re.sub(r"\s+", " ", clean).strip()
     clean = re.sub(r"\b(For Her)(?:\s+\1)+\b", r"\1", clean, flags=re.IGNORECASE)
 
+    clean = clean.replace("MasculineRelease", "For Him")
+    clean = re.sub(r"\b(EDP|EDT|Cologne|Extrait)(?:\s+\1)+\b", r"\1", clean, flags=re.I)
+    if house.lower() == "chanel" and re.match(r"bleu de(?:\s|$)", clean, re.I):
+        clean = re.sub(r"^bleu de\b", "Bleu de Chanel", clean, flags=re.I)
     if house.lower() == "creed":
         clean = canonical_aventus(clean)
     display_name = clean or raw_title
@@ -591,7 +600,7 @@ def _merge_two_size_maps(dst_sizes: dict, src_sizes: dict):
 
 def canonical_aventus(name):
     t = re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
-    t = re.sub(r"\b(?:edp|eau de parfum)\b", " ", t)
+    t = re.sub(r"\b(?:edp|eau de parfum|perfume|new)\b", " ", t)
     t = re.sub(r"\s+", " ", t).strip()
     return {"aventus": "Aventus", "aventus cologne": "Aventus Cologne",
             "absolu aventus": "Absolu Aventus", "aventus absolu": "Absolu Aventus",
@@ -643,6 +652,7 @@ def fetch_cj_products():
     bottles = []
     decants = []
     keywords_list = [
+        "",
         "eau de parfum", "eau de toilette", "extrait de parfum",
         "cologne spray", "perfume spray", "fragrance",
         "creed fragrance", "aventus", "parfums de marly", "xerjoff", "tom ford fragrance", "creed aventus", "absolu aventus", "aventus cologne", "aventus for her",
@@ -654,13 +664,16 @@ def fetch_cj_products():
         adv_decants = 0
         partner_filter = f'partnerIds: ["{adv_id}"],' if adv_id else ""
 
+        rejected = Counter()
+        seen_cj = set()
         for kw in keywords_list:
+            keyword_filter = f'keywords: "{kw}",' if kw else ""
             query = f"""
             {{
               products(
                 companyId: "{company_id}",
                 {partner_filter}
-                keywords: "{kw}",
+                {keyword_filter}
                 limit: 100
               ) {{
                 resultList {{
@@ -706,6 +719,7 @@ def fetch_cj_products():
             products_node = (data.get("data") or {}).get("products") or {}
             results = products_node.get("resultList") or []
 
+            print(f"[CJ API][{adv_id}] query={kw or 'advertiser-only'} raw={len(results)}")
             for item in results:
                 title = (item.get("title") or "").strip()
                 raw_brand = (item.get("brand") or "").strip()
@@ -725,8 +739,12 @@ def fetch_cj_products():
                     else:
                         continue
 
-                if adv_id_item not in {"2746548", "7287203"} or not is_strict_cj_fragrance(title):
+                if adv_id_item != adv_id or not is_strict_cj_fragrance(title):
+                    rejected["advertiser_or_title"] += 1
                     continue
+                fingerprint = (adv_id_item, title, link, str(item.get("price")), str(item.get("salePrice")))
+                if fingerprint in seen_cj: continue
+                seen_cj.add(fingerprint)
 
                 try:
                     reg_price = float(((item.get("price") or {}).get("amount")) or 0)
@@ -764,7 +782,7 @@ def fetch_cj_products():
                     })
                     adv_decants += 1
                 elif is_valid_full_bottle(title, "", size_ml, price, tier):
-                    retail = round(reg_price) if reg_price > price else round(price * 1.35)
+                    retail = round(reg_price) if reg_price > price else 0
                     bottles.append({
                         "slug": slug,
                         "name": clean_name,
@@ -786,6 +804,7 @@ def fetch_cj_products():
                     adv_bottles += 1
             time.sleep(0.25)
 
+        print(f"[CJ API][{adv_id}] unique={len(seen_cj)} rejected={dict(rejected)}")
         print(f"[CJ API][Advertiser {adv_id or 'ALL'}] Collected {adv_bottles} fragrances & {adv_decants} samples")
 
     print(f"[CJ API Total] Collected {len(bottles)} full bottles and {len(decants)} samples")
@@ -803,12 +822,16 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
     tags_raw = prod.get("tags", [])
     if isinstance(tags_raw, str):
         tags_raw = [x.strip() for x in tags_raw.split(",")]
-    notes = clean_shopify_tags(tags_raw)
+    notes = []
     prod_images = extract_shopify_images(prod, limit=4)
     product_url = build_store_url(cfg, handle)
     tier = classify_tier(house)
 
+    seen_variants = set()
     for var in (prod.get("variants") or []):
+        vid = var.get("id")
+        if vid is not None and vid in seen_variants: continue
+        if vid is not None: seen_variants.add(vid)
         if not var.get("available", False):
             continue
         try:
@@ -821,6 +844,8 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
         compare_at = round(raw_compare_at * fx_multiplier, 2)
 
         var_title = (var.get("title") or "").strip()
+        direct_url = f"https://{cfg['domain']}/products/{handle}" + (f"?variant={vid}" if vid else "")
+        product_url = build_store_url(cfg, handle + (f"?variant={vid}" if vid else ""))
         combined_text = f"{title} {var_title}".lower()
         size_ml = resolve_variant_size_ml(title, var_title, price)
         if size_ml <= 0:
@@ -843,6 +868,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "store": cfg["name"],
                     "isAffiliate": cfg["is_affiliate"],
                     "url": product_url,
+                    "productUrl": direct_url,
                 }
             })
         elif is_valid_full_bottle(title, var_title, size_ml, price, tier):
@@ -855,13 +881,14 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                 "images": prod_images,
                 "size_ml": size_ml,
                 "is_tester": is_tester,
-                "retail": round(compare_at) if compare_at > price else round(price * 1.32),
+                "retail": round(compare_at) if compare_at > price else 0,
                 "offer": {
                     "store": cfg["name"],
                     "price": price,
                     "isAffiliate": cfg["is_affiliate"],
                     "badge": cfg["badge"],
                     "url": product_url,
+                    "productUrl": direct_url,
                 }
             })
 
@@ -915,8 +942,10 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
     decants = []
     fx_multiplier = cad_to_usd if cfg.get("currency") == "CAD" else 1.0
     preferred_endpoint = None
+    seen_products = set()
+    seen_pages = set()
 
-    for page in range(1, 45):
+    for page in range(1, 201):
         candidates = (
             [preferred_endpoint.format(page=page)]
             if preferred_endpoint
@@ -948,10 +977,19 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
         if not products:
             break
 
+        signature = tuple(sorted(str(p.get("id") or p.get("handle")) for p in products))
+        if signature in seen_pages:
+            print(f"[{cfg['name']}] Repeated page {page}; stopping")
+            break
+        seen_pages.add(signature)
         for prod in products:
+            pid = prod.get("id") or prod.get("handle")
+            if not pid or pid in seen_products: continue
+            seen_products.add(pid)
             _ingest_shopify_product(prod, cfg, fx_multiplier, bottles, decants)
         time.sleep(0.25)
 
+    print(f"[{cfg['name']}] unique products={len(seen_products)} pages={len(seen_pages)}")
     if len(bottles) == 0 and len(decants) == 0:
         fetch_shopify_via_predictive_search(cfg, fx_multiplier, bottles, decants)
     if not bottles and not decants:
@@ -1053,7 +1091,7 @@ def fetch_feed_only_stores():
                     "images": images,
                     "size_ml": size_ml,
                     "is_tester": is_tester,
-                    "retail": round(reg_price) if reg_price > price else round(price * 1.32),
+                    "retail": round(reg_price) if reg_price > price else 0,
                     "offer": {
                         "store": scfg["name"],
                         "price": round(price, 2),
@@ -1156,6 +1194,13 @@ def scrape_public_store(cfg):
                 link = urllib.parse.urljoin(u, href).split("#")[0]
                 if allowed(link) and any(k in urllib.parse.urlsplit(link).path.lower() for k in cfg.get("url_include", ("/product",))): urls[link] = None
         except Exception as exc: print(f"[{cfg['name']}] discovery {u}: {exc}")
+    def product_candidate(u):
+        path = urllib.parse.urlsplit(u).path.lower()
+        if re.match(r"^/[a-z]{2}(?:-[a-z]{2})?/products/", path): return False
+        if urllib.parse.urlsplit(u).query: return False
+        if path.endswith("/products.html"): return False
+        return any(k in path for k in cfg.get("url_include", ("/product",))) and path.strip("/") != ""
+    urls = {u: None for u in urls if product_candidate(u)}
     def priority(u):
         t = u.lower()
         return (0 if "aventus" in t else 1 if any(x in t for x in ("creed", "xerjoff", "marly", "tom-ford", "dior")) else 2, 0 if any(k in t for k in cfg.get("url_include", ())) else 1, u)
@@ -1190,7 +1235,7 @@ def scrape_public_store(cfg):
                     offer = {"store": cfg["name"], "price": round(price,2), "isAffiliate": False, "badge": "Vetted", "url": link}
                     common = {"slug": slug, "name": name, "house": house, "notes": ["Verified Stock"], "images": images}
                     if is_valid_full_bottle(title, variant, ml, price, classify_tier(house)):
-                        bottles.append({**common, "tier": classify_tier(house), "size_ml": ml, "is_tester": "tester" in (title+variant).lower(), "retail": round(price), "offer": offer})
+                        bottles.append({**common, "tier": classify_tier(house), "size_ml": ml, "is_tester": "tester" in (title+variant).lower(), "retail": 0, "offer": offer})
                     elif 1 <= ml <= MAX_DECANT_ML and 4 <= price <= 85:
                         decants.append({**common, "slug": "decant-"+slug, "option": {**offer, "ml": ml, "label": f"{ml}ml Sample"}})
         except Exception as exc:
@@ -1358,8 +1403,12 @@ def build_catalog():
                 "options": opts,
             })
 
-    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(history, f, indent=2)
+    # Preserve old history keys; changed identities start fresh.
+    if os.path.exists(OUTPUT_FILE):
+        with open(OUTPUT_FILE, encoding="utf-8") as f: previous = json.load(f)
+        old_count = len(previous.get("fragrances", []))
+        if old_count and len(final_fragrances) < old_count * 0.7:
+            raise RuntimeError("Catalog quality gate: more than 30% of cards lost; previous files retained")
 
     payload = {
         "updatedAt": datetime.now(timezone.utc).isoformat(),
@@ -1369,8 +1418,13 @@ def build_catalog():
         "fragrances": final_fragrances,
         "decants": final_decants,
     }
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(payload, f, separators=(",", ":"))
+    payload["schemaVersion"] = 2
+    for path, data in ((HISTORY_FILE, history), (OUTPUT_FILE, payload)):
+        with open(path + ".tmp", "w", encoding="utf-8") as f: json.dump(data, f, separators=(",", ":"))
+    for path in (HISTORY_FILE, OUTPUT_FILE): os.replace(path + ".tmp", path)
+    print("[Audit] multi-store same-size cards:", sum(any(len(z["offers"]) > 1 for z in f["sizes"]) for f in final_fragrances))
+    for f in final_fragrances:
+        if f["house"].lower() == "creed" and "aventus" in f["name"].lower(): print("[Aventus audit]", f["name"], [(z["label"], [o["store"] for o in z["offers"]]) for z in f["sizes"]])
 
     print("\n=== STORE COVERAGE REPORT (18 vetted stores) ===")
     sample_counts = {st: sum(o["store"] == st for d in final_decants for o in d["options"]) for st in ALL_18_STORES}
