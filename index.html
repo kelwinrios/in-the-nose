@@ -783,12 +783,13 @@
     function normalizeOffer(o) {
       const storeName = (o.store || "").trim();
       const mapped = STORE_MAP[storeName];
+      const keepOfferUrl = typeof o.url === "string" && o.url.startsWith("http");
       if (mapped) {
         return {
           ...o,
           isAffiliate: mapped.isAffiliate,
           badge: mapped.badge,
-          url: mapped.url
+          url: keepOfferUrl ? o.url : mapped.url
         };
       }
       return o;
