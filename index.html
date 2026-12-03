@@ -931,7 +931,7 @@
               ...s,
               offers: (s.offers || [])
                 .filter(o => Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
-                .map(normalizeOffer).sort((a,b) => a.price-b.price)
+                .map(normalizeOffer).sort((a,b) => Number(!!a.stale)-Number(!!b.stale) || a.price-b.price)
             }))
             .filter(s => s.offers.length > 0);
           return { ...frag, sizes: validSizes };
@@ -981,7 +981,8 @@
 
     async function loadLiveCatalog() {
       try {
-        const res = await fetch("./catalog.json", { cache: "no-cache" });
+        let res = await fetch("./bottles.json", { cache: "no-cache" });
+        if (!res.ok) res = await fetch("./catalog.json", { cache: "no-cache" });
         if (!res.ok) throw new Error("Catalog unavailable");
         const payload = await res.json();
         if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
@@ -991,13 +992,22 @@
             fragrancesById = new Map(fragrances.map(f => [f.id, f]));
             const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
             document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
-            document.getElementById("syncStatusText").textContent = `Live Feed (${Object.values(payload.storeCounts || {}).filter(n => n > 0).length}/18 stores • ${fragrances.length} bottles • Synced ${dt})`;
+            document.getElementById("syncStatusText").textContent = `${payload.degradedStores?.length ? "Partial sync" : "Live Feed"} (${Object.values(payload.freshStoreCounts || payload.storeCounts || {}).filter(n => n > 0).length}/18 stores • ${fragrances.length} bottles • Synced ${dt})`;
             renderActiveViews();
             renderSearchResults();
           }
         }
-        if (payload && Array.isArray(payload.decants) && payload.decants.length > 0) {
-          decants = payload.decants.map(d => ({
+        if (Array.isArray(payload.decants)) installDecants(payload.decants);
+        else if (activeMainTab === "decants") await ensureDecants();
+      } catch (e) {
+        document.getElementById("syncStatusText").textContent = "Catalog unavailable — try refreshing";
+      }
+    }
+    let decantsReady = false, decantsLoading = null;
+    function installDecants(items) {
+        decantsReady = true;
+        {
+          decants = items.map(d => ({
             ...d,
             notes: cleanDisplayNotes(d.notes),
             images: collectUniqueImages([], d.images, 4),
@@ -1008,9 +1018,15 @@
           })).filter(d => d.options.length > 0);
           if (activeMainTab === "decants") renderDecantsGrid();
         }
-      } catch (e) {
-        document.getElementById("syncStatusText").textContent = "Catalog unavailable — try refreshing";
-      }
+    }
+    async function ensureDecants() {
+      if (decantsReady) return;
+      if (!decantsLoading) decantsLoading = (async()=>{
+        try { const r=await fetch("./decants.json",{cache:"no-cache"}); if(!r.ok) throw Error(); const p=await r.json(); installDecants(p.decants || []); }
+        catch(e) { document.getElementById("decantsGrid").textContent="Decants unavailable — try again"; }
+        finally { decantsLoading=null; }
+      })();
+      return decantsLoading;
     }
 
     function renderLedgerStrip() {
@@ -1026,7 +1042,7 @@
           counts[h] = (counts[h] || 0) + 1;
         }
         const sz = f.sizes[0];
-        if (sz && sz.offers.length) {
+        if (sz && sz.offers.length && !sz.offers[0].stale) {
           const best = sz.offers[0].price;
           const avg = sz.rollingAvg || best;
           const pct = avg > 0 ? Math.round(((avg - best) / avg) * 100) : 0;
@@ -1089,7 +1105,7 @@
       if (!offers.length) return null;
       const best = offers[0];
       const avg = sizeObj.rollingAvg || best.price;
-      const pctBelowAvg = avg > 0 ? Math.round(((avg - best.price) / avg) * 100) : 0;
+      const pctBelowAvg = !best.stale && avg > 0 ? Math.round(((avg - best.price) / avg) * 100) : 0;
       const ppml = best.price / (sizeObj.ml || 100);
       return { best, offers, avg, pctBelowAvg, ppml, ppmlStr: ppml.toFixed(2) };
     }
@@ -1140,7 +1156,7 @@
           <div class="mt-4 pt-3.5 border-t border-parchment-200 space-y-3">
             <div class="flex items-baseline justify-between gap-2">
               <div>
-                <span class="text-[11px] uppercase tracking-wider font-bold text-espresso-700 block">Lowest Price</span>
+                <span class="text-[11px] uppercase tracking-wider font-bold text-espresso-700 block">${m.best.stale ? "Last-known price (stale)" : "Lowest current price"}</span>
                 <div class="flex items-baseline gap-2">
                   <span class="font-mono text-[26px] font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
                   <span class="font-mono text-xs font-semibold text-espresso-800">($${m.ppmlStr}/ml)</span>
@@ -1148,7 +1164,7 @@
               </div>
               <div class="text-right">
                 <span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold">
-                  ${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% below avg" : "At avg"}
+                  ${m.best.stale ? "Not refreshed" : m.pctBelowAvg > 0 ? m.pctBelowAvg + "% below avg" : "At avg"}
                 </span>
                 <div class="text-xs text-espresso-700 font-medium mt-0.5">
                   Avg <span class="font-mono font-bold">$${m.avg}</span> • ${sz.retail > 0 ? `<span class="font-mono">Ref. $${sz.retail}</span>` : ""}
@@ -1264,7 +1280,7 @@
           const sz = frag.sizes[idx];
           if (sz.ml < MIN_BOTTLE_ML) continue;
           const metrics = getDealMetrics(frag, sz, scope);
-          if (!metrics) continue;
+          if (!metrics || metrics.best.stale) continue;
           if (activeDealTab === "under120" && metrics.best.price > 120) continue;
           if (activeDealTab === "partner" && !metrics.best.isAffiliate) continue;
           const score = activeDealTab === "pct"
@@ -1403,6 +1419,7 @@
     }
 
     function renderDecantsGrid() {
+      if (!decantsReady) { ensureDecants(); return; }
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const sizeFilter = document.getElementById("decantSizeFilter").value;
       const sort = document.getElementById("decantSortSelect").value;
@@ -1460,7 +1477,7 @@
                 <span class="font-mono text-xl font-bold text-espresso-900">$${row.price.toFixed(2)}</span>
                 <span class="font-mono text-xs font-bold text-hunter-700">($${row.ppml.toFixed(2)}/ml)</span>
               </div>
-              <div class="text-xs font-semibold text-espresso-800">${row.store}</div>
+              <div class="text-xs font-semibold text-espresso-800">${row.store}${row.stale ? " · Last-known (stale)" : ""}</div>
             </div>
             <a href="${row.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
               View ↗
@@ -1608,10 +1625,10 @@
       `).join("");
 
       document.getElementById("modalHistLow").textContent = `$${sz.histLow}`;
-      document.getElementById("modalBestNow").textContent = `$${m.best.price.toFixed(2)}`;
+      document.getElementById("modalBestNow").textContent = `$${m.best.price.toFixed(2)}${m.best.stale ? " (stale)" : ""}`;
       document.getElementById("modalHistAvg").textContent = `$${sz.rollingAvg}`;
       document.getElementById("modalRetail").textContent = sz.retail > 0 ? `$${sz.retail}` : "Unavailable";
-      document.getElementById("modalSavingsBadge").textContent = m.pctBelowAvg > 0
+      document.getElementById("modalSavingsBadge").textContent = m.best.stale ? "Last-known price — availability unverified" : m.pctBelowAvg > 0
         ? `${m.pctBelowAvg}% below tracked avg`
         : "Current lowest listed price";
 
@@ -1621,8 +1638,8 @@
           <div class="rounded-xl p-3 border ${i === 0 ? "bg-hunter-50/75 border-hunter-700/40" : "bg-parchment-100/75 border-parchment-300/80"} flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
-                ${i === 0 ? `<span class="px-1.5 py-0.5 rounded bg-hunter-700 text-parchment-50 text-[11px] font-bold uppercase">Lowest</span>` : ""}
-                <span class="text-sm font-bold text-espresso-900">${offer.store}</span>
+                ${i === 0 && !offer.stale ? `<span class="px-1.5 py-0.5 rounded bg-hunter-700 text-parchment-50 text-[11px] font-bold uppercase">Lowest</span>` : ""}
+                <span class="text-sm font-bold text-espresso-900">${offer.store}${offer.stale ? " · Last-known (stale)" : ""}</span>
                 ${offer.isAffiliate ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
               </div>
               <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span></div>
@@ -1658,7 +1675,7 @@
       if (!frag) return;
       const sz = getActiveSizeObj(frag);
       const m = getDealMetrics(frag, sz);
-      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — Lowest vetted price: $${m.best.price.toFixed(2)} at ${m.best.store} (tracked avg: $${sz.rollingAvg}) → https://inthenose.co`;
+      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — ${m.best.stale ? "Last-known price (stale)" : "Lowest vetted price"}: $${m.best.price.toFixed(2)} at ${m.best.store} (tracked avg: $${sz.rollingAvg}) → https://inthenose.co`;
       navigator.clipboard.writeText(text);
       const btn = document.getElementById("copySummaryBtn");
       btn.textContent = "Copied ✓";
