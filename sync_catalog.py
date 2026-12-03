@@ -35,6 +35,7 @@ ALL_17_STORES = [
     "ScentsAngel",
     "MaxAroma",
     "Fragrance.com",
+    "Maple Prime",
 ]
 
 BOT_HEADERS = {
@@ -105,6 +106,16 @@ AFFILIATE_CONFIG = {
         "is_affiliate": True,
         "badge": "$5 Off Link",
         "url_template": "https://i.refs.cc/nc1G0t2Q",
+        "append_to_product": False,
+        "shopify": True,
+        "currency": "USD",
+    },
+    "mapleprime": {
+        "name": "Maple Prime",
+        "domain": "mapleprime.com",
+        "is_affiliate": True,
+        "badge": "5% Off Link",
+        "url_template": "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program",
         "append_to_product": False,
         "shopify": True,
         "currency": "USD",
@@ -251,8 +262,8 @@ STORE_VENDOR_NAMES = {
     "fragflex", "perfumeonline", "aura fragrance", "venba fragrance",
     "fragrance nevaeh", "fragrancelord", "scentsangel", "jomashop",
     "fragranceshop", "the perfume spot", "maxaroma", "fragrance.com",
-    "ediscountperfumes", "fragrance house", "designer house", "default",
-    "warehouse", "store", "perfume", "fragrance", "niche"
+    "ediscountperfumes", "maple prime", "fragrance house", "designer house",
+    "default", "warehouse", "store", "perfume", "fragrance", "niche"
 }
 
 KNOWN_HOUSES = sorted(
@@ -1502,7 +1513,7 @@ def build_catalog():
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(payload, f, separators=(",", ":"))
 
-    print("\n=== 17-STORE COVERAGE REPORT ===")
+    print("\n=== STORE COVERAGE REPORT ===")
     for st in ALL_17_STORES:
         cnt = store_offer_counts.get(st, 0)
         status = "OK" if cnt > 0 else "0 OFFERS"
