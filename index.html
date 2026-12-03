@@ -900,75 +900,25 @@
     }
 
     function mergeDuplicateEntries(list) {
-      const cleanedItems = list.map(rawFrag => {
-        const cleanName = canonicalizeFragName(rawFrag.house, rawFrag.name);
-        const notes = cleanDisplayNotes(rawFrag.notes);
-        const id = canonicalSlug(rawFrag.house, cleanName);
-        const sigs = getCanonicalTokenSets(rawFrag.house, cleanName);
-        return {
-          ...rawFrag,
-          id,
-          name: cleanName,
-          notes,
-          images: collectUniqueImages([], rawFrag.images, 5),
-          _searchHay: `${rawFrag.house} ${cleanName} ${rawFrag.tier} ${notes.join(" ")}`.toLowerCase(),
-          _sigs: sigs,
-          sizes: (rawFrag.sizes || []).map(s => ({ ...s, offers: [...(s.offers || [])].sort((a, b) => a.price - b.price) }))
-        };
-      });
-
-      const exactMap = new Map();
-      cleanedItems.forEach(item => {
-        const key = item._sigs.fullSig;
-        if (!exactMap.has(key)) exactMap.set(key, []);
-        exactMap.get(key).push(item);
-      });
-
-      const pass1Merged = [];
-      for (const group of exactMap.values()) {
-        const ordered = [...group].sort((a, b) => {
-          const aHer = /\bFor Her\b/i.test(a.name) ? 0 : 1;
-          const bHer = /\bFor Her\b/i.test(b.name) ? 0 : 1;
-          return (aHer - bHer) || (a.name.length - b.name.length) || a.id.localeCompare(b.id);
-        });
-        const primary = ordered[0];
-        const combined = { ...primary, images: [...primary.images], sizes: [] };
-        ordered.forEach(src => absorbSizes(combined, src));
-        pass1Merged.push(combined);
-      }
-
-      const coreMap = new Map();
-      pass1Merged.forEach(item => {
-        const key = item._sigs.coreSig;
-        if (!coreMap.has(key)) coreMap.set(key, []);
-        coreMap.get(key).push(item);
-      });
-
-      const finalMerged = [];
-      for (const items of coreMap.values()) {
-        const allConcs = new Set();
-        items.forEach(it => it._sigs.concSet.forEach(c => allConcs.add(c)));
-
-        if (items.length > 1 && allConcs.size <= 1) {
-          const ordered = [...items].sort((a, b) => {
-            const aBare = a._sigs.concSet.size === 0 ? 0 : 1;
-            const bBare = b._sigs.concSet.size === 0 ? 0 : 1;
-            return (aBare - bBare) || (a.name.length - b.name.length) || a.id.localeCompare(b.id);
-          });
-          const primary = ordered[0];
-          const combined = { ...primary, images: [...primary.images], sizes: [] };
-          ordered.forEach(src => absorbSizes(combined, src));
-          combined.sizes.sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
-          finalMerged.push(combined);
-        } else {
-          items.forEach(it => {
-            it.sizes.sort((a, b) => Number(Boolean(a.isTester)) - Number(Boolean(b.isTester)) || (b.ml - a.ml));
-            finalMerged.push(it);
-          });
+      const merged = new Map();
+      for (const raw of list) {
+        let name = raw.name;
+        let id = raw.id || canonicalSlug(raw.house, name);
+        if (String(raw.house).toLowerCase() === "creed") {
+          const key = canonicalizeFragName(raw.house, name).toLowerCase()
+            .replace(/\bedp\b/g, " ").replace(/\s+/g, " ").trim();
+          const aliases = {"aventus":"Aventus", "aventus cologne":"Aventus Cologne", "absolu aventus":"Absolu Aventus", "aventus absolu":"Absolu Aventus", "aventus for her":"Aventus For Her"};
+          if (Object.hasOwn(aliases, key)) { name = aliases[key]; id = canonicalSlug(raw.house, name); }
         }
+        if (!merged.has(id)) {
+          const notes = cleanDisplayNotes(raw.notes);
+          merged.set(id, {...raw, id, name, notes, images: [], sizes: [],
+            _searchHay: `${raw.house} ${name} ${raw.tier} ${notes.join(" ")}`.toLowerCase()});
+        }
+        absorbSizes(merged.get(id), raw);
       }
-
-      return finalMerged;
+      for (const item of merged.values()) item.sizes.sort((a,b) => Number(Boolean(a.isTester))-Number(Boolean(b.isTester)) || b.ml-a.ml);
+      return [...merged.values()];
     }
 
     function sanitizeFragrances(list) {
