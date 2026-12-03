@@ -283,8 +283,8 @@ CJ_NON_FRAGRANCE_RE = re.compile(
     re.IGNORECASE,
 )
 
-CJ_FRAGRANCE_SIGNAL_RE = re.compile(
-    r"\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|extrait\s+de\s+parfum|parfum\s+extrait|parfum|cologne|fragrance|edp|edt|edc)\b|(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)\b)",
+CJ_FRAGRANCE_WORD_RE = re.compile(
+    r"\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|extrait\s+de\s+parfum|parfum\s+extrait|parfum|cologne|fragrance|edp|edt|edc|extrait)\b",
     re.IGNORECASE,
 )
 
@@ -468,10 +468,7 @@ def is_strict_cj_fragrance(title: str) -> bool:
         return False
     if NON_FRAGRANCE_RE.search(title) or CJ_NON_FRAGRANCE_RE.search(title):
         return False
-    if not CJ_FRAGRANCE_SIGNAL_RE.search(title):
-        return False
-    has_volume = bool(re.search(r"\b\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)\b", title, re.IGNORECASE))
-    return has_volume
+    return bool(CJ_FRAGRANCE_WORD_RE.search(title))
 
 
 def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
@@ -775,7 +772,7 @@ def fetch_cj_products():
                 if price <= 0 or price > 3000:
                     continue
 
-                size_ml = resolve_variant_size_ml(title, "", 0.0)
+                size_ml = resolve_variant_size_ml(title, "", price)
                 if size_ml <= 0:
                     continue
 
