@@ -536,6 +536,24 @@ def get_canonical_token_sets(house: str, name: str):
     return h_key, full_sig, core_tokens, conc_found
 
 
+def _merge_two_size_maps(dst_sizes: dict, src_sizes: dict):
+    for s_key, s_bucket in src_sizes.items():
+        if s_key not in dst_sizes:
+            dst_sizes[s_key] = {
+                "ml": s_bucket["ml"],
+                "label": s_bucket["label"],
+                "isTester": s_bucket["isTester"],
+                "retail": s_bucket["retail"],
+                "offers_by_store": dict(s_bucket["offers_by_store"]),
+            }
+        else:
+            dst_b = dst_sizes[s_key]
+            dst_b["retail"] = max(dst_b["retail"], s_bucket["retail"])
+            for store, offer in s_bucket["offers_by_store"].items():
+                if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
+                    dst_b["offers_by_store"][store] = offer
+
+
 def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
     exact_groups = {}
     for slug, item in grouped_bottles.items():
@@ -558,21 +576,7 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
         combined_images = []
         for src in ordered:
             add_unique_images(combined_images, src.get("images", []), limit=5)
-            for s_key, s_bucket in src["sizes_map"].items():
-                if s_key not in combined_sizes:
-                    combined_sizes[s_key] = {
-                        "ml": s_bucket["ml"],
-                        "label": s_bucket["label"],
-                        "isTester": s_bucket["isTester"],
-                        "retail": s_bucket["retail"],
-                        "offers_by_store": dict(s_bucket["offers_by_store"]),
-                    }
-                else:
-                    dst_b = combined_sizes[s_key]
-                    dst_b["retail"] = max(dst_b["retail"], s_bucket["retail"])
-                    for store, offer in s_bucket["offers_by_store"].items():
-                        if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
-                            dst_b["offers_by_store"][store] = offer
+            _merge_two_size_maps(combined_sizes, src["sizes_map"])
 
         _, _, core_sig, conc_set = get_canonical_token_sets(keeper["house"], keeper["name"])
         step1_items.append({
@@ -612,21 +616,7 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
             combined_images = []
             for src in ordered:
                 add_unique_images(combined_images, src.get("images", []), limit=5)
-                for s_key, s_bucket in src["sizes_map"].items():
-                    if s_key not in combined_sizes:
-                        combined_sizes[s_key] = {
-                            "ml": s_bucket["ml"],
-                            "label": s_bucket["label"],
-                            "isTester": s_bucket["isTester"],
-                            "retail": s_bucket["retail"],
-                            "offers_by_store": dict(s_bucket["offers_by_store"]),
-                        }
-                    else:
-                        dst_b = combined_sizes[s_key]
-                        dst_b["retail"] = max(dst_b["retail"], s_bucket["retail"])
-                        for store, offer in s_bucket["offers_by_store"].items():
-                            if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
-                                dst_b["offers_by_store"][store] = offer
+                _merge_two_size_maps(combined_sizes, src["sizes_map"])
 
             merged[keeper["id"]] = {
                 "id": keeper["id"],
@@ -639,15 +629,19 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
             }
         else:
             for it in items:
-                merged[it["id"]] = {
-                    "id": it["id"],
-                    "name": it["name"],
-                    "house": it["house"],
-                    "tier": it["tier"],
-                    "notes": it["notes"],
-                    "images": it["images"],
-                    "sizes_map": it["sizes_map"],
-                }
+                fid = it["id"]
+                if fid not in merged:
+                    merged[fid] = {
+                        "id": fid,
+                        "name": it["name"],
+                        "house": it["house"],
+                        "tier": it["tier"],
+                        "notes": it["notes"],
+                        "images": list(it["images"]),
+                        "sizes_map": {},
+                    }
+                add_unique_images(merged[fid]["images"], it["images"], limit=5)
+                _merge_two_size_maps(merged[fid]["sizes_map"], it["sizes_map"])
 
     return merged
 
@@ -910,7 +904,6 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
 
 
 def fetch_shopify_via_predictive_search(cfg: dict, fx_multiplier: float, bottles: list, decants: list):
-    """Fallback for Shopify stores blocking /products.json (e.g., Venba) via /search/suggest.json."""
     terms = [
         "creed", "marly", "xerjoff", "tom ford", "nishane", "initio", "amouage",
         "dior", "versace", "armani", "ysl", "prada", "valentino", "parfum",
