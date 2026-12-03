@@ -1,6 +1,5 @@
 import csv
 import gzip
-import html
 import io
 import json
 import os
@@ -36,11 +35,9 @@ ALL_17_STORES = [
     "Fragrance.com",
 ]
 
-BROWSER_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Cache-Control": "no-cache",
+BOT_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; InTheNoseCatalogSync/1.0; +https://inthenose.co)",
+    "Accept": "application/json,*/*;q=0.8",
 }
 
 AFFILIATE_CONFIG = {
@@ -156,47 +153,11 @@ AFFILIATE_CONFIG = {
     },
 }
 
-NON_SHOPIFY_STORES = [
-    {
-        "name": "MaxAroma",
-        "domain": "www.maxaroma.com",
-        "sitemaps": ["https://www.maxaroma.com/sitemap.xml", "https://www.maxaroma.com/sitemap_index.xml"],
-        "feed_env": "MAXAROMA_FEED_URL",
-        "url_include": ("/fragrance/", "/product/"),
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "default_url": "https://www.maxaroma.com",
-    },
-    {
-        "name": "The Perfume Spot",
-        "domain": "theperfumespot.com",
-        "sitemaps": ["https://theperfumespot.com/sitemap.xml", "https://theperfumespot.com/xmlsitemap.php"],
-        "feed_env": "PERFUMESPOT_FEED_URL",
-        "url_include": (".html", "/product", "-by-"),
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "default_url": "https://theperfumespot.com",
-    },
-    {
-        "name": "EdiscountPerfumes",
-        "domain": "ediscountperfumes.com",
-        "sitemaps": ["https://ediscountperfumes.com/sitemap.xml", "https://ediscountperfumes.com/xmlsitemap.php"],
-        "feed_env": "EDISCOUNT_FEED_URL",
-        "url_include": (".html", "/product", "-by-", "-oz-"),
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "default_url": "https://ediscountperfumes.com",
-    },
-    {
-        "name": "Fragrance.com",
-        "domain": "www.fragrance.com",
-        "sitemaps": ["https://www.fragrance.com/sitemap.xml", "https://www.fragrance.com/sitemap_index.xml"],
-        "feed_env": "FRAGRANCECOM_FEED_URL",
-        "url_include": ("/product/", "/cologne/", "/perfume/"),
-        "is_affiliate": False,
-        "badge": "Vetted",
-        "default_url": "https://www.fragrance.com",
-    },
+FEED_ONLY_STORES = [
+    {"name": "MaxAroma", "feed_env": "MAXAROMA_FEED_URL", "default_url": "https://www.maxaroma.com"},
+    {"name": "The Perfume Spot", "feed_env": "PERFUMESPOT_FEED_URL", "default_url": "https://theperfumespot.com"},
+    {"name": "EdiscountPerfumes", "feed_env": "EDISCOUNT_FEED_URL", "default_url": "https://ediscountperfumes.com"},
+    {"name": "Fragrance.com", "feed_env": "FRAGRANCECOM_FEED_URL", "default_url": "https://www.fragrance.com"},
 ]
 
 BRAND_ALIASES = {
@@ -316,7 +277,7 @@ def build_store_url(cfg: dict, handle: str = "") -> str:
 
 
 def _read_url_bytes(url: str, timeout: int = 25) -> bytes:
-    req = urllib.request.Request(url, headers=BROWSER_HEADERS)
+    req = urllib.request.Request(url, headers=BOT_HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         raw = resp.read()
         if url.endswith(".gz") or raw[:2] == b"\x1f\x8b":
@@ -689,7 +650,7 @@ def fetch_cj_products():
 
     print(f"[CJ API] Secrets present -> token={bool(token)}, company_id={bool(company_id)}, website_id={bool(website_id)}, advertisers='{advertiser_raw}'")
     if not token or not company_id or not website_id:
-        print("[CJ API] Missing credentials; skipping CJ sync. Make sure CJ_PERSONAL_TOKEN, CJ_COMPANY_ID, CJ_WEBSITE_ID are passed in workflow env.")
+        print("[CJ API] Missing credentials; skipping CJ sync.")
         return [], []
 
     advertiser_ids = [a.strip() for a in advertiser_raw.split(",") if a.strip().isdigit()]
@@ -841,141 +802,6 @@ def fetch_cj_products():
     return bottles, decants
 
 
-def _process_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles: list, decants: list):
-    title = (prod.get("title") or "").strip()
-    if not title or NON_FRAGRANCE_RE.search(title):
-        return
-
-    raw_vendor = (prod.get("vendor") or "").strip()
-    house = resolve_house(raw_vendor, title)
-    handle = (prod.get("handle") or "").strip()
-    tags_raw = prod.get("tags", [])
-    if isinstance(tags_raw, str):
-        tags_raw = [x.strip() for x in tags_raw.split(",")]
-    notes = clean_shopify_tags(tags_raw)
-    prod_images = extract_shopify_images(prod, limit=4)
-    product_url = build_store_url(cfg, handle)
-    tier = classify_tier(house)
-
-    for var in (prod.get("variants") or []):
-        if not var.get("available", False):
-            continue
-        try:
-            raw_price = float(var.get("price", 0))
-            raw_compare_at = float(var.get("compare_at_price") or 0)
-        except (ValueError, TypeError):
-            continue
-
-        # Shopify /products/{handle}.js returns prices in cents (integers) while /products.json returns dollar strings
-        if isinstance(var.get("price"), int) and raw_price >= 500:
-            raw_price = raw_price / 100.0
-        if isinstance(var.get("compare_at_price"), int) and raw_compare_at >= 500:
-            raw_compare_at = raw_compare_at / 100.0
-
-        price = round(raw_price * fx_multiplier, 2)
-        compare_at = round(raw_compare_at * fx_multiplier, 2)
-
-        var_title = (var.get("title") or "").strip()
-        combined_text = f"{title} {var_title}".lower()
-        size_ml = resolve_variant_size_ml(title, var_title, price)
-        if size_ml <= 0:
-            continue
-
-        is_tester = "tester" in combined_text
-        clean_name, slug = normalize_title(title, house, raw_vendor)
-
-        if (1 <= size_ml <= MAX_DECANT_ML or DECANT_RE.search(combined_text)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-            decants.append({
-                "slug": f"decant-{slug}",
-                "house": house,
-                "name": clean_name,
-                "notes": notes,
-                "images": prod_images,
-                "option": {
-                    "ml": size_ml,
-                    "label": f"{size_ml}ml Decant",
-                    "price": price,
-                    "store": cfg["name"],
-                    "isAffiliate": cfg["is_affiliate"],
-                    "url": product_url,
-                }
-            })
-        elif is_valid_full_bottle(title, var_title, size_ml, price, tier):
-            bottles.append({
-                "slug": slug,
-                "name": clean_name,
-                "house": house,
-                "tier": tier,
-                "notes": notes,
-                "images": prod_images,
-                "size_ml": size_ml,
-                "is_tester": is_tester,
-                "retail": round(compare_at) if compare_at > price else round(price * 1.32),
-                "offer": {
-                    "store": cfg["name"],
-                    "price": price,
-                    "isAffiliate": cfg["is_affiliate"],
-                    "badge": cfg["badge"],
-                    "url": product_url,
-                }
-            })
-
-
-def fetch_shopify_via_sitemap_fallback(cfg: dict, fx_multiplier: float, bottles: list, decants: list):
-    """Fallback for Shopify stores (like Venba/FragranceLord/HDYS) when /products.json is disabled or blocked."""
-    handles = []
-    seen = set()
-    sitemap_candidates = [
-        f"https://{cfg['domain']}/sitemap_products_1.xml?from=1&to=9999999999999",
-        f"https://{cfg['domain']}/sitemap.xml",
-    ]
-    for sm_url in sitemap_candidates:
-        try:
-            sm_bytes = _read_url_bytes(sm_url, timeout=20)
-            root = ET.fromstring(sm_bytes)
-            sub_urls = [
-                (el.text or "").strip()
-                for el in root.iter()
-                if el.tag.endswith("loc") and "sitemap_products" in (el.text or "").lower()
-            ]
-            xml_docs = [sm_bytes]
-            for s_u in sub_urls[:3]:
-                try:
-                    xml_docs.append(_read_url_bytes(s_u, timeout=20))
-                except Exception:
-                    pass
-            for doc in xml_docs:
-                r = ET.fromstring(doc)
-                for el in r.iter():
-                    if el.tag.endswith("loc"):
-                        loc = (el.text or "").strip()
-                        m = re.search(r"/products/([^/?#]+)", loc)
-                        if m and m.group(1) not in seen:
-                            seen.add(m.group(1))
-                            handles.append(m.group(1))
-            if handles:
-                break
-        except Exception as exc:
-            print(f"[{cfg['name']}] Sitemap fallback {sm_url} failed: {exc}")
-
-    if not handles:
-        return
-
-    print(f"[{cfg['name']}] Using product-handle fallback ({len(handles)} handles found, scanning up to 350)...")
-    for h in handles[:350]:
-        for ep in (f"https://{cfg['domain']}/products/{h}.js", f"https://{cfg['domain']}/products/{h}.json"):
-            try:
-                raw = _read_url_bytes(ep, timeout=15).decode("utf-8")
-                obj = json.loads(raw)
-                prod = obj.get("product") if isinstance(obj, dict) and "product" in obj else obj
-                if isinstance(prod, dict) and prod.get("title"):
-                    _process_shopify_product(prod, cfg, fx_multiplier, bottles, decants)
-                    break
-            except Exception:
-                continue
-        time.sleep(0.15)
-
-
 def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
     bottles = []
     decants = []
@@ -995,7 +821,7 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
         for tmpl in candidates:
             url = tmpl.format(page=page)
             try:
-                req = urllib.request.Request(url, headers=BROWSER_HEADERS)
+                req = urllib.request.Request(url, headers=BOT_HEADERS)
                 with urllib.request.urlopen(req, timeout=25) as resp:
                     parsed = json.loads(resp.read().decode("utf-8"))
                     if parsed and "products" in parsed:
@@ -1015,293 +841,184 @@ def fetch_shopify_store(store_key: str, cfg: dict, cad_to_usd: float = 0.701):
             break
 
         for prod in products:
-            _process_shopify_product(prod, cfg, fx_multiplier, bottles, decants)
-        time.sleep(0.25)
+            title = (prod.get("title") or "").strip()
+            raw_vendor = (prod.get("vendor") or "").strip()
+            house = resolve_house(raw_vendor, title)
+            handle = (prod.get("handle") or "").strip()
+            notes = clean_shopify_tags(prod.get("tags", []))
+            prod_images = extract_shopify_images(prod, limit=4)
+            product_url = build_store_url(cfg, handle)
 
-    if len(bottles) == 0 and len(decants) == 0:
-        fetch_shopify_via_sitemap_fallback(cfg, fx_multiplier, bottles, decants)
+            if NON_FRAGRANCE_RE.search(title):
+                continue
+
+            tier = classify_tier(house)
+
+            for var in (prod.get("variants") or []):
+                if not var.get("available", False):
+                    continue
+                try:
+                    raw_price = float(var.get("price", 0))
+                    raw_compare_at = float(var.get("compare_at_price") or 0)
+                except ValueError:
+                    continue
+
+                price = round(raw_price * fx_multiplier, 2)
+                compare_at = round(raw_compare_at * fx_multiplier, 2)
+
+                var_title = (var.get("title") or "").strip()
+                combined_text = f"{title} {var_title}".lower()
+                size_ml = resolve_variant_size_ml(title, var_title, price)
+                if size_ml <= 0:
+                    continue
+
+                is_tester = "tester" in combined_text
+                clean_name, slug = normalize_title(title, house, raw_vendor)
+
+                if (1 <= size_ml <= MAX_DECANT_ML or DECANT_RE.search(combined_text)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
+                    decants.append({
+                        "slug": f"decant-{slug}",
+                        "house": house,
+                        "name": clean_name,
+                        "notes": notes,
+                        "images": prod_images,
+                        "option": {
+                            "ml": size_ml,
+                            "label": f"{size_ml}ml Decant",
+                            "price": price,
+                            "store": cfg["name"],
+                            "isAffiliate": cfg["is_affiliate"],
+                            "url": product_url,
+                        }
+                    })
+                elif is_valid_full_bottle(title, var_title, size_ml, price, tier):
+                    bottles.append({
+                        "slug": slug,
+                        "name": clean_name,
+                        "house": house,
+                        "tier": tier,
+                        "notes": notes,
+                        "images": prod_images,
+                        "size_ml": size_ml,
+                        "is_tester": is_tester,
+                        "retail": round(compare_at) if compare_at > price else round(price * 1.32),
+                        "offer": {
+                            "store": cfg["name"],
+                            "price": price,
+                            "isAffiliate": cfg["is_affiliate"],
+                            "badge": cfg["badge"],
+                            "url": product_url,
+                        }
+                    })
+        time.sleep(0.3)
 
     print(f"[{cfg['name']}] Collected {len(bottles)} full bottles & {len(decants)} samples")
     return bottles, decants
 
 
-def _parse_feed_rows(feed_url: str, store_cfg: dict):
-    bottles = []
-    decants = []
-    try:
-        raw = _read_url_bytes(feed_url, timeout=30).decode("utf-8", errors="replace")
-    except Exception as exc:
-        print(f"[{store_cfg['name']}] Affiliate feed fetch failed: {exc}")
-        return bottles, decants
-
-    rows = []
-    if raw.lstrip().startswith("<"):
-        try:
-            root = ET.fromstring(raw)
-            for item in root.iter():
-                if item.tag.endswith(("item", "entry", "product")):
-                    row = {}
-                    for child in item:
-                        tag = child.tag.split("}")[-1].lower()
-                        row[tag] = (child.text or "").strip()
-                    if row.get("title") or row.get("name"):
-                        rows.append(row)
-        except Exception as exc:
-            print(f"[{store_cfg['name']}] XML feed parse error: {exc}")
-    else:
-        reader = csv.DictReader(io.StringIO(raw))
-        for r in reader:
-            rows.append({(k or "").strip().lower(): (v or "").strip() for k, v in r.items()})
-
-    for r in rows:
-        title = r.get("title") or r.get("name") or r.get("product_name") or ""
-        raw_brand = r.get("brand") or r.get("manufacturer") or r.get("vendor") or ""
-        link = r.get("link") or r.get("url") or r.get("buy_url") or store_cfg["default_url"]
-        img = r.get("image_link") or r.get("image") or r.get("image_url") or ""
-        avail = (r.get("availability") or "in stock").lower()
-        if "out of stock" in avail or not title:
-            continue
-
-        price_raw = r.get("sale_price") or r.get("price") or ""
-        m_price = re.search(r"(\d+(?:\.\d+)?)", price_raw.replace(",", ""))
-        if not m_price:
-            continue
-        price = float(m_price.group(1))
-
-        reg_raw = r.get("price") or ""
-        m_reg = re.search(r"(\d+(?:\.\d+)?)", reg_raw.replace(",", ""))
-        reg_price = float(m_reg.group(1)) if m_reg else price
-
-        house = resolve_house(raw_brand, title)
-        tier = classify_tier(house)
-        size_ml = resolve_variant_size_ml(title, "", price)
-        if size_ml <= 0:
-            continue
-
-        is_tester = "tester" in title.lower()
-        clean_name, slug = normalize_title(title, house, raw_brand)
-        images = [img] if img.startswith("http") else []
-
-        if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-            decants.append({
-                "slug": f"decant-{slug}",
-                "house": house,
-                "name": clean_name,
-                "notes": ["Verified Stock"],
-                "images": images,
-                "option": {
-                    "ml": size_ml,
-                    "label": f"{size_ml}ml Sample",
-                    "price": round(price, 2),
-                    "store": store_cfg["name"],
-                    "isAffiliate": True,
-                    "url": link,
-                }
-            })
-        elif is_valid_full_bottle(title, "", size_ml, price, tier):
-            bottles.append({
-                "slug": slug,
-                "name": clean_name,
-                "house": house,
-                "tier": tier,
-                "notes": ["Verified Stock"],
-                "images": images,
-                "size_ml": size_ml,
-                "is_tester": is_tester,
-                "retail": round(reg_price) if reg_price > price else round(price * 1.32),
-                "offer": {
-                    "store": store_cfg["name"],
-                    "price": round(price, 2),
-                    "isAffiliate": True,
-                    "badge": "Partner",
-                    "url": link,
-                }
-            })
-
-    return bottles, decants
-
-
-def _extract_html_products(html_text: str) -> list:
-    """Extracts product title, brand, price, availability, and image from JSON-LD or OpenGraph/Microdata tags."""
-    found = []
-    for match in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html_text, re.I | re.S):
-        blob = match.group(1).strip()
-        try:
-            data = json.loads(blob)
-        except Exception:
-            continue
-        stack = data if isinstance(data, list) else [data]
-        while stack:
-            node = stack.pop()
-            if isinstance(node, dict):
-                if "@graph" in node and isinstance(node["@graph"], list):
-                    stack.extend(node["@graph"])
-                ntype = str(node.get("@type", "")).lower()
-                if "product" in ntype:
-                    found.append(node)
-
-    if found:
-        return found
-
-    # Fallback: OpenGraph / Meta product tags (used by BigCommerce / Magento / custom storefronts)
-    title_m = re.search(r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']', html_text, re.I)
-    price_m = re.search(r'<meta[^>]+(?:property|name)=["\'](?:product:price:amount|og:price:amount|twitter:data1)["\'][^>]+content=["\']\$?(\d+(?:\.\d+)?)["\']', html_text, re.I)
-    if not price_m:
-        price_m = re.search(r'itemprop=["\']price["\'][^>]+content=["\']\$?(\d+(?:\.\d+)?)["\']', html_text, re.I)
-    img_m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', html_text, re.I)
-
-    if title_m and price_m:
-        found.append({
-            "name": html.unescape(title_m.group(1)).strip(),
-            "brand": "",
-            "image": img_m.group(1).strip() if img_m else "",
-            "offers": {"price": price_m.group(1), "availability": "InStock"},
-        })
-    return found
-
-
-def fetch_non_shopify_stores():
+def fetch_feed_only_stores():
     bottles = []
     decants = []
 
-    for scfg in NON_SHOPIFY_STORES:
+    for scfg in FEED_ONLY_STORES:
         feed_url = os.environ.get(scfg["feed_env"], "").strip()
-        if feed_url.startswith("http"):
-            fb, fd = _parse_feed_rows(feed_url, scfg)
-            print(f"[{scfg['name']}] Feed collected {len(fb)} full bottles & {len(fd)} samples")
-            bottles.extend(fb)
-            decants.extend(fd)
+        if not feed_url.startswith("http"):
             continue
+        try:
+            raw = _read_url_bytes(feed_url, timeout=30).decode("utf-8", errors="replace")
+        except Exception as exc:
+            print(f"[{scfg['name']}] Affiliate feed fetch failed: {exc}")
+            continue
+
+        rows = []
+        if raw.lstrip().startswith("<"):
+            try:
+                root = ET.fromstring(raw)
+                for item in root.iter():
+                    if item.tag.endswith(("item", "entry", "product")):
+                        row = {}
+                        for child in item:
+                            tag = child.tag.split("}")[-1].lower()
+                            row[tag] = (child.text or "").strip()
+                        if row.get("title") or row.get("name"):
+                            rows.append(row)
+            except Exception as exc:
+                print(f"[{scfg['name']}] XML feed parse error: {exc}")
+        else:
+            reader = csv.DictReader(io.StringIO(raw))
+            for r in reader:
+                rows.append({(k or "").strip().lower(): (v or "").strip() for k, v in r.items()})
 
         store_b = 0
         store_d = 0
-        product_urls = []
-        seen_urls = set()
-
-        for sm_url in scfg["sitemaps"]:
-            try:
-                sm_bytes = _read_url_bytes(sm_url, timeout=20)
-                sm_root = ET.fromstring(sm_bytes)
-                child_sitemaps = [
-                    (el.text or "").strip()
-                    for el in sm_root.iter()
-                    if el.tag.endswith("loc") and (el.text or "").strip().endswith((".xml", ".xml.gz"))
-                ]
-                if child_sitemaps:
-                    prioritized = sorted(
-                        child_sitemaps,
-                        key=lambda u: (0 if any(k in u.lower() for k in ("product", "fragrance", "perfume")) else 1, u),
-                    )
-                    for c_url in prioritized[:4]:
-                        try:
-                            c_bytes = _read_url_bytes(c_url, timeout=20)
-                            c_root = ET.fromstring(c_bytes)
-                            for el in c_root.iter():
-                                if el.tag.endswith("loc"):
-                                    loc = (el.text or "").strip()
-                                    if loc not in seen_urls and not loc.endswith((".xml", ".xml.gz")) and any(inc in loc.lower() for inc in scfg["url_include"]):
-                                        seen_urls.add(loc)
-                                        product_urls.append(loc)
-                                        if len(product_urls) >= 120:
-                                            break
-                        except Exception:
-                            continue
-                        if len(product_urls) >= 120:
-                            break
-                else:
-                    for el in sm_root.iter():
-                        if el.tag.endswith("loc"):
-                            loc = (el.text or "").strip()
-                            if loc not in seen_urls and not loc.endswith((".xml", ".xml.gz")) and any(inc in loc.lower() for inc in scfg["url_include"]):
-                                seen_urls.add(loc)
-                                product_urls.append(loc)
-                                if len(product_urls) >= 120:
-                                    break
-                if product_urls:
-                    break
-            except Exception as exc:
-                print(f"[{scfg['name']}] Sitemap {sm_url} failed: {exc}")
-
-        if not product_urls:
-            print(f"[{scfg['name']}] No product URLs parsed from sitemaps (likely Cloudflare 403); add {scfg['feed_env']} secret for full feed")
-            continue
-
-        for p_url in product_urls[:120]:
-            try:
-                html_text = _read_url_bytes(p_url, timeout=15).decode("utf-8", errors="ignore")
-                prods = _extract_html_products(html_text)
-                for p in prods:
-                    title = str(p.get("name") or "").strip()
-                    brand_obj = p.get("brand")
-                    raw_brand = brand_obj.get("name", "") if isinstance(brand_obj, dict) else str(brand_obj or "")
-                    img_obj = p.get("image")
-                    images = img_obj[:3] if isinstance(img_obj, list) else ([img_obj] if isinstance(img_obj, str) and img_obj else [])
-                    offers = p.get("offers")
-                    offer_list = offers if isinstance(offers, list) else ([offers] if isinstance(offers, dict) else [])
-
-                    for off in offer_list:
-                        if not isinstance(off, dict):
-                            continue
-                        avail = str(off.get("availability") or "").lower()
-                        if "outofstock" in avail or "out_of_stock" in avail:
-                            continue
-                        try:
-                            price = float(str(off.get("price") or "0").replace("$", "").replace(",", ""))
-                        except (ValueError, TypeError):
-                            continue
-                        if price <= 0:
-                            continue
-
-                        house = resolve_house(raw_brand, title)
-                        tier = classify_tier(house)
-                        size_ml = resolve_variant_size_ml(title, "", price)
-                        if size_ml <= 0:
-                            continue
-                        clean_name, slug = normalize_title(title, house, raw_brand)
-                        is_tester = "tester" in title.lower()
-
-                        if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
-                            decants.append({
-                                "slug": f"decant-{slug}",
-                                "house": house,
-                                "name": clean_name,
-                                "notes": ["Verified Stock"],
-                                "images": images,
-                                "option": {
-                                    "ml": size_ml,
-                                    "label": f"{size_ml}ml Decant",
-                                    "price": round(price, 2),
-                                    "store": scfg["name"],
-                                    "isAffiliate": scfg["is_affiliate"],
-                                    "url": p_url,
-                                }
-                            })
-                            store_d += 1
-                        elif is_valid_full_bottle(title, "", size_ml, price, tier):
-                            bottles.append({
-                                "slug": slug,
-                                "name": clean_name,
-                                "house": house,
-                                "tier": tier,
-                                "notes": ["Verified Stock"],
-                                "images": images,
-                                "size_ml": size_ml,
-                                "is_tester": is_tester,
-                                "retail": round(price * 1.32),
-                                "offer": {
-                                    "store": scfg["name"],
-                                    "price": round(price, 2),
-                                    "isAffiliate": scfg["is_affiliate"],
-                                    "badge": scfg["badge"],
-                                    "url": p_url,
-                                }
-                            })
-                            store_b += 1
-                time.sleep(0.2)
-            except Exception:
+        for r in rows:
+            title = r.get("title") or r.get("name") or r.get("product_name") or ""
+            raw_brand = r.get("brand") or r.get("manufacturer") or r.get("vendor") or ""
+            link = r.get("link") or r.get("url") or r.get("buy_url") or scfg["default_url"]
+            img = r.get("image_link") or r.get("image") or r.get("image_url") or ""
+            avail = (r.get("availability") or "in stock").lower()
+            if "out of stock" in avail or not title:
                 continue
 
-        print(f"[{scfg['name']}] Sitemap/HTML collected {store_b} full bottles & {store_d} samples")
+            price_raw = r.get("sale_price") or r.get("price") or ""
+            m_price = re.search(r"(\d+(?:\.\d+)?)", price_raw.replace(",", ""))
+            if not m_price:
+                continue
+            price = float(m_price.group(1))
+
+            reg_raw = r.get("price") or ""
+            m_reg = re.search(r"(\d+(?:\.\d+)?)", reg_raw.replace(",", ""))
+            reg_price = float(m_reg.group(1)) if m_reg else price
+
+            house = resolve_house(raw_brand, title)
+            tier = classify_tier(house)
+            size_ml = resolve_variant_size_ml(title, "", price)
+            if size_ml <= 0:
+                continue
+
+            is_tester = "tester" in title.lower()
+            clean_name, slug = normalize_title(title, house, raw_brand)
+            images = [img] if img.startswith("http") else []
+
+            if 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
+                decants.append({
+                    "slug": f"decant-{slug}",
+                    "house": house,
+                    "name": clean_name,
+                    "notes": ["Verified Stock"],
+                    "images": images,
+                    "option": {
+                        "ml": size_ml,
+                        "label": f"{size_ml}ml Sample",
+                        "price": round(price, 2),
+                        "store": scfg["name"],
+                        "isAffiliate": True,
+                        "url": link,
+                    }
+                })
+                store_d += 1
+            elif is_valid_full_bottle(title, "", size_ml, price, tier):
+                bottles.append({
+                    "slug": slug,
+                    "name": clean_name,
+                    "house": house,
+                    "tier": tier,
+                    "notes": ["Verified Stock"],
+                    "images": images,
+                    "size_ml": size_ml,
+                    "is_tester": is_tester,
+                    "retail": round(reg_price) if reg_price > price else round(price * 1.32),
+                    "offer": {
+                        "store": scfg["name"],
+                        "price": round(price, 2),
+                        "isAffiliate": True,
+                        "badge": "Partner",
+                        "url": link,
+                    }
+                })
+                store_b += 1
+
+        print(f"[{scfg['name']}] Feed collected {store_b} full bottles & {store_d} samples")
 
     return bottles, decants
 
@@ -1326,9 +1043,9 @@ def build_catalog():
     all_bottles.extend(cj_b)
     all_decants.extend(cj_d)
 
-    ns_b, ns_d = fetch_non_shopify_stores()
-    all_bottles.extend(ns_b)
-    all_decants.extend(ns_d)
+    feed_b, feed_d = fetch_feed_only_stores()
+    all_bottles.extend(feed_b)
+    all_decants.extend(feed_d)
 
     grouped_bottles = {}
     for entry in all_bottles:
@@ -1467,7 +1184,7 @@ def build_catalog():
     print("\n=== 17-STORE COVERAGE REPORT ===")
     for st in ALL_17_STORES:
         cnt = store_offer_counts.get(st, 0)
-        status = "OK" if cnt > 0 else "0 OFFERS (See log above)"
+        status = "OK" if cnt > 0 else "0 OFFERS"
         print(f"  - {st:<24}: {cnt:>5} offers [{status}]")
     print(f"Saved {len(final_fragrances)} full bottles and {len(final_decants)} decants to {OUTPUT_FILE}")
 
