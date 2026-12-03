@@ -299,22 +299,7 @@ NON_FRAGRANCE_RE = re.compile(
     re.IGNORECASE,
 )
 
-FEMME_PHRASE_RE = re.compile(
-    r"\b(for\s+her|for\s+women|for\s+woman|pour\s+femme|femme|women's|womens|women|woman|ladies|lady)\b",
-    re.IGNORECASE,
-)
-
-MASC_NOISE_RE = re.compile(
-    r"\b(for\s+men|for\s+man|for\s+him|pour\s+homme|homme|men's|mens|men|man|unisex)\b",
-    re.IGNORECASE,
-)
-
-CONC_NOISE_RE = re.compile(
-    r"\b(eau\s+de\s+parfum|eau\s+de\s+toilette|eau\s+de\s+cologne|extrait\s+de\s+parfum|parfum\s+extrait|edp|edt|edc|parfum|extrait)\b",
-    re.IGNORECASE,
-)
-
-STOPWORD_TOKENS = {"the", "a", "an", "of", "and", "de", "du", "des", "la", "le", "les", "l", "d", "by", "in", "for", "with"}
+CONC_TOKENS = {"edp", "edt", "edc", "parfum", "extrait"}
 
 
 def build_store_url(cfg: dict, handle: str = "") -> str:
@@ -496,80 +481,94 @@ def normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     for alias in BRAND_ALIASES:
         clean = re.sub(rf"\b{re.escape(alias)}\b", " ", clean, flags=re.IGNORECASE)
 
-    # Normalize all feminine gender synonyms ('for woman', 'for women', 'pour femme', etc.) -> 'For Her'
-    has_femme = bool(FEMME_PHRASE_RE.search(clean))
-    clean = FEMME_PHRASE_RE.sub(" ", clean)
-
-    # Strip sizes, packaging descriptors, and masculine/unisex noise
+    # Unify all feminine gender markers into a single canonical phrase "For Her"
     clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|by)\b",
+        r"\b(for\s+women|for\s+woman|for\s+her|for\s+ladies|pour\s+femme|femme|women's|womens|woman's|women|woman|ladies)\b",
+        " For Her ",
+        clean,
+        flags=re.IGNORECASE,
+    )
+
+    # Unify concentration phrasing
+    clean = re.sub(r"\beau\s+de\s+parfum\b", " EDP ", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\beau\s+de\s+toilette\b", " EDT ", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\beau\s+de\s+cologne\b", " Cologne ", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\b(extrait\s+de\s+parfum|parfum\s+extrait)\b", " Extrait ", clean, flags=re.IGNORECASE)
+
+    # Strip sizes, packaging descriptors, and baseline masculine/unisex noise
+    clean = re.sub(
+        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by|the)\b",
         " ",
         clean,
         flags=re.IGNORECASE,
     )
-    clean = MASC_NOISE_RE.sub(" ", clean)
     clean = re.sub(r"['’`/&\-–—|:,.*]", " ", clean)
     clean = re.sub(r"\s+", " ", clean).strip()
 
-    if has_femme and "for her" not in clean.lower():
-        clean = f"{clean} For Her".strip()
+    # Collapse duplicate consecutive "For Her For Her"
+    clean = re.sub(r"\b(For Her)(?:\s+\1)+\b", r"\1", clean, flags=re.IGNORECASE)
 
     display_name = clean or raw_title
     slug_key = re.sub(r"[^a-z0-9]+", "-", f"{house.lower()}-{display_name.lower()}").strip("-")
     return display_name, slug_key
 
 
-def build_merge_key(house: str, name: str) -> str:
-    """Order-independent canonical key per house so 'Absolu Aventus' == 'Aventus Absolu' and 'For Her' == 'For Woman'."""
+def get_canonical_token_sets(house: str, name: str):
+    """Returns (house_key, full_sorted_tokens_tuple, core_non_conc_tokens_tuple, conc_tokens_set)."""
     h_key = re.sub(r"[^a-z0-9]+", "-", strip_accents(house).lower()).strip("-")
-    text = strip_accents(name).lower()
+    t = strip_accents(name).lower()
+    t = re.sub(r"\b(for\s+women|for\s+woman|for\s+her|for\s+ladies|pour\s+femme|femme|women's|womens|woman's|women|woman|ladies)\b", " forher ", t)
+    t = re.sub(r"\beau\s+de\s+parfum\b", " edp ", t)
+    t = re.sub(r"\beau\s+de\s+toilette\b", " edt ", t)
+    t = re.sub(r"\beau\s+de\s+cologne\b", " cologne ", t)
+    t = re.sub(r"\b(extrait\s+de\s+parfum|parfum\s+extrait)\b", " extrait ", t)
+    t = re.sub(r"\b(for\s+men|for\s+man|for\s+him|pour\s+homme|men's|mens|unisex|by|the|and)\b", " ", t)
+    t = re.sub(r"[^a-z0-9]+", " ", t)
 
-    is_femme = bool(FEMME_PHRASE_RE.search(text))
-    text = FEMME_PHRASE_RE.sub(" ", text)
-    text = MASC_NOISE_RE.sub(" ", text)
-    text = CONC_NOISE_RE.sub(" ", text)
+    raw_tokens = [tok for tok in t.split() if tok]
+    # Normalize trailing plurals on words > 4 chars (except 'absolu', 'neroli', etc.)
+    norm_tokens = set()
+    for tok in raw_tokens:
+        if len(tok) > 4 and tok.endswith("s") and tok not in ("absolus", "paris", "naxos", "layton", "eros", "sauvage", "aventus", "bacchus", "pegasus", "herod", "greenley", "sedley", "percival", "haltane", "althair", "oajan", "carlisle"):
+            norm_tokens.add(tok[:-1])
+        else:
+            norm_tokens.add(tok)
 
-    raw_tokens = re.findall(r"[a-z0-9]+", text)
-    sig_tokens = sorted(set(t for t in raw_tokens if t not in STOPWORD_TOKENS))
-    if is_femme:
-        sig_tokens.append("__femme__")
-        sig_tokens.sort()
-
-    if not sig_tokens:
-        sig_tokens = sorted(set(raw_tokens))
-
-    return f"{h_key}::{'+'.join(sig_tokens)}"
-
-
-def choose_best_display_name(names: list) -> str:
-    """Picks the cleanest canonical title among merged variants (e.g., 'Absolu Aventus', 'Aventus For Her')."""
-    def score(n: str):
-        low = n.lower()
-        has_conc = 1 if CONC_NOISE_RE.search(low) else 0
-        # Prefer standard 'Absolu <Name>' over '<Name> Absolu' when both exist
-        starts_absolu = 0 if low.startswith("absolu ") else 1
-        return (has_conc, starts_absolu, len(n), n)
-
-    return sorted(names, key=score)[0]
+    full_sig = tuple(sorted(norm_tokens))
+    conc_found = norm_tokens & CONC_TOKENS
+    core_tokens = tuple(sorted(norm_tokens - CONC_TOKENS)) or full_sig
+    return h_key, full_sig, core_tokens, conc_found
 
 
 def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
-    buckets = {}
+    """
+    Merges identical fragrances regardless of word order or gender/concentration phrasing:
+    - 'Absolu Aventus' + 'Aventus Absolu' -> merged
+    - 'Aventus For Her' + 'Aventus For Women' + 'Aventus Woman' -> merged
+    - 'Layton' + 'Layton EDP' -> merged (when no conflicting concentration like EDT exists)
+    - 'Aventus' vs 'Aventus Cologne' vs 'Absolu Aventus' vs 'Aventus For Her' -> kept strictly separate
+    """
+    # Step 1: Merge exact token-set matches (handles Absolu Aventus == Aventus Absolu, For Her == For Women)
+    exact_groups = {}
     for slug, item in grouped_bottles.items():
-        mkey = build_merge_key(item["house"], item["name"])
-        buckets.setdefault(mkey, []).append(slug)
+        h_key, full_sig, core_sig, conc_set = get_canonical_token_sets(item["house"], item["name"])
+        ekey = (h_key, full_sig)
+        exact_groups.setdefault(ekey, []).append((slug, core_sig, conc_set))
 
-    merged = {}
-    for mkey, slugs in buckets.items():
-        best_name = choose_best_display_name([grouped_bottles[s]["name"] for s in slugs])
-        keeper_slug = sorted(slugs, key=lambda s: (grouped_bottles[s]["name"] != best_name, len(s), s))[0]
-        keeper = grouped_bottles[keeper_slug]
-        final_id = re.sub(r"[^a-z0-9]+", "-", f"{keeper['house'].lower()}-{best_name.lower()}").strip("-") or keeper_slug
-
+    step1_items = []
+    for (h_key, full_sig), entries in exact_groups.items():
+        ordered = sorted(
+            [grouped_bottles[s] for s, _, _ in entries],
+            key=lambda it: (
+                0 if re.search(r"\bFor Her\b", it["name"], re.I) else 1,
+                len(it["name"]),
+                it["id"],
+            ),
+        )
+        keeper = ordered[0]
         combined_sizes = {}
         combined_images = []
-        for s in slugs:
-            src = grouped_bottles[s]
+        for src in ordered:
             add_unique_images(combined_images, src.get("images", []), limit=5)
             for s_key, s_bucket in src["sizes_map"].items():
                 if s_key not in combined_sizes:
@@ -587,15 +586,82 @@ def merge_catalog_for_comparison(grouped_bottles: dict) -> dict:
                         if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
                             dst_b["offers_by_store"][store] = offer
 
-        merged[final_id] = {
-            "id": final_id,
-            "name": best_name,
+        _, _, core_sig, conc_set = get_canonical_token_sets(keeper["house"], keeper["name"])
+        step1_items.append({
+            "id": keeper["id"],
+            "name": keeper["name"],
             "house": keeper["house"],
             "tier": keeper["tier"],
             "notes": keeper["notes"],
             "images": combined_images,
             "sizes_map": combined_sizes,
-        }
+            "_h_key": h_key,
+            "_core_sig": core_sig,
+            "_conc_set": conc_set,
+        })
+
+    # Step 2: Merge bare name (e.g. 'Layton') with single concentration variant (e.g. 'Layton EDP') when unambiguous
+    core_groups = {}
+    for item in step1_items:
+        core_groups.setdefault((item["_h_key"], item["_core_sig"]), []).append(item)
+
+    merged = {}
+    for (h_key, core_sig), items in core_groups.items():
+        distinct_concs = set()
+        for it in items:
+            distinct_concs |= it["_conc_set"]
+
+        # Only merge across Step 2 if there is at most 1 concentration type (e.g., bare 'Layton' + 'Layton EDP')
+        if len(items) > 1 and len(distinct_concs) <= 1:
+            ordered = sorted(
+                items,
+                key=lambda it: (
+                    0 if not it["_conc_set"] else 1,
+                    len(it["name"]),
+                    it["id"],
+                ),
+            )
+            keeper = ordered[0]
+            combined_sizes = {}
+            combined_images = []
+            for src in ordered:
+                add_unique_images(combined_images, src.get("images", []), limit=5)
+                for s_key, s_bucket in src["sizes_map"].items():
+                    if s_key not in combined_sizes:
+                        combined_sizes[s_key] = {
+                            "ml": s_bucket["ml"],
+                            "label": s_bucket["label"],
+                            "isTester": s_bucket["isTester"],
+                            "retail": s_bucket["retail"],
+                            "offers_by_store": dict(s_bucket["offers_by_store"]),
+                        }
+                    else:
+                        dst_b = combined_sizes[s_key]
+                        dst_b["retail"] = max(dst_b["retail"], s_bucket["retail"])
+                        for store, offer in s_bucket["offers_by_store"].items():
+                            if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
+                                dst_b["offers_by_store"][store] = offer
+
+            merged[keeper["id"]] = {
+                "id": keeper["id"],
+                "name": keeper["name"],
+                "house": keeper["house"],
+                "tier": keeper["tier"],
+                "notes": keeper["notes"],
+                "images": combined_images,
+                "sizes_map": combined_sizes,
+            }
+        else:
+            for it in items:
+                merged[it["id"]] = {
+                    "id": it["id"],
+                    "name": it["name"],
+                    "house": it["house"],
+                    "tier": it["tier"],
+                    "notes": it["notes"],
+                    "images": it["images"],
+                    "sizes_map": it["sizes_map"],
+                }
 
     return merged
 
