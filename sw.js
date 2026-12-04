@@ -1,5 +1,5 @@
-const CACHE_NAME = "in-the-nose-v2";
-const APP_SHELL = ["/", "/index.html", "/manifest.json"];
+const CACHE_NAME = "in-the-nose-v3";
+const APP_SHELL = ["/", "/index.html", "/manifest.json", "/assets/in-the-nose-mark.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
