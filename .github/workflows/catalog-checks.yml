@@ -48,3 +48,17 @@ jobs:
           PY
           node --check /tmp/itn.js
           node --check sw.js
+      - name: Confirm Venba storefront import from a GitHub runner
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PUBLIC_PRODUCT_LIMIT: '8'
+        run: |
+          python - <<'PY'
+          import sync_catalog as c
+          for name in ("Venba Fragrance", "EdiscountPerfumes"):
+              cfg = next(store for store in c.PUBLIC_STORES if store["name"] == name)
+              bottles, decants = c.scrape_public_store(cfg)
+              print(f"{name} smoke test: {len(bottles)} bottles, {len(decants)} samples")
+              if not bottles and not decants:
+                  raise SystemExit(f"{name} returned no verified offers")
+          PY
