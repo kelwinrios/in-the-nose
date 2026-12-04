@@ -510,9 +510,13 @@ def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0)
     return -1
 
 
+def unsupported_format(text):
+    return bool(re.search(r"\b(?:perfume oil|fragrance oil|body oil|oil body|gift set|discovery set|sample set|pack of carded samples|multi[- ]pack)\b|\b\d+\s*(?:pcs?|pieces?)\b|\b\d+\s*[x×]\s*\d+(?:\.\d+)?\s*ml\b|\b\d+(?:\.\d+)?\s*ml\s*[x×]\s*\d+\b", text, re.I))
+
+
 def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
     combined = f"{title} {var_title}"
-    if excluded_condition(title, var_title): return False
+    if excluded_condition(title, var_title) or unsupported_format(combined): return False
     if re.search(r"\b(?:used|partial|pre-owned|preowned|refill)\b", combined, re.I):
         return False
     if NON_FRAGRANCE_RE.search(combined):
@@ -536,7 +540,7 @@ def is_strict_cj_fragrance(title: str) -> bool:
 
 def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     raw_norm = strip_accents(raw_title)
-    raw_norm = re.sub(r"\b(?:for\s+)?(?:men|man|male)\s*[/&]\s*(?:women|woman|female)\b|\b(?:for\s+)?(?:women|woman|female)\s*[/&]\s*(?:men|man|male)\b|\bfor\s+men\s+and\s+women\b", " unisex ", raw_norm, flags=re.I)
+    raw_norm = re.sub(r"\b(?:for\s+)?(?:men|man|male)\s*(?:[/&+]|and|or)\s*(?:for\s+)?(?:women|woman|female)\b|\b(?:for\s+)?(?:women|woman|female)\s*(?:[/&+]|and|or)\s*(?:for\s+)?(?:men|man|male)\b|\bfor\s+unisex\b", " unisex ", raw_norm, flags=re.I)
     raw_norm = re.sub(r"\b(?:perfume(?=\s+for)|new\s+no\s+cellophane|no\s+cellophane|brand\s+new|with\s+cap|no\s+cap)\b", " ", raw_norm, flags=re.I)
     if house.lower() in {"dolce & gabbana", "jean paul gaultier", "chanel", "versace", "giorgio armani"}:
         raw_norm = re.sub(r"\b(?:pour homme|for men|for him|mens|men's)\b", " MasculineRelease ", raw_norm, flags=re.I)
@@ -556,7 +560,7 @@ def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = "
     )
     clean = re.sub(r"\beau\s+de\s+parfum\b", " EDP ", clean, flags=re.IGNORECASE)
     clean = re.sub(r"\beau\s+de\s+toilette\b", " EDT ", clean, flags=re.IGNORECASE)
-    clean = re.sub(r"\beau\s+de\s+cologne\b", " Cologne ", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\beau\s+de\s+cologne\b", " EDC ", clean, flags=re.IGNORECASE)
     clean = re.sub(r"\b(extrait\s+de\s+parfum|parfum\s+extrait)\b", " Extrait ", clean, flags=re.IGNORECASE)
 
     clean = re.sub(
@@ -627,8 +631,7 @@ def identity(house, name):
         name = re.sub(r"\s+", " ", name).strip()
         if re.fullmatch(r"Sauvage Elixir(?: EDP)?", name, re.I): name = "Sauvage Elixir"
         if re.fullmatch(r"Sauvage Eau Forte(?: Parfum)?", name, re.I): name = "Sauvage Eau Forte"
-    if house.casefold() == "bdk parfums" and re.fullmatch(r"Gris Charnel Extrait EDP", name, re.I):
-        name = "Gris Charnel Extrait"
+    # Keep explicit contradictory concentration tokens separate pending review.
 
     house = BRAND_ALIASES.get(strip_accents(house).lower().strip(), house)
     key = re.sub(r"[^a-z0-9]+", " ", strip_accents(name).lower()).strip()
@@ -649,6 +652,14 @@ def extract_gtin(record):
     values = {valid_gtin(v) for k,v in record.items() if re.sub(r"[^a-z0-9]", "", str(k).lower()) in {"barcode","gtin","gtin8","gtin12","gtin13","gtin14","upc","ean" }}
     values.discard(None)
     return next(iter(values)) if len(values) == 1 else None
+
+
+def variant_gtin(product, variant):
+    value = extract_gtin(variant)
+    explicit = any(re.sub(r"[^a-z0-9]", "", str(k).lower()) in {"barcode","gtin","gtin8","gtin12","gtin13","gtin14","upc","ean"} and v for k,v in variant.items())
+    if explicit or len(product.get("variants") or []) != 1:
+        return value
+    return extract_gtin(product)
 
 
 def remember_identity(entry):
@@ -733,7 +744,7 @@ def normalize_title(raw_title, house="", raw_vendor="", variant=""):
     tc, vc = concentration_evidence(raw_title, house, raw_vendor), concentration_evidence(variant, house, raw_vendor)
     if vc and not tc and len(vc) == 1:
         c = next(iter(vc))
-        if c not in concentrations(name): name += " " + {"EXTRAIT":"Extrait", "PARFUM":"Parfum", "EDC":"Cologne"}.get(c,c)
+        if c not in concentrations(name): name += " " + {"EXTRAIT":"Extrait", "PARFUM":"Parfum", "EDC":"EDC"}.get(c,c)
     _, name, fid = identity(house, name)
     return name, fid
 
@@ -793,7 +804,7 @@ def merge_catalog_for_comparison(grouped_bottles):
     merged = {}
     for item in grouped_bottles.values():
         house, name, fid = identity(item["house"], item["name"])
-        dst = merged.setdefault(fid, {**item, "id": fid, "name": name, "images": [], "sizes_map": {}})
+        dst = merged.setdefault(fid, {**item, "id": fid, "house": house, "name": name, "images": [], "sizes_map": {}})
         add_unique_images(dst["images"], item.get("images", []))
         _merge_two_size_maps(dst["sizes_map"], item["sizes_map"])
     return merged
@@ -946,7 +957,7 @@ def fetch_cj_products():
                     continue
 
                 price = sale_price if sale_price > 0 and (reg_price <= 0 or sale_price < reg_price) else reg_price
-                if price <= 0 or price > 3000:
+                if not math.isfinite(price) or price <= 0 or price > 3000:
                     rejected["price_range"] += 1
                     if "aventus" in title.lower(): print(f"[CJ Aventus] reject price {title!r}")
                     continue
@@ -957,7 +968,7 @@ def fetch_cj_products():
                     if "aventus" in title.lower(): print(f"[CJ Aventus] reject size {title!r}")
                     continue
 
-                if excluded_condition(title):
+                if excluded_condition(title) or unsupported_format(title):
                     rejected["excluded_condition"] += 1
                     continue
                 tier = classify_tier(house)
@@ -1057,6 +1068,10 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
 
         price = round(raw_price * fx_multiplier, 2)
         compare_at = round(raw_compare_at * fx_multiplier, 2)
+        if not math.isfinite(price) or price <= 0:
+            rejected["invalid_price"] += 1
+            continue
+        if not math.isfinite(compare_at): compare_at = 0
 
         var_title = (var.get("title") or "").strip()
         if excluded_condition(title, var_title):
@@ -1065,6 +1080,9 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
         direct_url = f"https://{cfg['domain']}/products/{handle}" + (f"?variant={vid}" if vid else "")
         product_url = build_store_url(cfg, handle + (f"?variant={vid}" if vid else ""))
         combined_text = f"{title} {var_title}".lower()
+        if unsupported_format(combined_text) or NON_FRAGRANCE_RE.search(var_title):
+            rejected["unsupported_format"] += 1
+            continue
         size_ml = resolve_variant_size_ml(title, var_title, price)
         if size_ml <= 0:
             rejected["unknown_size"] += 1
@@ -1093,7 +1111,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "url": product_url,
                     "productUrl": direct_url,
                     "sourceKey": f"{cfg['name']}:{vid}" if vid else None,
-                    "gtin": extract_gtin(var) or (extract_gtin(prod) if len(prod.get("variants") or []) == 1 else None),
+                    "gtin": variant_gtin(prod, var),
                     "rawTitle": title,
                     "rawVariant": var_title,
                 }
@@ -1117,7 +1135,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "url": product_url,
                     "productUrl": direct_url,
                     "sourceKey": f"{cfg['name']}:{vid}" if vid else None,
-                    "gtin": extract_gtin(var) or (extract_gtin(prod) if len(prod.get("variants") or []) == 1 else None),
+                    "gtin": variant_gtin(prod, var),
                     "rawTitle": title,
                     "rawVariant": var_title,
                 }
@@ -1281,7 +1299,7 @@ def fetch_feed_only_stores():
             if urllib.parse.urlsplit(link).scheme != "https": continue
             img = r.get("image_link") or r.get("image") or r.get("image_url") or ""
             avail = (r.get("availability") or "").lower()
-            if avail.strip() not in {"in stock", "in_stock", "instock", "available"} or not title or excluded_condition(title):
+            if avail.strip() not in {"in stock", "in_stock", "instock", "available"} or not title or excluded_condition(title) or unsupported_format(title):
                 continue
 
             price_raw = r.get("sale_price") or r.get("price") or ""
@@ -1470,7 +1488,7 @@ def scrape_public_store(cfg):
                     try: price = float(off.get("price"))
                     except (ValueError, TypeError): continue
                     variant = str(off.get("name") or p.get("size") or "")
-                    if excluded_condition(title, variant): continue
+                    if excluded_condition(title, variant) or unsupported_format(title + " " + variant) or NON_FRAGRANCE_RE.search(variant): continue
                     if conflicting_concentrations(title, variant, house, str(brand)): continue
                     name, slug = normalize_title(title, house, str(brand), variant)
                     ml = resolve_variant_size_ml(title, variant, price)
