@@ -161,7 +161,7 @@ AFFILIATE_CONFIG = {
         "badge": "Vetted",
         "url_template": "https://www.venbafragrance.com",
         "append_to_product": False,
-        "shopify": True,
+        "shopify": False,
         "currency": "USD",
     },
     "nevaeh": {
@@ -206,6 +206,11 @@ FEED_ONLY_STORES = [
 ]
 
 PUBLIC_STORES = [
+    {"name": "Venba Fragrance", "domain": "www.venbafragrance.com",
+     "default_url": "https://www.venbafragrance.com",
+     "sitemaps": ["https://www.venbafragrance.com/sitemap.xml"],
+     "url_include": ("/products/",), "shopify_product_pages": True, "product_limit": 60},
+
     {"name": "MaxAroma", "domain": "www.maxaroma.com", "default_url": "https://www.maxaroma.com", "sitemaps": ["https://www.maxaroma.com/sitemap.xml"], "url_include": ("/product", ".html", "/perfume/")},
     {
         "name": "The Perfume Spot",
@@ -1463,6 +1468,58 @@ def _extract_public_products(html_text):
     return found
 
 
+def ingest_public_shopify_product(html, url, cfg, bottles, decants):
+    meta = re.search(r"\bvar meta\s*=\s*", html)
+    if not meta:
+        return
+    try:
+        product = json.JSONDecoder().raw_decode(html[meta.end():])[0].get("product") or {}
+    except (ValueError, AttributeError):
+        return
+    page_path = urllib.parse.urlsplit(url).path.rstrip("/")
+    if not product.get("handle") or page_path != "/products/" + product["handle"]:
+        return
+    variants = {str(variant["id"]): variant for variant in product.get("variants", []) if variant.get("id")}
+    for schema in _extract_public_products(html):
+        if not schema.get("name") or not isinstance(schema.get("offers"), (list, dict)):
+            continue
+        offers = schema["offers"] if isinstance(schema["offers"], list) else [schema["offers"]]
+        validated = []
+        for offer in offers:
+            if not isinstance(offer, dict) or offer.get("priceCurrency") != "USD":
+                continue
+            target = urllib.parse.urlsplit(urllib.parse.urljoin(url, offer.get("url") or ""))
+            variant_id = urllib.parse.parse_qs(target.query).get("variant", [""])[0]
+            variant = variants.get(variant_id)
+            if not variant or target.hostname != cfg["domain"] or target.path.rstrip("/") != page_path:
+                continue
+            label = variant.get("public_title") or ""
+            if not isinstance(label, str) or not parse_single_size_ml(label):
+                continue
+            availability = str(offer.get("availability", "")).rsplit("/", 1)[-1]
+            if availability not in ("InStock", "OutOfStock"):
+                continue
+            try:
+                price = float(offer["price"])
+                listed_price = float(variant["price"]) / 100
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not math.isfinite(price) or price <= 0 or abs(price - listed_price) > 0.005:
+                continue
+            validated.append({"id": variant_id, "title": label, "price": price,
+                              "available": availability == "InStock", "barcode": extract_gtin(offer)})
+        if validated:
+            images = schema.get("image") or []
+            shopify_cfg = {**AFFILIATE_CONFIG["venba"], **cfg}
+            _ingest_shopify_product({
+                "title": schema["name"], "vendor": product.get("vendor") or "",
+                "product_type": product.get("type") or "", "handle": product["handle"],
+                "images": [images] if isinstance(images, str) else images,
+                "variants": validated,
+            }, shopify_cfg, 1.0, bottles, decants)
+            return
+
+
 def scrape_public_store(cfg):
     bottles, decants = [], []
     base = cfg["default_url"]
@@ -1495,11 +1552,17 @@ def scrape_public_store(cfg):
             for el in root:
                 loc = next((c.text for c in el if c.tag.split("}")[-1] == "loc"), None)
                 if not loc or not allowed(loc): continue
-                if el.tag.split("}")[-1] == "sitemap": maps.append(loc)
+                if el.tag.split("}")[-1] == "sitemap":
+                    if cfg.get("shopify_product_pages") and not urllib.parse.urlsplit(loc).path.startswith("/sitemap_products_"):
+                        continue
+                    maps.append(loc)
                 elif el.tag.split("}")[-1] == "url": urls[loc] = None
         except Exception as exc: print(f"[{cfg['name']}] sitemap {u}: {exc}")
     # Public navigation and search pages supplement sitemap discovery.
-    seeds = [base, base + "/collections/all", base + "/search?q=creed", base + "/search.php?search_query=creed", base + "/search?query=aventus"]
+    seeds = [] if cfg.get("shopify_product_pages") else [
+        base, base + "/collections/all", base + "/search?q=creed",
+        base + "/search.php?search_query=creed", base + "/search?query=aventus",
+    ]
     for u in seeds:
         if not allowed(u): continue
         try:
@@ -1519,11 +1582,17 @@ def scrape_public_store(cfg):
         t = u.lower()
         return (0 if "aventus" in t else 1 if any(x in t for x in ("creed", "xerjoff", "marly", "tom-ford", "dior")) else 2, 0 if any(k in t for k in cfg.get("url_include", ())) else 1, u)
     limit = int(os.environ.get("PUBLIC_PRODUCT_LIMIT", "500"))
+    limit = min(limit, cfg.get("product_limit", limit))
     failures = 0
     for u in sorted(urls, key=priority)[:limit]:
         if not allowed(u): continue
         try:
-            for p in _extract_public_products(read(u)):
+            html = read(u)
+            if cfg.get("shopify_product_pages"):
+                ingest_public_shopify_product(html, u, cfg, bottles, decants)
+                time.sleep(.5)
+                continue
+            for p in _extract_public_products(html):
                 title = str(p.get("name") or "")
                 brand = p.get("brand") or ""
                 if isinstance(brand, dict): brand = brand.get("name", "")
