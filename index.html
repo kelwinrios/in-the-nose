@@ -950,6 +950,11 @@
 
     const LEGACY_BOTTLE_IDENTITIES = [
       {
+        id: "creed-iris-debonair-edp",
+        name: "Iris Debonair EDP",
+        aliases: new Set(["creed-iris-debonair"])
+      },
+      {
         id: "yves-saint-laurent-tuxedo-edp",
         name: "Tuxedo EDP",
         aliases: new Set([
@@ -1201,7 +1206,7 @@
           if (cleaned.length > 0) {
             fragrances = cleaned;
             fragrancesById = new Map(fragrances.map(f => [f.id, f]));
-            renderActiveViews();
+            renderActiveViews({ refreshDecants: false });
             renderSearchResults();
           }
         }
@@ -2154,14 +2159,14 @@
       }
     });
 
-    function renderActiveViews() {
+    function renderActiveViews({ refreshDecants = true } = {}) {
       syncStoreCounters();
       updateWatchlistBadge();
       renderCatalogTotals();
       if (activeMainTab === "deals") renderBestDeals();
       else if (activeMainTab === "browse") renderBrowseGrid();
       else if (activeMainTab === "houses") renderHousesDirectory();
-      else if (activeMainTab === "decants") renderDecantsGrid();
+      else if (activeMainTab === "decants" && refreshDecants) renderDecantsGrid();
       else if (activeMainTab === "coupons") renderCouponsGrid();
     }
 

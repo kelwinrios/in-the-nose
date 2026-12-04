@@ -116,6 +116,13 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertEqual(set(sizes), {"90_retail", "90_tester", "50_retail"})
         self.assertEqual(set(sizes["90_retail"]["offers_by_store"]), {"A", "B"})
 
+    def test_creed_iris_debonair_without_concentration_matches_edp(self):
+        canonical = "creed-iris-debonair-edp"
+        self.assertEqual(c.normalize_title("Creed - Iris Debonair", "Creed", "Creed", "50ml")[1], canonical)
+        self.assertEqual(c.normalize_title("Creed Iris Debonair EDP Unisex", "Creed")[1], canonical)
+        self.assertEqual(c.normalize_listing_id("creed-iris-debonair"), canonical)
+        self.assertNotEqual(c.normalize_title("Iris Debonair Extrait", "Creed")[1], canonical)
+
     def test_tuxedo_collection_and_scent_labels_share_identity(self):
         house = "Yves Saint Laurent"
         canonical = "yves-saint-laurent-tuxedo-edp"
