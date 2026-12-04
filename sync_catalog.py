@@ -443,6 +443,20 @@ def clean_shopify_tags(tags: list) -> list:
     return cleaned[:3] if cleaned else ["Verified Stock"]
 
 
+def is_product_photo(url: str) -> bool:
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        path = urllib.parse.unquote(parsed.path).lower()
+        filename = re.sub(r"[^a-z0-9]", "", path.rsplit("/", 1)[-1])
+        if parsed.scheme != "https" or not parsed.hostname:
+            return False
+    except ValueError:
+        return False
+    if re.search(r"comingsoon|placeholder|noimage|nophoto|imagenotavailable|imageunavailable|defaultimage|travelsprayvail|decantforperfumefragrance", filename):
+        return False
+    return not (parsed.hostname == "www.fragranceshop.com" and path.endswith("/ics.png"))
+
+
 def extract_shopify_images(prod: dict, limit: int = 4) -> list:
     urls = []
     seen = set()
@@ -451,7 +465,7 @@ def extract_shopify_images(prod: dict, limit: int = 4) -> list:
         src = (img.get("src") or "").strip() if isinstance(img, dict) else str(img or "").strip()
         if src.startswith("//"):
             src = "https:" + src
-        if src.startswith("http") and src not in seen:
+        if is_product_photo(src) and src not in seen:
             seen.add(src)
             urls.append(src)
             if len(urls) >= limit:
@@ -462,7 +476,7 @@ def extract_shopify_images(prod: dict, limit: int = 4) -> list:
         src = (main_img.get("src") or "").strip()
         if src.startswith("//"):
             src = "https:" + src
-        if src.startswith("http") and src not in seen:
+        if is_product_photo(src) and src not in seen:
             seen.add(src)
             urls.append(src)
 
@@ -476,7 +490,7 @@ def add_unique_images(target_list: list, incoming: list, limit: int = 5):
             break
         if isinstance(u, str):
             u_clean = ("https:" + u) if u.startswith("//") else u
-            if u_clean.startswith("http") and u_clean not in seen:
+            if is_product_photo(u_clean) and u_clean not in seen:
                 seen.add(u_clean)
                 target_list.append(u_clean)
 
