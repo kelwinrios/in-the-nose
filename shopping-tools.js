@@ -13,15 +13,6 @@ function bottleSizeKey(size) {
   return `${size.ml}-${size.isTester ? "tester" : "retail"}`;
 }
 
-function listingReport(id, size, name) {
-  const report = new URL("https://github.com/kelwinrios/in-the-nose/issues/new");
-  report.search = new URLSearchParams({
-    title: `Listing issue: ${name}`,
-    body: `Listing: ${location.origin}${fragrancePath(id, size)}\n\nRetailer (if applicable):\n\nWhat's wrong?\n`,
-  });
-  return report.href;
-}
-
 function checkedLabel(offer) {
   const date = Date.parse(offer.lastSeenAt);
   if (!Number.isFinite(date)) return "Check time unavailable";

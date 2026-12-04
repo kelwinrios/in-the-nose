@@ -44,11 +44,6 @@ function renderPage(requestUrl, data, slug) {
   const description = `Compare retailer prices for ${title}. Browse available bottle and sample sizes.`;
   const image = (images || []).map(https).find(url => url && !/placeholder|coming.?soon|no.?image/i.test(url));
   const appQuery = new URLSearchParams({ fragrance: slug, size: active.key });
-  const report = new URL("https://github.com/kelwinrios/in-the-nose/issues/new");
-  report.search = new URLSearchParams({
-    title: `Listing issue: ${title} (${active.label})`,
-    body: `Listing: ${canonical}?size=${active.key}\n\nRetailer (if applicable):\n\nWhat's wrong?\n`,
-  }).toString();
   const offers = active.offers.slice().sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
   const rows = offers.map(offer => {
     const destination = offerLink(offer);
@@ -76,7 +71,7 @@ function renderPage(requestUrl, data, slug) {
     <div class="hero">${image ? `<img src="${escape(image)}" alt="${escape(title)}">` : ""}<div><h1>${escape(title)}</h1><p>Compare bottle and sample prices</p></div></div>
     <nav aria-label="Available sizes">${variants.map(variant => `<a href="${path}?size=${variant.key}"${variant === active ? ' aria-current="page"' : ""}>${escape(variant.label)}</a>`).join("")}</nav>
     <h2>${escape(active.label)} offers</h2><ul>${rows}</ul>
-    <div class="actions"><a href="/?${escape(appQuery)}">Open in catalog</a><a href="${escape(report.href)}">Report an issue on GitHub</a></div>
+    <div class="actions"><a href="/?${escape(appQuery)}">Open in catalog</a></div>
     </main></body></html>`;
 }
 
