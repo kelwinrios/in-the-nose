@@ -470,6 +470,17 @@
             <span class="text-xs font-medium text-espresso-700">Lowest first</span>
           </div>
           <div id="modalOffersList" class="space-y-2"></div>
+          <div id="jomashopAbsoluAventus" class="hidden mt-2">
+            <div class="rounded-xl p-3 border border-parchment-300/80 bg-parchment-100/75 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-bold text-espresso-900">Jomashop <span class="text-xs text-brass-700">· Partner link</span></div>
+                <div class="text-xs text-espresso-700">See current price and availability at Jomashop</div>
+              </div>
+              <a href="https://www.dpbolvw.net/click-101227765-17045057?url=https%3A%2F%2Fwww.jomashop.com%2Fcreed-mens-absolu-aventus-edp-spray-3-4-oz-fragrances-3508440004352.html" target="_blank" rel="sponsored noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
+                View at Jomashop
+              </a>
+            </div>
+          </div>
         </div>
 
         <div class="pt-2 border-t border-parchment-200 flex flex-wrap items-center justify-between gap-2 text-xs text-espresso-800">
@@ -1683,6 +1694,10 @@
       document.getElementById("modalSavingsBadge").textContent = m.best.stale ? "Last-known price — availability unverified" : m.pctBelowAvg > 0
         ? `${m.pctBelowAvg}% below tracked avg`
         : "Current lowest listed price";
+
+      const showJomashopLink = frag.id === "creed-absolu-aventus" && sz.ml === 100 && !sz.isTester &&
+        !m.offers.some(offer => offer.store === "Jomashop" && !offer.stale);
+      document.getElementById("jomashopAbsoluAventus").classList.toggle("hidden", !showJomashopLink);
 
       document.getElementById("modalOffersList").innerHTML = m.offers.map((offer, i) => {
         const ppml = (offer.price / (sz.ml || 100)).toFixed(2);
