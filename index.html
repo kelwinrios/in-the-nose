@@ -490,19 +490,7 @@
         <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
           <button id="modalSamplesBtn" type="button" onclick="openMatchingSamples(event, activeModalFragId)" class="underline">Try a Sample</button>
           <a id="modalShareLink" class="underline">Shareable fragrance page</a>
-          <a id="modalReportLink" target="_blank" rel="noopener noreferrer" class="underline">Report an issue</a>
         </div>
-        <form id="targetPriceForm" onsubmit="saveTargetPrice(event)" class="rounded-lg border border-parchment-300 p-3 text-sm">
-          <label for="targetPrice" class="font-bold">Target price for this size (USD)</label>
-          <div class="mt-2 flex flex-wrap items-center gap-2">
-            <input id="targetPrice" name="target" type="number" min="0.01" max="99999" step="0.01" required placeholder="150.00" class="w-28 rounded border border-parchment-300 px-2 py-1">
-            <button type="submit" class="rounded bg-espresso-900 px-3 py-1.5 text-xs font-bold text-white">Save target</button>
-            <button id="removeTargetPrice" hidden type="button" onclick="deleteTargetPrice()" class="text-xs underline">Remove target</button>
-          </div>
-          <p id="targetPriceDelivery" class="mt-1 text-xs"></p>
-          <p id="targetPriceStatus" role="status" class="mt-1 text-xs font-semibold text-hunter-700"></p>
-        </form>
-
         <div class="rounded-xl bg-parchment-100 border border-parchment-300 p-4">
           <div class="flex items-center justify-between text-xs mb-2">
             <span class="font-bold uppercase tracking-wider text-espresso-900">Price Benchmark</span>
@@ -551,6 +539,17 @@
           <div id="modalNotes" class="flex flex-wrap items-center gap-1.5"></div>
           <span class="text-xs italic">Partner links marked</span>
         </div>
+
+        <form id="targetPriceForm" onsubmit="saveTargetPrice(event)" class="rounded-lg border border-parchment-300 p-3 text-sm">
+          <label for="targetPrice" class="font-bold">Target price for this size (USD)</label>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <input id="targetPrice" name="target" type="number" min="0.01" max="99999" step="0.01" required placeholder="150.00" class="w-28 rounded border border-parchment-300 px-2 py-1">
+            <button type="submit" class="rounded bg-espresso-900 px-3 py-1.5 text-xs font-bold text-white">Save target</button>
+            <button id="removeTargetPrice" hidden type="button" onclick="deleteTargetPrice()" class="text-xs underline">Remove target</button>
+          </div>
+          <p id="targetPriceDelivery" class="mt-1 text-xs"></p>
+          <p id="targetPriceStatus" role="status" class="mt-1 text-xs font-semibold text-hunter-700"></p>
+        </form>
       </div>
     </div>
   </div>
@@ -1779,7 +1778,6 @@
       }
       card.querySelector("[data-decant-offers]").innerHTML = renderDecantOffers(offers);
       card.querySelector("[data-sample-share]").href = fragrancePath(card.dataset.decantId, ml + "-sample");
-      card.querySelector("[data-sample-report]").href = listingReport(card.dataset.decantId, ml + "-sample", card.querySelector("h3").textContent);
     });
 
     function renderDecantsGrid() {
@@ -1829,7 +1827,6 @@
           <div class="mt-2 flex flex-wrap gap-3 text-xs font-bold">
             <button type="button" data-compare-bottle="${escapeHTML(item.id)}" ${fragrancesById.has(item.id) ? "" : "hidden"} class="underline" onclick="openMatchingBottle(event, '${escapeHTML(item.id)}')">Compare Full Bottles</button>
             <a class="underline" data-sample-share href="${fragrancePath(item.id, activeSize + "-sample")}">Shareable page</a>
-            <a class="underline" data-sample-report target="_blank" rel="noopener noreferrer" href="${escapeHTML(listingReport(item.id, activeSize + "-sample", item.name))}">Report an issue</a>
           </div>
         </article>
       `).join("") : '<div class="col-span-full text-sm text-espresso-800 py-6 text-center">No matching decants found.</div>');
@@ -2003,7 +2000,6 @@
       const sz = frag.sizes[activeIdx];
       document.getElementById("modalSamplesBtn").hidden = !sampleIdentities.has(fragId);
       document.getElementById("modalShareLink").href = fragrancePath(fragId, bottleSizeKey(sz));
-      document.getElementById("modalReportLink").href = listingReport(fragId, bottleSizeKey(sz), `${frag.house} ${frag.name}`);
       setupAlertForm(frag, sz);
       const m = getDealMetrics(frag, sz) || { best: sz.offers[0], offers: sz.offers, avg: sz.rollingAvg, pctBelowAvg: 0 };
 
