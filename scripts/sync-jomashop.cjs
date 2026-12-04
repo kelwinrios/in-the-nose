@@ -4,7 +4,7 @@ const { writeFileSync, renameSync } = require('node:fs');
 const gtin = '3508440004352';
 const productUrl = 'https://www.jomashop.com/creed-mens-absolu-aventus-edp-spray-3-4-oz-fragrances-3508440004352.html';
 
-async function observePrice() {
+async function observeOffer() {
   const executablePath = process.env.JOMASHOP_CHROMIUM;
   const browser = await chromium.launch({ executablePath });
   try {
@@ -20,23 +20,29 @@ async function observePrice() {
         const offer = product.offers;
         if (product['@type'] !== 'Product' || product.gtin13 !== gtin ||
             offer?.url !== productUrl || offer.priceCurrency !== 'USD') continue;
-        if (offer.availability === 'https://schema.org/OutOfStock') return { price: null };
+        if (offer.availability === 'https://schema.org/OutOfStock') return { price: null, coupon: null };
         if (offer.availability !== 'https://schema.org/InStock') continue;
-        const asking = document.body.innerText.match(/\bAsking\s*\$\s*([\d,]+\.\d{2})/);
+        const text = document.body.innerText;
+        const asking = text.match(/\bAsking\s*\$\s*([\d,]+\.\d{2})/);
         if (!asking) continue;
         const price = Number(asking[1].replaceAll(',', ''));
-        if (Number.isFinite(price) && price > 0) return { price };
+        if (!Number.isFinite(price) || price <= 0) continue;
+        const promo = text.match(/\b(\d{1,2})% coupon\s+W\/CODE\s+"([A-Z0-9_-]{2,32})"\s+Retail/i);
+        const coupon = promo && /after coupon/i.test(text)
+          ? { code: promo[2].toUpperCase(), percent: Number(promo[1]) }
+          : null;
+        return { price, coupon };
       }
       return null;
     }, { gtin, productUrl }, { timeout: 16000 });
-    return (await observed.jsonValue()).price;
+    return await observed.jsonValue();
   } finally {
     await browser.close();
   }
 }
 
-observePrice().then(price => {
-  const output = { updatedAt: new Date().toISOString(), price };
+observeOffer().then(({ price, coupon }) => {
+  const output = { updatedAt: new Date().toISOString(), price, coupon };
   writeFileSync('jomashop-creed.json.tmp', JSON.stringify(output) + '\n');
   renameSync('jomashop-creed.json.tmp', 'jomashop-creed.json');
   console.log('Jomashop Creed Absolu Aventus 100 mL:', price === null ? 'out of stock' : `$${price.toFixed(2)} USD`);

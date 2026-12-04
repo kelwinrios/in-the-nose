@@ -171,7 +171,7 @@
           Decants & Samples (1ml–15ml)
         </button>
         <button onclick="switchMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
-          Active Coupons & Codes
+          Coupons & Codes
         </button>
       </nav>
     </div>
@@ -356,15 +356,16 @@
       </div>
     </section>
 
-    <!-- TAB 4: Active Coupons & Codes -->
+    <!-- TAB 4: Coupons & Codes -->
     <section id="tab-coupons" class="tab-panel hidden space-y-5">
       <div class="club-panel rounded-2xl p-5">
         <div class="pb-4 mb-4 border-b border-parchment-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Checkout Codes</span>
-            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Active Coupons & Partner Links</h2>
+            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Coupons & Partner Links</h2>
           </div>
         </div>
+        <p class="text-sm text-espresso-700">Retailer offers can change. Confirm eligibility and the final price at checkout.</p>
         <div id="couponsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
     </section>
@@ -555,7 +556,7 @@
       "Argos"
     ];
 
-    const ACTIVE_COUPONS = [
+    const MANUAL_COUPONS = [
       {
         store: "Scent Syndicate",
         code: "SYNDICATE10",
@@ -636,15 +637,6 @@
         details: "Direct partner link across niche and designer releases.",
         isAffiliate: true,
         url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios"
-      },
-      {
-        store: "Jomashop",
-        code: "FLASHFS20",
-        copyText: "FLASHFS20",
-        discount: "$20 Off $250+",
-        details: "Eligible luxury and niche orders over $250 (or use FS50 for free shipping over $50).",
-        isAffiliate: true,
-        url: "https://www.dpbolvw.net/click-101227765-15095646"
       },
       {
         store: "MaxAroma",
@@ -1034,7 +1026,9 @@
       `;
     }
 
-    async function loadJomashopPrice() {
+    let jomashopCoupon = null;
+
+    async function loadJomashopSnapshot() {
       try {
         const response = await fetch("./jomashop-creed.json", {
           cache: "no-cache",
@@ -1051,14 +1045,18 @@
     }
 
     async function loadLiveCatalog() {
-      const jomashopPrice = loadJomashopPrice();
+      const jomashopSnapshot = loadJomashopSnapshot().then(snapshot => {
+        jomashopCoupon = snapshot?.coupon;
+        if (activeMainTab === "coupons") renderCouponsGrid();
+        return snapshot;
+      });
       try {
         let res = await fetch("./bottles.json", { cache: "no-cache" });
         if (!res.ok) res = await fetch("./catalog.json", { cache: "no-cache" });
         if (!res.ok) throw new Error("Catalog unavailable");
         const payload = await res.json();
         if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
-          const snapshot = await jomashopPrice;
+          const snapshot = await jomashopSnapshot;
           const bottle = payload.fragrances.find(f => f.id === "creed-absolu-aventus")
             ?.sizes.find(size => size.ml === 100 && !size.isTester);
           if (bottle && Number.isFinite(snapshot?.price) && snapshot.price > 0 &&
@@ -1586,7 +1584,20 @@
 
     function renderCouponsGrid() {
       const grid = document.getElementById("couponsGrid");
-      grid.innerHTML = ACTIVE_COUPONS.map(c => `
+      const coupons = [...MANUAL_COUPONS];
+      const coupon = jomashopCoupon;
+      if (typeof coupon?.code === "string" && /^[A-Z0-9_-]{2,32}$/.test(coupon.code) &&
+          Number.isInteger(coupon.percent) && coupon.percent > 0 && coupon.percent < 100) {
+        coupons.unshift({
+          store: "Jomashop",
+          code: coupon.code,
+          copyText: coupon.code,
+          discount: `${coupon.percent}% off`,
+          details: "Advertised for Creed Absolu Aventus 100 mL. Confirm the discount at checkout.",
+          url: document.querySelector("#jomashopAbsoluAventus a").href
+        });
+      }
+      grid.innerHTML = coupons.map(c => `
         <div class="library-card rounded-xl p-4 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2">
