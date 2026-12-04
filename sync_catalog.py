@@ -149,6 +149,7 @@ AFFILIATE_CONFIG = {
     "sensabeauty": {
         "name": "Sensa Beauty",
         "domain": "sensabeauty.com",
+        "require_perfume_type": True,
         "is_affiliate": False,
         "badge": "Store",
         "url_template": "https://sensabeauty.com",
@@ -1147,6 +1148,12 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
     if not title or NON_FRAGRANCE_RE.search(title):
         rejected["title"] += 1
         return
+
+    if cfg.get("require_perfume_type"):
+        product_type = (prod.get("product_type") or "").strip().casefold()
+        if product_type != "perfume" and (product_type or not concentrations(title)):
+            rejected["product_type"] += 1
+            return
 
     if PREORDER_RE.search(title) or INVALID_CONDITION_RE.search(title):
         rejected["excluded_condition"] += 1
