@@ -89,8 +89,6 @@
       box-shadow: 0 14px 28px -10px rgba(28, 20, 16, 0.15), 0 4px 10px -4px rgba(142, 104, 34, 0.14);
     }
 
-    .fragrance-card-photo [hidden] { display: none; }
-
     .club-panel {
       background-color: #FFFDF9;
       border: 1px solid #DDD1BC;
@@ -834,17 +832,22 @@
       return clean.length ? clean.slice(0, 3) : [];
     }
 
+    function isProductPhoto(url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:") return false;
+        const path = decodeURIComponent(parsed.pathname).toLowerCase();
+        const file = path.split("/").pop().replace(/[^a-z0-9]/g, "");
+        if (/comingsoon|placeholder|noimage|nophoto|imagenotavailable|imageunavailable|defaultimage|travelsprayvail|decantforperfumefragrance/.test(file)) return false;
+        if (parsed.hostname === "www.fragranceshop.com" && path.endsWith("/ics.png")) return false;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function collectUniqueImages(existing, incoming, limit = 5) {
-      const out = Array.isArray(existing) ? [...existing] : [];
-      const seen = new Set(out);
-      (incoming || []).forEach(u => {
-        if (out.length >= limit) return;
-        if (typeof u === "string" && u.startsWith("http") && !seen.has(u)) {
-          seen.add(u);
-          out.push(u);
-        }
-      });
-      return out;
+      return [...new Set([...(existing || []), ...(incoming || [])].filter(isProductPhoto))].slice(0, limit);
     }
 
     function canonicalizeFragName(house, name) {
@@ -1202,12 +1205,11 @@
     }
 
     function renderCardPhoto(images, compact = false) {
-      const urls = [...new Set((images || []).map(safeHttpsUrl).filter(url => url !== "#"))].slice(0, 3);
+      const urls = collectUniqueImages([], images, 3);
       const [first, ...fallbacks] = urls;
       return `
         <div class="fragrance-card-photo relative ${compact ? "h-28" : "h-40 sm:h-44"} mb-3 overflow-hidden rounded-lg bg-parchment-100 border border-parchment-200">
-          <span class="absolute inset-0 grid place-items-center text-xs text-espresso-700">Photo unavailable</span>
-          ${first ? `<img src="${escapeHTML(first)}" data-fallbacks="${escapeHTML(JSON.stringify(fallbacks))}" alt="" loading="lazy" decoding="async" onload="this.previousElementSibling.hidden = true" onerror="retryCardPhoto(this)" class="absolute inset-0 w-full h-full object-contain bg-white p-2" />` : ""}
+          ${first ? `<img src="${escapeHTML(first)}" data-fallbacks="${escapeHTML(JSON.stringify(fallbacks))}" alt="" loading="lazy" decoding="async" onerror="retryCardPhoto(this)" class="absolute inset-0 w-full h-full object-contain bg-white p-2" />` : ""}
         </div>
       `;
     }
@@ -1748,7 +1750,7 @@
             ? "w-12 h-12 rounded-lg bg-parchment-50 border-2 border-brass-600 p-1 overflow-hidden transition"
             : "w-12 h-12 rounded-lg bg-parchment-50 border border-parchment-300 hover:border-brass-500 p-1 overflow-hidden opacity-75 hover:opacity-100 transition"}"
         >
-          <img loading="lazy" decoding="async" src="${url}" alt="${escapeHTML(frag.name)} view ${i + 1}" class="w-full h-full object-contain" onerror="this.parentElement.remove()" />
+          <img loading="lazy" decoding="async" src="${escapeHTML(url)}" alt="${escapeHTML(frag.name)} view ${i + 1}" class="w-full h-full object-contain" onerror="this.parentElement.remove()" />
         </button>
       `).join("");
 
