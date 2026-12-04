@@ -265,6 +265,26 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertNotEqual(c.identity("Burberry", "Her EDP")[2],
                             c.identity("Burberry", "Her EDP Intense For Her")[2])
 
+    def test_beautyliv_checks_stock_and_usd_per_size(self):
+        cfg = next(store for store in c.PUBLIC_STORES if store["name"] == "BeautyLIV")
+        url = "https://www.beautyliv.com/product/azzaro-most-wanted"
+        html = """
+        <meta property="og:type" content="product">
+        <meta property="product:price:currency" content="USD">
+        <span class="size-btn active" data-product-id="100" data-product-link="azzaro-most-wanted"
+              data-size="3.3 oz" data-stock="2" data-price="165.00"></span>
+        <span class="size-btn" data-product-id="101" data-product-link="azzaro-most-wanted"
+              data-size="1.7 oz" data-stock="0" data-price="102.00"></span>
+        <script type="application/json">
+        [{"item_id":"100","item_name":"The Most Wanted Parfum","item_brand":"Azzaro","item_category":"FRAGRANCE"}]
+        </script>
+        """
+        bottles, decants = [], []
+        c.ingest_beautyliv_product(html, url, cfg, bottles, decants)
+        self.assertEqual([(item["size_ml"], item["offer"]["price"], item["offer"]["url"]) for item in bottles],
+                         [(100, 165.0, url)])
+        self.assertFalse(decants)
+
     def test_quarantine_history(self):
         key = "xerjoff-erba-pura:100_retail"
         good = "xerjoff-erba-pura:100_tester"
