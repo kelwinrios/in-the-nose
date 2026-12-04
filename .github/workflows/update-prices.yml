@@ -35,6 +35,8 @@ jobs:
           JOMASHOP_FEED_URL: ${{ secrets.JOMASHOP_FEED_URL }}
           VENBA_FEED_URL: ${{ secrets.VENBA_FEED_URL }}
         run: python -u sync_catalog.py
+      - name: Build shopping assets
+        run: python scripts/build-shopping-assets.py
       - name: Validate output
         run: |
           for file in catalog.json price_history.json product_identities.json bottles.json bottles-more.json decants.json; do
@@ -46,7 +48,7 @@ jobs:
           from pathlib import Path
 
           max_bytes = 25 * 1024 * 1024
-          for name in ("bottles.json", "bottles-more.json", "decants.json"):
+          for name in ("bottles.json", "bottles-more.json", "decants.json", *Path("shopping").glob("*.json")):
               size = Path(name).stat().st_size
               if size > max_bytes:
                   raise SystemExit(f"{name} is {size:,} bytes, above Cloudflare's {max_bytes:,}-byte asset limit")
@@ -55,7 +57,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add catalog.json price_history.json product_identities.json bottles.json bottles-more.json decants.json
+          git add catalog.json price_history.json product_identities.json bottles.json bottles-more.json decants.json shopping sitemap.xml
           if ! git diff --staged --quiet; then
             git commit -m 'chore: sync fragrance catalog v5'
             git push

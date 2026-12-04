@@ -16,3 +16,8 @@ wrangler.jsonc
 *.tmp
 __pycache__
 scripts
+
+worker.mjs
+alerts-worker.mjs
+migrations
+.dev.vars*
