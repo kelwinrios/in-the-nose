@@ -164,6 +164,9 @@
         <button onclick="switchMainTab('deals')" data-main-tab="deals" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brass-500 text-espresso-950 transition shrink-0">
           Best Deals Right Now
         </button>
+        <button onclick="switchMainTab('houses')" data-main-tab="houses" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
+          Houses
+        </button>
         <button onclick="switchMainTab('browse')" data-main-tab="browse" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
           Browse Full Bottles (30ml+)
         </button>
@@ -180,26 +183,10 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
-    <!-- Status & Authenticity Bar -->
-    <div class="club-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl text-xs">
-      <div class="flex items-center gap-2 text-espresso-800 font-medium">
-        <span class="font-bold text-hunter-700">Vetted Sources Only:</span>
-        <span>Screened grey-market discounters and creator partner links. Third-party marketplaces are excluded.</span>
-      </div>
-      <div id="syncStatusBadge" class="inline-flex items-center gap-2 text-xs font-semibold text-espresso-800">
-        <span id="syncDot" class="w-2 h-2 rounded-full bg-brass-500"></span>
-        <span id="syncStatusText">Loading catalog…</span>
-      </div>
-    </div>
+    <p id="catalogError" role="status" class="hidden text-sm font-semibold text-oxblood"></p>
 
-    <!-- House Index & Catalog Summary -->
-    <div class="club-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span class="font-serif italic font-bold text-[15px] text-espresso-900 shrink-0 pr-1.5">Houses:</span>
-        <div id="houseQuickIndex" class="flex items-center gap-1.5"></div>
-      </div>
-
-      <div class="flex items-center gap-3 text-xs font-mono text-espresso-800 shrink-0 ml-auto">
+    <div class="club-panel rounded-xl px-4 py-2.5">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-mono text-espresso-800">
         <span><strong id="ledgerBottleCount" class="text-espresso-900 font-bold">0</strong> bottles</span>
         <span class="text-parchment-300">|</span>
         <span><strong id="ledgerHouseCount" class="text-espresso-900 font-bold">0</strong> houses</span>
@@ -263,6 +250,13 @@
       </div>
     </section>
 
+    <section id="tab-houses" class="tab-panel hidden">
+      <div class="club-panel rounded-2xl p-5">
+        <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900">Fragrance Houses</h2>
+        <div id="housesDirectory" class="mt-4 space-y-5" aria-label="Fragrance houses in alphabetical order"></div>
+      </div>
+    </section>
+
     <!-- TAB 2: Browse Full Bottles (30ml+) -->
     <section id="tab-browse" class="tab-panel hidden space-y-5">
       <div class="club-panel rounded-xl px-4 py-3">
@@ -305,6 +299,8 @@
           </div>
         </div>
       </div>
+
+      <h2 id="browseHouseHeading" tabindex="-1" class="hidden font-serif text-2xl font-bold text-espresso-900"></h2>
 
       <div id="fragranceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
@@ -546,19 +542,6 @@
     ];
 
     const STORE_NAMES_LOWER = new Set(VETTED_STORES.map(s => s.name.toLowerCase()));
-    const CURATED_HOUSES = [
-      "Creed",
-      "Parfums de Marly",
-      "Xerjoff",
-      "Maison Francis Kurkdjian",
-      "Initio",
-      "Nishane",
-      "Tom Ford",
-      "Dior",
-      "Amouage",
-      "Argos"
-    ];
-
     const MANUAL_COUPONS = [
       {
         store: "Scent Syndicate",
@@ -1010,6 +993,7 @@
     } catch (_) { /* storage disabled or invalid */ }
     let watchlistOnly = false;
     let activeMainTab = "deals";
+    let browseHouse = "";
     let activeDealTab = "all";
     let activeModalFragId = null;
     let activeModalImageIndex = 0;
@@ -1072,15 +1056,11 @@
             const link = document.querySelector("#jomashopAbsoluAventus a").href;
             bottle.offers = bottle.offers.filter(offer => offer.store !== "Jomashop");
             bottle.offers.push({ store: "Jomashop", price: snapshot.price, isAffiliate: true, badge: "Partner", url: link });
-            payload.freshStoreCounts = { ...(payload.freshStoreCounts || payload.storeCounts), Jomashop: 1 };
           }
           const cleaned = sanitizeFragrances(payload.fragrances);
           if (cleaned.length > 0) {
             fragrances = cleaned;
             fragrancesById = new Map(fragrances.map(f => [f.id, f]));
-            const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
-            document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
-            document.getElementById("syncStatusText").textContent = `${payload.degradedStores?.length ? "Partial sync" : "Live Feed"} (${Object.values(payload.freshStoreCounts || payload.storeCounts || {}).filter(n => n > 0).length}/${VETTED_STORES.length} stores • ${fragrances.length} bottles • Synced ${dt})`;
             renderActiveViews();
             renderSearchResults();
           }
@@ -1088,7 +1068,9 @@
         if (Array.isArray(payload.decants)) installDecants(payload.decants);
         else if (activeMainTab === "decants") await ensureDecants();
       } catch (e) {
-        document.getElementById("syncStatusText").textContent = "Catalog unavailable — try refreshing";
+        const error = document.getElementById("catalogError");
+        error.textContent = "Catalog unavailable. Try refreshing.";
+        error.classList.remove("hidden");
       }
     }
     let decantsReady = false, decantsLoading = null;
@@ -1124,7 +1106,6 @@
 
     function renderLedgerStrip() {
       const realHouses = new Set();
-      const counts = {};
       let bestPct = 0;
 
       for (let i = 0; i < fragrances.length; i++) {
@@ -1132,7 +1113,6 @@
         const h = (f.house || "").trim();
         if (h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house") {
           realHouses.add(h);
-          counts[h] = (counts[h] || 0) + 1;
         }
         const sz = f.sizes[0];
         if (sz && sz.offers.length && !sz.offers[0].stale) {
@@ -1147,19 +1127,45 @@
       document.getElementById("ledgerHouseCount").textContent = realHouses.size;
       document.getElementById("ledgerTopDrop").textContent = bestPct > 0 ? `${bestPct}%` : "Verified";
 
-      const activeCurated = CURATED_HOUSES.filter(h => counts[h] > 0);
-      const displayHouses = (activeCurated.length >= 5
-        ? activeCurated
-        : Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([h]) => h)
-      ).slice(0, 8);
+    }
 
-      document.getElementById("houseQuickIndex").innerHTML = displayHouses.map(h => `
-        <button
-          onclick="quickNote('${h.replace(/'/g, "\\'")}')"
-          class="px-2.5 py-1 rounded-md text-xs font-semibold bg-parchment-100 hover:bg-espresso-900 hover:text-parchment-50 text-espresso-900 border border-parchment-300 transition shrink-0"
-        >${h}</button>
+    function renderHousesDirectory() {
+      const houses = [...new Set(fragrances.map(f => (f.house || "").trim()))]
+        .filter(house => house && !STORE_NAMES_LOWER.has(house.toLowerCase()) &&
+          !["fragrance house", "designer house"].includes(house.toLowerCase()))
+        .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+      const directory = document.getElementById("housesDirectory");
+      if (!houses.length) {
+        directory.textContent = fragrances.length ? "No houses found." : "Loading houses…";
+        return;
+      }
+      const groups = new Map();
+      for (const house of houses) {
+        const initial = house.normalize("NFD").replace(/[\u0300-\u036f]/g, "")[0].toUpperCase();
+        const letter = /^[A-Z]$/.test(initial) ? initial : "#";
+        if (!groups.has(letter)) groups.set(letter, []);
+        groups.get(letter).push(house);
+      }
+      const letters = [...groups.keys()].sort((a, b) => a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b));
+      directory.innerHTML = letters.map(letter => `
+        <section aria-label="${letter}">
+          <h3 class="font-serif text-xl font-bold text-brass-700 border-b border-parchment-200 pb-1">${letter}</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-2">
+            ${groups.get(letter).map(house => `<button type="button" data-house="${escapeHTML(house)}"
+              class="rounded-lg px-3 py-2 text-left text-sm font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200">${escapeHTML(house)}</button>`).join("")}
+          </div>
+        </section>
       `).join("");
     }
+
+    document.getElementById("housesDirectory").addEventListener("click", event => {
+      const button = event.target.closest("button[data-house]");
+      if (!button) return;
+      resetAllFilters();
+      browseHouse = button.dataset.house;
+      switchMainTab("browse");
+      document.getElementById("browseHouseHeading").focus();
+    });
 
     function switchMainTab(tabName) {
       activeMainTab = tabName;
@@ -1177,6 +1183,7 @@
       renderSearchResults();
       if (tabName === "deals") renderBestDeals();
       else if (tabName === "browse") renderBrowseGrid();
+      else if (tabName === "houses") renderHousesDirectory();
       else if (tabName === "decants") renderDecantsGrid();
       else if (tabName === "coupons") renderCouponsGrid();
     }
@@ -1471,12 +1478,16 @@
       const scope = document.getElementById("storeScopeFilter").value;
       const sort = document.getElementById("sortSelect").value;
 
-      const hasActiveFilters = tier !== "all" || sizeCat !== "all" || watchlistOnly || scope !== "all";
+      const heading = document.getElementById("browseHouseHeading");
+      heading.textContent = browseHouse;
+      heading.classList.toggle("hidden", !browseHouse);
+      const hasActiveFilters = Boolean(browseHouse) || tier !== "all" || sizeCat !== "all" || watchlistOnly || scope !== "all";
       document.getElementById("resetFiltersBtn").classList.toggle("hidden", !hasActiveFilters);
 
       let filtered = [];
       for (let i = 0; i < fragrances.length; i++) {
         const frag = fragrances[i];
+        if (browseHouse && (frag.house || "").trim() !== browseHouse) continue;
         if (watchlistOnly && !watchlist.has(frag.id)) continue;
         if (tier !== "all" && frag.tier !== tier) continue;
 
@@ -1883,15 +1894,6 @@
       switchMainTab("browse");
     }
 
-    function quickNote(note) {
-      const input = document.getElementById("searchInput");
-      input.value = input.value.toLowerCase() === note.toLowerCase() ? "" : note;
-      searchDisplayLimit = PAGE_BATCH_SIZE;
-      decantsDisplayLimit = PAGE_BATCH_SIZE;
-      renderSearchResults();
-      if (activeMainTab === "decants") renderDecantsGrid();
-    }
-
     function clearSearch() {
       document.getElementById("searchInput").value = "";
       searchDisplayLimit = PAGE_BATCH_SIZE;
@@ -1902,6 +1904,7 @@
 
     function resetAllFilters(e) {
       if (e) e.preventDefault();
+      browseHouse = "";
       document.getElementById("searchInput").value = "";
       document.getElementById("tierFilter").value = "all";
       document.getElementById("decantHouseFilter").value = "all";
@@ -1982,6 +1985,7 @@
       renderLedgerStrip();
       if (activeMainTab === "deals") renderBestDeals();
       else if (activeMainTab === "browse") renderBrowseGrid();
+      else if (activeMainTab === "houses") renderHousesDirectory();
       else if (activeMainTab === "decants") renderDecantsGrid();
       else if (activeMainTab === "coupons") renderCouponsGrid();
     }
