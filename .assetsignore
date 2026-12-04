@@ -15,3 +15,4 @@ wrangler.jsonc
 *.py
 *.tmp
 __pycache__
+scripts
