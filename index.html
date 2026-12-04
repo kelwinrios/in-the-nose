@@ -1202,25 +1202,49 @@
       }
     }
     let decantsReady = false, decantsLoading = null;
+    const selectedDecantSizes = new Map();
+
     function installDecants(items) {
-        decantsReady = true;
-        {
-          decants = items.map(d => ({
-            ...d,
-            notes: cleanDisplayNotes(d.notes),
-            images: collectUniqueImages([], d.images, 4),
-            _searchHay: searchKey(`${d.house} ${d.name} ${(d.notes || []).join(" ")}`),
-            options: (d.options || [])
-              .filter(o => isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
-              .map(normalizeOffer)
-          })).filter(d => d.options.length > 0);
-          const houseSelect = document.getElementById("decantHouseFilter");
-          const selectedHouse = houseSelect.value;
-          const houses = [...new Set(decants.map(item => item.house).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-          houseSelect.replaceChildren(new Option("All Houses", "all"), ...houses.map(house => new Option(house, house)));
-          houseSelect.value = houses.includes(selectedHouse) ? selectedHouse : "all";
-          if (activeMainTab === "decants") renderDecantsGrid();
+      const byFragrance = new Map();
+      for (const item of items) {
+        const id = normalizeCatalogListingId((item.id || canonicalSlug(item.house, item.name)).replace(/^decant-/, ""));
+        const identity = LEGACY_BOTTLE_IDENTITIES.find(group => group.id === id);
+        const group = byFragrance.get(id) || {
+          id, house: item.house, name: identity?.name || item.name,
+          images: [], options: new Map(), _searchHay: ""
+        };
+        group.images = collectUniqueImages(group.images, item.images, 4);
+        group._searchHay += " " + searchKey(`${item.house} ${item.name} ${(item.notes || []).join(" ")}`);
+        for (const option of item.options || []) {
+          const price = Number(option.price);
+          const ml = Number(option.ml);
+          if (!Object.hasOwn(STORE_MAP, option.store) || EXCLUDED_STORES.has(option.store.toLowerCase().trim()) ||
+              !isPerfumeOffer(option) || !Number.isFinite(price) || price <= 0 || !Number.isFinite(ml) || ml <= 0) continue;
+          const key = JSON.stringify([ml, option.store]);
+          const offer = { ...normalizeOffer(option), ml, price, ppml: price / ml };
+          const current = group.options.get(key);
+          if (!current || (Number(!!offer.stale) - Number(!!current.stale) || offer.price - current.price) < 0) {
+            group.options.set(key, offer);
+          }
         }
+        byFragrance.set(id, group);
+      }
+      decants = [...byFragrance.values()].filter(item => item.options.size)
+        .map(item => ({ ...item, options: [...item.options.values()] }));
+      decantsReady = true;
+
+      const houseSelect = document.getElementById("decantHouseFilter");
+      const selectedHouse = houseSelect.value;
+      const houses = [...new Set(decants.map(item => item.house).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      houseSelect.replaceChildren(new Option("All Houses", "all"), ...houses.map(house => new Option(house, house)));
+      houseSelect.value = houses.includes(selectedHouse) ? selectedHouse : "all";
+
+      const sizeSelect = document.getElementById("decantSizeFilter");
+      const sizeFilter = sizeSelect.value;
+      const volumes = [...new Set(decants.flatMap(item => item.options.map(offer => offer.ml)))].sort((a, b) => a - b);
+      sizeSelect.replaceChildren(new Option("All Sizes (1ml–15ml)", "all"), ...volumes.map(ml => new Option(`${ml}ml`, String(ml))));
+      sizeSelect.value = volumes.includes(Number(sizeFilter)) ? sizeFilter : "all";
+      if (activeMainTab === "decants") renderDecantsGrid();
     }
     async function ensureDecants() {
       if (decantsReady) return;
@@ -1682,86 +1706,90 @@
       renderDecantsGrid();
     }
 
+    function compareDecantOffers(a, b, sort) {
+      const freshness = Number(!!a.stale) - Number(!!b.stale);
+      if (freshness) return freshness;
+      if (sort === "priceAsc") return a.price - b.price;
+      if (sort === "priceDesc") return b.price - a.price;
+      return a.ppml - b.ppml;
+    }
+
+    function renderDecantOffers(offers) {
+      return offers.map(offer => `
+        <div class="flex items-center justify-between gap-2 border-t border-parchment-200 py-2.5">
+          <div>
+            <div class="text-xs font-semibold text-espresso-800">${escapeHTML(offer.store)}${offer.stale ? " · Last-known (stale)" : ""}</div>
+            <div class="font-mono text-sm font-bold text-espresso-900">$${offer.price.toFixed(2)}
+              <span class="text-xs font-medium text-hunter-700">($${offer.ppml.toFixed(2)}/ml)</span>
+            </div>
+          </div>
+          <a href="${escapeHTML(storeOfferUrl(offer))}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg bg-espresso-900 px-3 py-1.5 text-xs font-bold text-parchment-50 hover:bg-brass-600">Go to Store</a>
+        </div>
+      `).join("");
+    }
+
+    let visibleDecantCards = new Map();
+    document.getElementById("decantsGrid").addEventListener("click", event => {
+      const button = event.target.closest("button[data-decant-size]");
+      if (!button) return;
+      const card = button.closest("[data-decant-id]");
+      const ml = Number(button.dataset.decantSize);
+      const offers = visibleDecantCards.get(card.dataset.decantId)?.get(ml);
+      if (!offers) return;
+      selectedDecantSizes.set(card.dataset.decantId, ml);
+      for (const pill of card.querySelectorAll("button[data-decant-size]")) {
+        pill.setAttribute("aria-pressed", String(pill === button));
+      }
+      card.querySelector("[data-decant-offers]").innerHTML = renderDecantOffers(offers);
+    });
+
     function renderDecantsGrid() {
       if (!decantsReady) { ensureDecants(); return; }
       const tokens = searchKey(document.getElementById("searchInput").value).split(" ").filter(Boolean);
       const house = document.getElementById("decantHouseFilter").value;
-      const sizeSelect = document.getElementById("decantSizeFilter");
-      const sizeFilter = sizeSelect.value;
-      const volumes = [...new Set(decants.flatMap(d => d.options.map(o => Number(o.ml))).filter(n => Number.isFinite(n) && n > 0))].sort((a,b)=>a-b);
-      sizeSelect.replaceChildren(new Option("All Sizes (1ml–15ml)", "all"), ...volumes.map(n=>new Option(`${n}ml`, String(n))));
-      sizeSelect.value = volumes.some(n=>String(n)===sizeFilter) ? sizeFilter : "all";
+      const sizeFilter = document.getElementById("decantSizeFilter").value;
       const sort = document.getElementById("decantSortSelect").value;
+      const compare = (a, b) => compareDecantOffers(a, b, sort);
+      const rows = [];
 
-      let rows = [];
-      for (let i = 0; i < decants.length; i++) {
-        const item = decants[i];
+      for (const item of decants) {
         if (house !== "all" && item.house !== house) continue;
         if (!tokens.every(token => item._searchHay.includes(token))) continue;
-        for (let j = 0; j < item.options.length; j++) {
-          const opt = item.options[j];
-          if (EXCLUDED_STORES.has((opt.store || "").toLowerCase().trim())) continue;
-          if (sizeSelect.value !== "all" && String(opt.ml) !== sizeSelect.value) continue;
-          const normalized = normalizeOffer(opt);
-          rows.push({
-            house: item.house,
-            name: item.name,
-            images: item.images,
-            notes: item.notes || [],
-            ...normalized,
-            ppml: normalized.price / (normalized.ml || 1)
-          });
+        const options = item.options.filter(offer => sizeFilter === "all" || String(offer.ml) === sizeFilter).sort(compare);
+        if (!options.length) continue;
+        const bySize = new Map();
+        for (const offer of options) {
+          if (!bySize.has(offer.ml)) bySize.set(offer.ml, []);
+          bySize.get(offer.ml).push(offer);
         }
+        const saved = selectedDecantSizes.get(item.id);
+        const activeSize = bySize.has(saved) ? saved : options[0].ml;
+        rows.push({ item, bySize, activeSize, leadingOffer: bySize.get(activeSize)[0] });
       }
 
-      rows.sort((a, b) => {
-        if (!!a.stale !== !!b.stale) return Number(!!a.stale)-Number(!!b.stale);
-        if (sort === "priceAsc") return a.price - b.price;
-        if (sort === "priceDesc") return b.price - a.price;
-        return a.ppml - b.ppml;
-      });
-
+      rows.sort((a, b) => compare(a.leadingOffer, b.leadingOffer));
       const grid = document.getElementById("decantsGrid");
       const loadWrap = document.getElementById("decantsLoadMoreWrap");
-
-      if (!rows.length) {
-        grid.innerHTML = `<div class="col-span-full text-xs font-semibold text-espresso-800 py-6 text-center">No matching decants found.</div>`;
-        loadWrap.classList.add("hidden");
-        return;
-      }
-
       const visible = rows.slice(0, decantsDisplayLimit);
-      grid.innerHTML = visible.map(row => `
-        <div class="library-card rounded-xl p-4 flex flex-col justify-between transition">
-          <div>
-            ${renderCardPhoto(row.images, true)}
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700">${escapeHTML(row.house)}</span>
-              <span class="font-mono px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-espresso-900 text-xs font-bold">${escapeHTML(row.label)}</span>
-            </div>
-            <h3 class="font-serif text-2xl font-bold text-espresso-900 mt-0.5">${escapeHTML(row.name)}</h3>
-          </div>
-          <div class="mt-3.5 pt-3 border-t border-parchment-200 flex items-center justify-between gap-2">
-            <div>
-              <div class="flex items-baseline gap-1.5">
-                <span class="font-mono text-xl font-bold text-espresso-900">$${row.price.toFixed(2)}</span>
-                <span class="font-mono text-xs font-bold text-hunter-700">($${row.ppml.toFixed(2)}/ml)</span>
-              </div>
-              <div class="text-xs font-semibold text-espresso-800">${row.store}${row.stale ? " · Last-known (stale)" : ""}</div>
-            </div>
-            <a href="${escapeHTML(safeHttpsUrl(row.url))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
-              View
-            </a>
-          </div>
-        </div>
-      `).join("");
+      visibleDecantCards = new Map(visible.map(({ item, bySize }) => [item.id, bySize]));
 
-      if (rows.length > visible.length) {
-        loadWrap.classList.remove("hidden");
-        document.getElementById("decantsLoadMoreBtn").textContent = `Load More (${visible.length} of ${rows.length})`;
-      } else {
-        loadWrap.classList.add("hidden");
-      }
+      grid.innerHTML = visible.length ? visible.map(({ item, bySize, activeSize }) => `
+        <article data-decant-id="${escapeHTML(item.id)}" class="library-card rounded-xl p-4">
+          ${renderCardPhoto(item.images, true)}
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700">${escapeHTML(item.house)}</span>
+          <h3 class="font-serif text-2xl font-bold text-espresso-900">${escapeHTML(item.name)}</h3>
+          <div class="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Sample sizes">
+            ${[...bySize.keys()].sort((a, b) => a - b).map(ml => `
+              <button type="button" data-decant-size="${ml}" aria-pressed="${ml === activeSize}"
+                class="rounded-md border border-parchment-300 bg-parchment-100 px-2.5 py-1 text-xs font-bold aria-pressed:bg-espresso-900 aria-pressed:text-white">${ml} mL</button>
+            `).join("")}
+          </div>
+          <div class="mt-3" data-decant-offers aria-live="polite">${renderDecantOffers(bySize.get(activeSize))}</div>
+        </article>
+      `).join("") : '<div class="col-span-full text-sm text-espresso-800 py-6 text-center">No matching decants found.</div>';
+
+      loadWrap.classList.toggle("hidden", rows.length <= visible.length);
+      document.getElementById("decantsLoadMoreBtn").textContent = `Load More (${visible.length} of ${rows.length})`;
     }
 
     function renderCouponsGrid() {
