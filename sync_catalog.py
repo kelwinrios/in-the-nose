@@ -621,9 +621,9 @@ def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = "
 # Exact, house-scoped aliases only; never infer concentration for an unknown release.
 IDENTITY_ALIASES = {
     "giorgio armani": {
-        "emporio stronger with you powerfully edp": "Stronger With You Powerfully EDP",
-        "stronger with you powerfully edp for him": "Stronger With You Powerfully EDP",
-        "stronger with you powerfully for him edp": "Stronger With You Powerfully EDP",
+        prefix + "stronger with you powerfully " + suffix: "Stronger With You Powerfully EDP"
+        for prefix in ("", "emporio ")
+        for suffix in ("edp", "edp for him", "for him edp")
     },
     "creed": {"aventus cologne edition":"Aventus Cologne", "aventus cologne edition edp":"Aventus Cologne", "aventus":"Aventus", "aventus edp":"Aventus", "aventus cologne":"Aventus Cologne", "aventus cologne edp":"Aventus Cologne", "aventus for her":"Aventus For Her", "aventus for her edp":"Aventus For Her", "aventus absolu":"Absolu Aventus", "absolu aventus":"Absolu Aventus", "aventus absolu edp":"Absolu Aventus", "absolu aventus edp":"Absolu Aventus"},
     "parfums de marly": {**{n.lower(): n+" EDP" for n in ("Layton", "Althair", "Pegasus", "Greenley", "Godolphin", "Herod", "Sedley", "Percival", "Haltane", "Carlisle", "Oajan")}, "layton edp in":"Layton EDP"},

@@ -89,6 +89,18 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertFalse(c.unsupported_format("100ML EDP SPRAY"))
         self.assertTrue(c.unsupported_format("100ML DEO STICK"))
 
+    def test_powerfully_retailer_spellings_share_one_identity(self):
+        rows = [
+            ("Armani Stronger With You Powerfully", "100ML EDP"),
+            ("Emporio Armani – Stronger With You Powerfully Eau de Parfum", "50ML"),
+            ("Emporio Armani Stronger With You Powerfully Eau de Parfum for Men", "3.3 oz / 100 ml"),
+            ("Stronger With You Powerfully for Men EDP", "3.4 OZ / Regular Box"),
+        ]
+        ids = {c.normalize_title(title, "Giorgio Armani", "Giorgio Armani", variant)[1]
+               for title, variant in rows}
+        self.assertEqual(ids, {"giorgio-armani-stronger-with-you-powerfully-edp"})
+        self.assertNotIn(c.normalize_title("Stronger With You Intensely EDP", "Giorgio Armani")[1], ids)
+
     def test_venba_page_joins_stock_and_size_by_variant(self):
         url = "https://www.venbafragrance.com/products/creed-aventus"
         variants = [
