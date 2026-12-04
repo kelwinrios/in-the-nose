@@ -662,6 +662,22 @@ def conflicting_concentrations(title, variant, house="", vendor=""):
     return len(tc) > 1 or len(vc) > 1 or bool(tc and vc and tc != vc)
 
 
+# Retailer packaging suffixes and descriptor order do not distinguish releases.
+PACKAGING_SUFFIX = r"new in(?: sealed box| retail(?: box)?| box)?|new w(?:ith)? cap"
+CONCENTRATION_LABEL = r"edp|edt|edc|extrait|parfum"
+
+
+def normalize_listing_name(name):
+    name = re.sub(rf"\s+(?:{PACKAGING_SUFFIX})$", "", name, flags=re.I)
+    return re.sub(rf"\s+({CONCENTRATION_LABEL}) (For (?:Her|Him))$", r" \2 \1", name, flags=re.I)
+
+
+def normalize_listing_id(product_id):
+    suffix = PACKAGING_SUFFIX.replace(" ", "-")
+    product_id = re.sub(rf"-(?:{suffix})$", "", product_id)
+    return re.sub(rf"-({CONCENTRATION_LABEL})-(for-(?:her|him))$", r"-\2-\1", product_id)
+
+
 def identity(house, name):
     # Only collapse repeated descriptors, not distinct gendered releases.
     for gender in ("Her", "Him"):
@@ -679,7 +695,11 @@ def identity(house, name):
 
     house = BRAND_ALIASES.get(strip_accents(house).lower().strip(), house)
     key = re.sub(r"[^a-z0-9]+", " ", strip_accents(name).lower()).strip()
-    name = IDENTITY_ALIASES.get(house.lower(), {}).get(key, name)
+    aliases = IDENTITY_ALIASES.get(house.lower(), {})
+    name = aliases.get(key, name)
+    name = normalize_listing_name(name)
+    key = re.sub(r"[^a-z0-9]+", " ", strip_accents(name).lower()).strip()
+    name = aliases.get(key, name)
     fid = re.sub(r"[^a-z0-9]+", "-", strip_accents(house + " " + name).lower()).strip("-")
     return house, name, fid
 
@@ -792,10 +812,12 @@ def restore_stale(previous, bottles, decants):
     fresh_decant_keys = {d['option'].get('sourceKey') for d in decants if d['option'].get('sourceKey')}
     seen={(d['slug'],d['option']['store'],d['option']['ml']) for d in decants}
     for d in previous.get('decants',[]):
+        house, name, fid = identity(d['house'], d['name'])
+        slug = "decant-" + fid
         for o in d['options']:
-            k=(d['id'],o['store'],o['ml'])
+            k=(slug,o['store'],o['ml'])
             if o['store'] in DEGRADED and k not in seen and o.get('sourceKey') not in fresh_decant_keys and not excluded_condition(d['name']) and can_restore_offer(o, previous):
-                decants.append(dict(slug=d['id'],house=d['house'],name=d['name'],notes=d.get('notes',[]),images=d.get('images',[]),option={**o,'stale':True,'lastSeenAt':o.get('lastSeenAt') or previous.get('updatedAt')})); seen.add(k)
+                decants.append(dict(slug=slug,house=house,name=name,notes=d.get('notes',[]),images=d.get('images',[]),option={**o,'stale':True,'lastSeenAt':o.get('lastSeenAt') or previous.get('updatedAt')})); seen.add(k)
     print('[Degraded retailers]', sorted(DEGRADED))
 
 
@@ -1699,6 +1721,8 @@ def build_catalog():
         remember_identity(e)
     match_gtins(all_bottles)
     for d in all_decants:
+        house, name, fid = identity(d["house"], d["name"])
+        d.update(house=house, name=name, slug="decant-" + fid)
         d['option']['lastSeenAt'] = NOW
         remember_identity(dict(offer=d['option'], house=d['house'], name=d['name'], slug=d['slug'], size_ml=d['option']['ml'], is_tester=False))
     restore_stale(previous, all_bottles, all_decants)
@@ -1738,11 +1762,17 @@ def build_catalog():
 
     grouped_bottles = merge_catalog_for_comparison(grouped_bottles)
 
-    # Migrate only the verified Aventus For Her duplicate; never combine averages.
+    # Carry over a single unambiguous history series for a renamed identity.
+    # Keep separate histories when more than one old series could supply it.
+    renamed_history = {}
     for key in list(history):
-        if key.startswith("creed-aventus-for-her-edp-for-her:"):
-            target = key.replace("creed-aventus-for-her-edp-for-her:", "creed-aventus-for-her:", 1)
-            history.setdefault(target, dict(history[key]))
+        slug, separator, size = key.partition(":")
+        target = "creed-aventus-for-her" if slug == "creed-aventus-for-her-edp-for-her" else normalize_listing_id(slug)
+        if separator and target != slug and size in grouped_bottles.get(target, {}).get("sizes_map", {}):
+            renamed_history.setdefault(f"{target}:{size}", []).append(key)
+    for target, keys in renamed_history.items():
+        if len(keys) == 1:
+            history.setdefault(target, dict(history[keys[0]]))
     final_fragrances = []
     store_offer_counts = {s: 0 for s in ALL_VETTED_STORES}
 
