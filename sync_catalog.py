@@ -452,7 +452,7 @@ def is_product_photo(url: str) -> bool:
             return False
     except ValueError:
         return False
-    if re.search(r"comingsoon|placeholder|noimage|nophoto|imagenotavailable|imageunavailable|defaultimage|travelsprayvail|decantforperfumefragrance", filename):
+    if re.search(r"comingsoon|comesoon|imagecoming|placeholder|noimage|nophoto|imagenotavailable|imageunavailable|defaultimage|travelsprayvail|decantforperfumefragrance", filename):
         return False
     return not (parsed.hostname == "www.fragranceshop.com" and path.endswith("/ics.png"))
 
