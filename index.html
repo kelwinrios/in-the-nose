@@ -944,6 +944,15 @@
     function escapeHTML(value) {
       return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     }
+    const BLOCKED_VARIANTS = new Set(["47468802670814", "47468705153246"]);
+    function isPerfumeOffer(o) {
+      if (o.store === "PerfumeOnline") {
+        if (BLOCKED_VARIANTS.has(String(o.sourceKey || "").split(":").pop())) return false;
+        try { if (BLOCKED_VARIANTS.has(new URL(o.productUrl || o.url).searchParams.get("variant"))) return false; } catch (_) {}
+      }
+      const format = [o.rawTitle, o.rawVariant, o.productType].filter(Boolean).join(" ");
+      return !/\b(?:deo(?:dorant)?|anti[- ]?perspirant|hair\s*(?:spray|perfume|fragrance|mist)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|gift set|sample set)\b/i.test(format);
+    }
     function sanitizeFragrances(list) {
       const cleaned = list
         .map(frag => {
@@ -952,10 +961,19 @@
             .map(s => ({
               ...s,
               offers: (s.offers || [])
-                .filter(o => Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
+                .filter(o => isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
                 .map(normalizeOffer).sort((a,b) => Number(!!a.stale)-Number(!!b.stale) || a.price-b.price)
             }))
             .filter(s => s.offers.length > 0);
+          for (const size of validSizes) {
+            if (size.ml === 100 && !size.isTester && (frag.id === "xerjoff-erba-pura" || frag.id === "xerjoff-1861-renaissance") &&
+                (frag.sizes.find(z => z.ml === size.ml && !z.isTester)?.offers || []).some(o => !isPerfumeOffer(o))) {
+              size.rollingAvg = 0;
+              size.histLow = 0;
+              size.histHigh = 0;
+              size.historyQuarantined = true;
+            }
+          }
           return { ...frag, sizes: validSizes };
         })
         .filter(frag => frag.sizes.length > 0);
@@ -1039,7 +1057,7 @@
             images: collectUniqueImages([], d.images, 4),
             _searchHay: `${d.house} ${d.name} ${(d.notes || []).join(" ")}`.toLowerCase(),
             options: (d.options || [])
-              .filter(o => Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
+              .filter(o => isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
               .map(normalizeOffer)
           })).filter(d => d.options.length > 0);
           if (activeMainTab === "decants") renderDecantsGrid();
@@ -1308,7 +1326,7 @@
           const sz = frag.sizes[idx];
           if (sz.ml < MIN_BOTTLE_ML) continue;
           const metrics = getDealMetrics(frag, sz, scope);
-          if (!metrics || metrics.best.stale) continue;
+          if (!metrics || metrics.best.stale || sz.historyQuarantined || metrics.pctBelowAvg < 1) continue;
           if (activeDealTab === "under120" && metrics.best.price > 120) continue;
           if (activeDealTab === "partner" && !metrics.best.isAffiliate) continue;
           const score = activeDealTab === "pct"
@@ -1658,7 +1676,7 @@
         }">${s.label}</button>
       `).join("");
 
-      document.getElementById("modalHistLow").textContent = `$${sz.histLow}`;
+      document.getElementById("modalHistLow").textContent = sz.historyQuarantined ? "Rebuilding" : `$${sz.histLow}`;
       document.getElementById("modalBestNow").textContent = `$${m.best.price.toFixed(2)}${m.best.stale ? " (stale)" : ""}`;
       document.getElementById("modalHistAvg").textContent = `$${sz.rollingAvg}`;
       document.getElementById("modalRetail").textContent = sz.retail > 0 ? `$${sz.retail}` : "Unavailable";
