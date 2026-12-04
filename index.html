@@ -1210,7 +1210,10 @@
       const sizePills = frag.sizes.map((s, idx) => `
         <button
           onclick="selectCardSize(event, '${frag.id}', ${idx})"
-          class="font-mono px-2.5 py-0.5 rounded text-xs font-semibold transition ${
+          data-size-index="${idx}"
+          aria-pressed="${idx === activeIdx}"
+          ${getFilteredOffers(s, scope).length ? "" : "disabled"}
+          class="font-mono px-2.5 py-0.5 rounded text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${
             idx === activeIdx
               ? "bg-espresso-900 text-parchment-50"
               : "bg-parchment-100 text-espresso-800 hover:bg-parchment-200 border border-parchment-300"
@@ -1219,7 +1222,7 @@
       `).join("");
 
       return `
-        <article onclick="openDetailModal('${frag.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
+        <article data-bottle-id="${escapeHTML(frag.id)}" data-card-index="${index}" data-offer-scope="${scope}" onclick="openDetailModal('${frag.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2">
@@ -1639,9 +1642,22 @@
 
     function selectCardSize(event, fragId, sizeIdx) {
       event.stopPropagation();
+      const button = event.currentTarget;
+      const frag = fragrancesById.get(fragId);
+      if (!frag?.sizes[sizeIdx] || button.disabled || selectedSizeIndex[fragId] === sizeIdx) return;
+      const focused = document.activeElement === button;
       selectedSizeIndex[fragId] = sizeIdx;
-      if (!document.getElementById("searchResultsSection").classList.contains("hidden")) renderSearchResults();
-      if (activeMainTab === "browse") renderBrowseGrid();
+      for (const card of document.querySelectorAll(`[data-bottle-id="${CSS.escape(fragId)}"]`)) {
+        const { cardIndex, offerScope } = card.dataset;
+        const markup = buildBottleCardHTML(frag, Number(cardIndex), offerScope);
+        if (!markup) continue;
+        const template = document.createElement("template");
+        template.innerHTML = markup.trim();
+        const replacement = template.content.firstElementChild;
+        const restoreFocus = focused && card.contains(button);
+        card.replaceWith(replacement);
+        if (restoreFocus) replacement.querySelector(`[data-size-index="${sizeIdx}"]`)?.focus({ preventScroll: true });
+      }
     }
 
     function handleSearchInputDebounced() {
