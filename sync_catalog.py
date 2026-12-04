@@ -1,6 +1,7 @@
 import csv
 import math
 from html.parser import HTMLParser
+from concurrent.futures import ThreadPoolExecutor
 from collections import deque, Counter
 from urllib.robotparser import RobotFileParser
 import gzip
@@ -52,6 +53,7 @@ ALL_VETTED_STORES = [
     "Scent Syndicate",
     "Lugxery",
     "Sensa Beauty",
+    "Nose Paris",
 ]
 
 BOT_HEADERS = {
@@ -1496,26 +1498,33 @@ class StoreHTML(HTMLParser):
     def __init__(self, source):
         super().__init__(convert_charrefs=True)
         self.links, self.scripts, self.meta = [], [], {}
+        self.product_links, self.next_page, self.configs = [], None, []
         self.active = False
         self.feed(source)
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "a" and a.get("href"):
             self.links.append(a["href"])
+            if "product-item-link" in a.get("class", "").split():
+                self.product_links.append(a["href"])
+            if a.get("aria-label") == "Next" and "next" in a.get("class", "").split():
+                self.next_page = a["href"]
         if tag == "meta" and a.get("content"):
             self.meta[a.get("property") or a.get("name") or ""] = a["content"]
-        if tag == "script" and a.get("type", "").lower() == "application/ld+json":
-            self.active = True
-            self.scripts.append("")
+        if tag == "script":
+            self.active = {"application/ld+json": self.scripts, "application/json": self.configs}.get(a.get("type", "").lower())
+            if self.active is not None:
+                self.active.append("")
     def handle_data(self, data):
         if self.active:
-            self.scripts[-1] += data
+            self.active[-1] += data
     def handle_endtag(self, tag):
         if tag == "script": self.active = False
 
 
-def _extract_public_products(html_text):
-    page = StoreHTML(html_text)
+def _extract_public_products(html_text, page=None):
+    if page is None:
+        page = StoreHTML(html_text)
     found = []
     def walk(node):
         if isinstance(node, list):
@@ -1704,11 +1713,144 @@ def scrape_public_store(cfg):
     return bottles, decants
 
 
+NOSE_PARIS_NAME = "Nose Paris"
+NOSE_PARIS_URL = "https://noseparis.com"
+NOSE_PARIS_PERFUMES = NOSE_PARIS_URL + "/en/shop/perfumes"
+
+
+def nose_paris_product(html, url, eur_to_usd, bottles, decants):
+    page = StoreHTML(html)
+    product = next(iter(_extract_public_products(html, page)), {})
+    name, house = product.get("name"), product.get("brand")
+    if not isinstance(name, str) or not isinstance(house, str):
+        return False
+    offers = product.get("offers", [])
+    if isinstance(offers, dict):
+        offers = [offers]
+    variants = []
+    concentrations_by_sku = {"EDP": "EDP", "EDT": "EDT", "EDC": "EDC",
+                             "PARFUM": "Parfum", "EXTRAIT": "Extrait"}
+    for offer in offers:
+        sku = str(offer.get("sku") or "")
+        match = re.fullmatch(r"([PS])-[A-Z0-9]+-([A-Z0-9]+)-(\d+(?:[.,]\d+)?)ml", sku, re.I)
+        if not match or offer.get("priceCurrency") != "EUR":
+            continue
+        kind, concentration, volume = match.groups()
+        label = f"{volume.replace(',', '.')} ml {concentrations_by_sku.get(concentration.upper(), '')}"
+        if kind.upper() == "S":
+            label += " Sample"
+        variants.append({
+            "id": sku, "title": label, "price": offer.get("price"),
+            "available": str(offer.get("availability") or "").rstrip("/").endswith("/InStock")
+        })
+    if not variants:
+        return True
+
+    config = {}
+    for block in page.configs:
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        if isinstance(data, dict) and data.get("sku") and data.get("attributes"):
+            config = data
+            break
+    variant_urls = {}
+    for product_id, sku in config.get("sku", {}).items():
+        choices = {
+            attribute["code"]: option["id"]
+            for attribute in config["attributes"].values()
+            for option in attribute["options"]
+            if product_id in option.get("products", [])
+        }
+        if choices:
+            variant_urls[sku] = f"{url}?{urllib.parse.urlencode(choices)}"
+
+    # Adapt the public structured data to the common offer validator.
+    image = product.get("image")
+    images = image if isinstance(image, list) else [image] if isinstance(image, str) else []
+    cfg = {"name": NOSE_PARIS_NAME, "domain": "noseparis.com", "is_affiliate": False,
+           "url_template": NOSE_PARIS_URL, "badge": "Store"}
+    new_bottles, new_decants = [], []
+    _ingest_shopify_product({
+        "title": name, "vendor": house, "handle": url.rsplit("/", 1)[-1],
+        "images": [{"src": image} for image in images], "variants": variants,
+    }, cfg, eur_to_usd, new_bottles, new_decants)
+    prices_by_sku = {variant["id"]: variant["price"] for variant in variants}
+    for offer in [b["offer"] for b in new_bottles] + [d["option"] for d in new_decants]:
+        sku = offer["sourceKey"].split(":", 1)[1]
+        destination = variant_urls.get(sku, url)
+        offer.update(url=destination, productUrl=destination, priceEur=float(prices_by_sku[sku]))
+    bottles.extend(new_bottles)
+    decants.extend(new_decants)
+    return True
+
+
+def fetch_nose_paris():
+    def read(url):
+        return _read_url_bytes(url, timeout=20, headers=BROWSER_FALLBACK_HEADERS).decode("utf-8", "replace")
+
+    bottles, decants = [], []
+    try:
+        fx = json.loads(_read_url_bytes("https://open.er-api.com/v6/latest/EUR", timeout=10))
+        rate = float(fx["rates"]["USD"])
+        if not 0.7 <= rate <= 1.6:
+            raise ValueError("Invalid EUR to USD rate")
+
+        urls, visited = {}, set()
+        listing = NOSE_PARIS_PERFUMES
+        while listing and listing not in visited:
+            visited.add(listing)
+            page = StoreHTML(read(listing))
+            if not page.product_links:
+                raise ValueError("Perfume listings missing")
+            for url in page.product_links:
+                if re.fullmatch(r"https://noseparis.com/en/[a-zA-Z0-9_-]+", url):
+                    urls[url] = None
+            listing = page.next_page
+            if listing and not re.fullmatch(re.escape(NOSE_PARIS_PERFUMES) + r"\?p=\d+", listing):
+                raise ValueError("Unexpected perfume pagination link")
+        if not urls:
+            raise ValueError("No perfume listings found")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        DEGRADED.add(NOSE_PARIS_NAME)
+        print(f"[Nose Paris] Catalog unavailable: {exc}")
+        return bottles, decants
+
+    def read_product(url):
+        try:
+            return read(url)
+        except OSError as exc:
+            return exc
+
+    print(f"[Nose Paris] Discovered {len(urls)} perfume listings")
+    failures = 0
+    pending = list(urls)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for start in range(0, len(pending), 4):
+            batch = pending[start:start + 4]
+            for url, result in zip(batch, pool.map(read_product, batch)):
+                if isinstance(result, urllib.error.HTTPError) and result.code in (403, 429):
+                    DEGRADED.add(NOSE_PARIS_NAME)
+                    print(f"[Nose Paris] Access stopped: HTTP {result.code}")
+                    return bottles, decants
+                if isinstance(result, OSError) or not nose_paris_product(result, url, rate, bottles, decants):
+                    failures += 1
+            time.sleep(0.2)
+    if failures:
+        DEGRADED.add(NOSE_PARIS_NAME)
+    print(f"[Nose Paris] Collected {len(bottles)} full bottles and {len(decants)} samples; {failures} pages unavailable")
+    return bottles, decants
+
+
 def fetch_public_non_affiliate_stores():
     bottles, decants = [], []
     for cfg in PUBLIC_STORES:
         b,d = scrape_public_store(cfg)
         bottles.extend(b); decants.extend(d)
+    b, d = fetch_nose_paris()
+    bottles.extend(b)
+    decants.extend(d)
     return bottles, decants
 
 
