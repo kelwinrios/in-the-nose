@@ -89,6 +89,8 @@
       box-shadow: 0 14px 28px -10px rgba(28, 20, 16, 0.15), 0 4px 10px -4px rgba(142, 104, 34, 0.14);
     }
 
+    .fragrance-card-photo [hidden] { display: none; }
+
     .club-panel {
       background-color: #FFFDF9;
       border: 1px solid #DDD1BC;
@@ -1199,6 +1201,28 @@
       return { best, offers, avg, pctBelowAvg, ppml, ppmlStr: ppml.toFixed(2) };
     }
 
+    function renderCardPhoto(images, compact = false) {
+      const urls = [...new Set((images || []).map(safeHttpsUrl).filter(url => url !== "#"))].slice(0, 3);
+      const [first, ...fallbacks] = urls;
+      return `
+        <div class="fragrance-card-photo relative ${compact ? "h-28" : "h-40 sm:h-44"} mb-3 overflow-hidden rounded-lg bg-parchment-100 border border-parchment-200">
+          <span class="absolute inset-0 grid place-items-center text-xs text-espresso-700">Photo unavailable</span>
+          ${first ? `<img src="${escapeHTML(first)}" data-fallbacks="${escapeHTML(JSON.stringify(fallbacks))}" alt="" loading="lazy" decoding="async" onload="this.previousElementSibling.hidden = true" onerror="retryCardPhoto(this)" class="absolute inset-0 w-full h-full object-contain bg-white p-2" />` : ""}
+        </div>
+      `;
+    }
+
+    function retryCardPhoto(img) {
+      const fallbacks = JSON.parse(img.dataset.fallbacks);
+      const next = fallbacks.shift();
+      if (!next) {
+        img.remove();
+        return;
+      }
+      img.dataset.fallbacks = JSON.stringify(fallbacks);
+      img.src = next;
+    }
+
     function buildBottleCardHTML(frag, index, scope = "all") {
       const activeIdx = selectedSizeIndex[frag.id] ?? 0;
       const sz = getActiveSizeObj(frag);
@@ -1224,6 +1248,7 @@
       return `
         <article data-bottle-id="${escapeHTML(frag.id)}" data-card-index="${index}" data-offer-scope="${scope}" onclick="openDetailModal('${frag.id}', ${activeIdx})" class="library-card rounded-xl p-5 cursor-pointer flex flex-col justify-between">
           <div>
+            ${renderCardPhoto(frag.images)}
             <div class="flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2">
                 <span class="font-mono text-[11px] font-semibold text-espresso-700">No. ${catNum}</span>
@@ -1400,6 +1425,7 @@
       grid.innerHTML = top8.map(item => `
         <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/80 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
           <div>
+            ${renderCardPhoto(item.frag.images, true)}
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700 truncate">${item.frag.house}</span>
               <span class="px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-[11px] font-bold shrink-0">
@@ -1537,6 +1563,7 @@
           rows.push({
             house: item.house,
             name: item.name,
+            images: item.images,
             notes: item.notes || [],
             ...normalized,
             ppml: normalized.price / (normalized.ml || 1)
@@ -1564,6 +1591,7 @@
       grid.innerHTML = visible.map(row => `
         <div class="library-card rounded-xl p-4 flex flex-col justify-between transition">
           <div>
+            ${renderCardPhoto(row.images, true)}
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700">${escapeHTML(row.house)}</span>
               <span class="font-mono px-2 py-0.5 rounded bg-parchment-100 border border-parchment-300 text-espresso-900 text-xs font-bold">${escapeHTML(row.label)}</span>
