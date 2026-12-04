@@ -1421,7 +1421,11 @@
     function renderDecantsGrid() {
       if (!decantsReady) { ensureDecants(); return; }
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const sizeFilter = document.getElementById("decantSizeFilter").value;
+      const sizeSelect = document.getElementById("decantSizeFilter");
+      const sizeFilter = sizeSelect.value;
+      const volumes = [...new Set(decants.flatMap(d => d.options.map(o => Number(o.ml))).filter(n => Number.isFinite(n) && n > 0))].sort((a,b)=>a-b);
+      sizeSelect.replaceChildren(new Option("All Sizes (1ml–15ml)", "all"), ...volumes.map(n=>new Option(`${n}ml`, String(n))));
+      sizeSelect.value = volumes.some(n=>String(n)===sizeFilter) ? sizeFilter : "all";
       const sort = document.getElementById("decantSortSelect").value;
 
       let rows = [];
@@ -1434,7 +1438,7 @@
         for (let j = 0; j < item.options.length; j++) {
           const opt = item.options[j];
           if (EXCLUDED_STORES.has((opt.store || "").toLowerCase().trim())) continue;
-          if (sizeFilter !== "all" && String(opt.ml) !== sizeFilter) continue;
+          if (sizeSelect.value !== "all" && String(opt.ml) !== sizeSelect.value) continue;
           const normalized = normalizeOffer(opt);
           rows.push({
             house: item.house,
