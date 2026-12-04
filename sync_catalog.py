@@ -598,7 +598,7 @@ def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = "
     clean = re.sub(r"\b(extrait\s+de\s+parfum|parfum\s+extrait)\b", " Extrait ", clean, flags=re.IGNORECASE)
 
     clean = re.sub(
-        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by|the)\b",
+        r"\b(\d+(?:\.\d+)?\s*(?:ml|fl\.?\s*oz|oz)|decant|sample|travel\s*spray|vial|tester|no\s*cap|with\s*cap|damaged\s*box|unboxed|new\s*in\s*(?:sealed\s*)?box|nib|sealed|in\s*box|no\s*box|box|flacon|splash|refillable|atomizer|spray|vaporisateur|natural|authentic|100%|for\s+(?:men|man|him)|men's|mens|unisex|pour\s+homme|by|the)\b",
         " ",
         clean,
         flags=re.IGNORECASE,
@@ -626,7 +626,7 @@ IDENTITY_ALIASES = {
         for suffix in ("edp", "edp for him", "for him edp")
     },
     "creed": {"aventus cologne edition":"Aventus Cologne", "aventus cologne edition edp":"Aventus Cologne", "aventus":"Aventus", "aventus edp":"Aventus", "aventus cologne":"Aventus Cologne", "aventus cologne edp":"Aventus Cologne", "aventus for her":"Aventus For Her", "aventus for her edp":"Aventus For Her", "aventus absolu":"Absolu Aventus", "absolu aventus":"Absolu Aventus", "aventus absolu edp":"Absolu Aventus", "absolu aventus edp":"Absolu Aventus"},
-    "parfums de marly": {**{n.lower(): n+" EDP" for n in ("Layton", "Althair", "Pegasus", "Greenley", "Godolphin", "Herod", "Sedley", "Percival", "Haltane", "Carlisle", "Oajan")}, "layton edp in":"Layton EDP"},
+    "parfums de marly": {**{n.lower(): n+" EDP" for n in ("Layton", "Althair", "Pegasus", "Greenley", "Godolphin", "Herod", "Sedley", "Percival", "Haltane", "Carlisle", "Oajan")}, "layton edp in":"Layton EDP", "percival edp new in":"Percival EDP"},
     "tom ford": {"oud wood":"Oud Wood EDP", "oud wood edp":"Oud Wood EDP"},
     "dior": {"christian sauvage edt":"Sauvage EDT", "sauvage cologne christian edt":"Sauvage EDT", "sauvage christian edp edition":"Sauvage EDP", "sauvage cologne christian edp":"Sauvage EDP", "sauvage parfum parfum":"Sauvage Parfum", "sauvage parfum edition christian":"Sauvage Parfum", "christian sauvage eau forte":"Sauvage Eau Forte", "sauvage eau forte parfum":"Sauvage Eau Forte"},
 }
