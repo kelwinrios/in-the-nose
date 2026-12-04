@@ -89,6 +89,25 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertFalse(c.unsupported_format("100ML EDP SPRAY"))
         self.assertTrue(c.unsupported_format("100ML DEO STICK"))
 
+    def test_percival_packaging_does_not_split_identity(self):
+        house = "Parfums de Marly"
+        canonical = "parfums-de-marly-percival-edp"
+        for title in (
+            "Parfums de Marly Percival 4.2oz Eau De Parfum Spray For Men New In Sealed Box",
+            "PERCIVAL EDP New in",
+            "Percival Eau de Parfum",
+        ):
+            with self.subTest(title=title):
+                self.assertEqual(c.normalize_title(title, house)[1], canonical)
+        self.assertNotEqual(c.normalize_title("Percival EDT", house)[1], canonical)
+
+    def test_erba_pura_matches_same_release_only(self):
+        for title in ("Xerjoff Erba Pura Eau de Parfum", "Erba Pura EDP New w Cap", "Erba Pura V Xerjoff Unisex EDP"):
+            with self.subTest(title=title):
+                self.assertEqual(c.normalize_title(title, "Xerjoff")[1], "xerjoff-erba-pura")
+        self.assertNotEqual(c.normalize_title("Erba Pura Purple Parfum", "Xerjoff")[1], "xerjoff-erba-pura")
+        self.assertNotEqual(c.normalize_title("Erba Pura Magica EDP", "Sospiro")[1], "xerjoff-erba-pura")
+
     def test_powerfully_retailer_spellings_share_one_identity(self):
         rows = [
             ("Armani Stronger With You Powerfully", "100ML EDP"),

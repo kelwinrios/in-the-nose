@@ -946,12 +946,31 @@
       };
     }
 
-    const POWERFULLY_ID = "giorgio-armani-stronger-with-you-powerfully-edp";
-    const POWERFULLY_ALIASES = new Set([
-      "giorgio-armani-emporio-stronger-with-you-powerfully-edp",
-      "giorgio-armani-stronger-with-you-powerfully-edp-for-him",
-      "giorgio-armani-stronger-with-you-powerfully-for-him-edp"
-    ]);
+    const LEGACY_BOTTLE_IDENTITIES = [
+      {
+        id: "giorgio-armani-stronger-with-you-powerfully-edp",
+        name: "Stronger With You Powerfully EDP",
+        aliases: new Set([
+          "giorgio-armani-emporio-stronger-with-you-powerfully-edp",
+          "giorgio-armani-stronger-with-you-powerfully-edp-for-him",
+          "giorgio-armani-stronger-with-you-powerfully-for-him-edp"
+        ])
+      },
+      {
+        id: "parfums-de-marly-percival-edp",
+        name: "Percival EDP",
+        aliases: new Set(["parfums-de-marly-percival-edp-new-in"])
+      },
+      {
+        id: "xerjoff-erba-pura",
+        name: "Erba Pura",
+        aliases: new Set([
+          "xerjoff-erba-pura-edp",
+          "xerjoff-erba-pura-edp-new-w-cap",
+          "xerjoff-erba-pura-v-edp"
+        ])
+      }
+    ];
 
     function absorbSizes(dst, src) {
       dst.images = collectUniqueImages(dst.images, src.images, 5);
@@ -1023,7 +1042,7 @@
             }))
             .filter(s => s.offers.length > 0);
           for (const size of validSizes) {
-            if (size.ml === 100 && !size.isTester && (frag.id === "xerjoff-erba-pura" || frag.id === "xerjoff-1861-renaissance") &&
+            if (size.ml === 100 && !size.isTester && (frag.id === "xerjoff-erba-pura" || frag.id === "xerjoff-erba-pura-edp" || frag.id === "xerjoff-1861-renaissance") &&
                 (frag.sizes.find(z => z.ml === size.ml && !z.isTester)?.offers || []).some(o => !isPerfumeOffer(o))) {
               size.rollingAvg = 0;
               size.histLow = 0;
@@ -1035,15 +1054,14 @@
         })
         .filter(frag => frag.sizes.length > 0);
 
-      const powerfullyVariants = cleaned.filter(frag => POWERFULLY_ALIASES.has(frag.id));
-      if (powerfullyVariants.length) {
-        const canonical = cleaned.find(frag => frag.id === POWERFULLY_ID);
-        const firstIndex = cleaned.findIndex(frag => frag.id === POWERFULLY_ID || POWERFULLY_ALIASES.has(frag.id));
-        const versions = canonical ? [canonical, ...powerfullyVariants] : powerfullyVariants;
-        const [combined] = mergeDuplicateEntries(versions.map(frag => ({
-          ...frag, id: POWERFULLY_ID, name: "Stronger With You Powerfully EDP"
-        })));
-        cleaned = cleaned.filter(frag => frag.id !== POWERFULLY_ID && !POWERFULLY_ALIASES.has(frag.id));
+      for (const { id, name, aliases } of LEGACY_BOTTLE_IDENTITIES) {
+        const variants = cleaned.filter(frag => aliases.has(frag.id));
+        if (!variants.length) continue;
+        const canonical = cleaned.find(frag => frag.id === id);
+        const firstIndex = cleaned.findIndex(frag => frag.id === id || aliases.has(frag.id));
+        const versions = canonical ? [canonical, ...variants] : variants;
+        const [combined] = mergeDuplicateEntries(versions.map(frag => ({ ...frag, id, name })));
+        cleaned = cleaned.filter(frag => frag.id !== id && !aliases.has(frag.id));
         cleaned.splice(firstIndex, 0, combined);
       }
 
@@ -1065,7 +1083,8 @@
     try {
       const saved = JSON.parse(localStorage.getItem("itn_watchlist") || "[]");
       if (Array.isArray(saved)) watchlist = new Set(saved.map(id => {
-        if (POWERFULLY_ALIASES.has(id)) return POWERFULLY_ID;
+        const identity = LEGACY_BOTTLE_IDENTITIES.find(group => group.aliases.has(id));
+        if (identity) return identity.id;
         return id === "creed-aventus-for-her-edp-for-her" ? "creed-aventus-for-her" : id;
       }));
     } catch (_) { /* storage disabled or invalid */ }
