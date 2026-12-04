@@ -70,5 +70,36 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertIn("sca_ref=",b[0]["offer"]["url"])
         self.assertIn("Aromatrail:4",c.OBSERVED_SOURCE_KEYS)
 
+    def test_deodorant_variants(self):
+        cfg = c.AFFILIATE_CONFIG["perfumeonline"]
+        product = {"title":"Xerjoff Erba Pura","vendor":"Xerjoff","handle":"xerjoff-sospiro-erba-pura","variants":[
+            {"id":47468802670814,"title":"100ML DEO SPRAY","available":True,"price":"16.99"},
+            {"id":123,"title":"100ML DEO SPRAY","available":True,"price":"12.99"},
+            {"id":124,"title":"30ML EDP HAIR SPRAY","available":True,"price":"30"},
+            {"id":125,"title":"100ML EDP","available":True,"price":"149.99"},
+            {"id":126,"title":"100ML EDP TESTER","available":True,"price":"135"}]}
+        b,d=[],[]
+        c._ingest_shopify_product(product,cfg,1,b,d,Counter())
+        self.assertEqual(len(b),2)
+        self.assertEqual({x["offer"]["price"] for x in b},{149.99,135})
+        self.assertFalse(d)
+        self.assertTrue(c.is_blocked_offer({"store":"PerfumeOnline","productUrl":"https://perfumeonline.com/products/xerjoff-1861-renaissance?variant=47468705153246"}))
+        self.assertFalse(c.can_restore_offer({"sourceKey":"PerfumeOnline:47468802670814","lastSeenAt":c.NOW},{}))
+        self.assertFalse(c.unsupported_format("100ML EDP SPRAY"))
+        self.assertTrue(c.unsupported_format("100ML DEO STICK"))
+
+    def test_quarantine_history(self):
+        key = "xerjoff-erba-pura:100_retail"
+        good = "xerjoff-erba-pura:100_tester"
+        old = {"low":16.99,"high":149.99,"avg":102.3,"samples":5}
+        h = {key:old.copy(),good:{"low":135,"avg":140,"high":149,"samples":4}}
+        c.quarantine_contaminated_history(h)
+        self.assertNotIn(key,h)
+        self.assertEqual(h["quarantine:deodorant-v52:"+key],old)
+        self.assertIn(good,h)
+        h[key] = {"low":149.99,"avg":149.99,"high":149.99,"samples":1}
+        c.quarantine_contaminated_history(h)
+        self.assertEqual(h[key]["low"],149.99)
+
 if __name__ == "__main__":
     unittest.main()
