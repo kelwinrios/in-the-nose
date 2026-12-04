@@ -13,6 +13,13 @@ function bottleSizeKey(size) {
   return `${size.ml}-${size.isTester ? "tester" : "retail"}`;
 }
 
+function jomashopCouponLabel(offer) {
+  const coupon = offer.coupon;
+  if (offer.store !== "Jomashop" || offer.stale || !Number.isFinite(coupon?.price) ||
+      coupon.price <= 0 || coupon.price >= offer.price || !/^[A-Z0-9_-]{2,32}$/.test(coupon.code)) return "";
+  return `<span class="block mt-1 text-xs font-bold text-hunter-700">$${coupon.price.toFixed(2)} after coupon <span class="font-mono">${coupon.code}</span></span>`;
+}
+
 function checkedLabel(offer) {
   const date = Date.parse(offer.lastSeenAt);
   if (!Number.isFinite(date)) return "Check time unavailable";
@@ -33,7 +40,7 @@ function unpackShoppingIndex(index) {
       id, name, house, tier, images, notes,
       sizes: sizes.map(([ml, label, isTester, retail, histLow, histHigh, rollingAvg, offers]) => ({
         ml, label, isTester, retail, histLow, histHigh, rollingAvg,
-        offers: offers.map(([store, price, flags]) => ({ store, price, isAffiliate: Boolean(flags & 1), stale: Boolean(flags & 2) })),
+        offers: offers.map(([store, price, flags, coupon]) => ({ store, price, coupon, isAffiliate: Boolean(flags & 1), stale: Boolean(flags & 2) })),
       })),
     };
   });

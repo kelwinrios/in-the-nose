@@ -1,5 +1,7 @@
 # The sync job keeps its combined snapshot, history and identity data in Git.
-# The browser uses bottles.json and decants.json.
+# The browser uses shopping/ and decants.json.
+bottles.json
+bottles-more.json
 catalog.json
 price_history.json
 product_identities.json

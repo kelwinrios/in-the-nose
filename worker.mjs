@@ -19,6 +19,8 @@ function offerLink(offer) {
   if (!product || !store) return product || store;
   const a = new URL(store);
   const b = new URL(product);
+  if (offer.store === "Jomashop" && a.hostname === "www.dpbolvw.net" &&
+      a.pathname === "/click-101227765-17045057" && a.searchParams.get("url") === product) return store;
   const host = value => value.hostname.replace(/^www\./, "");
   const path = value => value.pathname.replace(/\/$/, "");
   return host(a) === host(b) && path(a) === path(b) &&
@@ -48,8 +50,12 @@ function renderPage(requestUrl, data, slug) {
   const rows = offers.map(offer => {
     const destination = offerLink(offer);
     const checked = Date.parse(offer.lastSeenAt);
+    const coupon = offer.coupon;
+    const discount = offer.store === "Jomashop" && !offer.stale && Number.isFinite(coupon?.price) &&
+      coupon.price > 0 && coupon.price < offer.price && /^[A-Z0-9_-]{2,32}$/.test(coupon.code)
+      ? `<small>$${coupon.price.toFixed(2)} after coupon ${escape(coupon.code)}</small>` : "";
     return `<li><div><strong>${escape(offer.store)}</strong><small>${offer.stale ? "Last-known price · " : ""}${Number.isFinite(checked) ? `Checked ${escape(new Date(checked).toISOString().slice(0, 16).replace("T", " "))} UTC` : "Check time unavailable"}</small></div>
-      <b>${Number.isFinite(offer.priceEur) ? "≈ " : ""}$${Number(offer.price).toFixed(2)}${Number.isFinite(offer.priceEur) ? ` <small>€${offer.priceEur.toFixed(2)}</small>` : ""}</b>
+      <b>${Number.isFinite(offer.priceEur) ? "≈ " : ""}$${Number(offer.price).toFixed(2)}${Number.isFinite(offer.priceEur) ? ` <small>€${offer.priceEur.toFixed(2)}</small>` : ""}${discount}</b>
       ${destination ? `<a class="buy" href="${escape(destination)}" rel="noopener noreferrer${offer.isAffiliate && destination === offer.url ? " sponsored" : ""}">Go to Store</a>` : ""}</li>`;
   }).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

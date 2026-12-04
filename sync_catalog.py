@@ -17,6 +17,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
+from jomashop_storefront import AFFILIATE_URL as JOMASHOP_AFFILIATE_URL, ORIGIN as JOMASHOP_ORIGIN, fetch_fragrances, verified_coupon
+
 OUTPUT_FILE = "catalog.json"
 HISTORY_FILE = "price_history.json"
 IDENTITY_FILE = "product_identities.json"
@@ -1865,6 +1867,73 @@ def browser_bottle_payloads(catalog):
     return first, second
 
 
+def ingest_jomashop_items(items):
+    bottles, decants = [], []
+    for item in items:
+        sku = item["sku"]
+        source_key = f"Jomashop:{sku}"
+        OBSERVED_SOURCE_KEYS.add(source_key)
+        details = (item.get("moredetails") or {}).get("more_details_text") or {}
+        raw_title = (item.get("name_wout_brand") or item.get("name") or "").strip()
+        vendor = (details.get("manufacturer") or "").strip()
+        url_key = item.get("url_key") or ""
+        minimum = ((item.get("price_range") or {}).get("minimum_price") or {})
+        cost = minimum.get("final_price") or {}
+        price = cost.get("value")
+        if (item.get("stock_status") != "IN_STOCK" or details.get("department") != "Fragrances" or not vendor
+                or not re.fullmatch(r"[a-zA-Z0-9_-]+", url_key) or not raw_title
+                or item.get("is_preowned") or excluded_condition(raw_title) or unsupported_format(raw_title)
+                or NON_FRAGRANCE_RE.search(raw_title)
+                or cost.get("currency") != "USD" or not isinstance(price, (int, float))
+                or not math.isfinite(price) or not 0 < price <= 3000):
+            continue
+
+        title = re.sub(r"^(?:men['’]s|women['’]s|ladies|unisex)\s+", "", raw_title, flags=re.I)
+        title = re.sub(r"\s+(?:fragrances?(?:\s+\d{8,14})?|\d{8,14})$", "", title, flags=re.I)
+        title = re.sub(r"\beau de perfume\b", "EDP", title, flags=re.I)
+        size = resolve_variant_size_ml(title)
+        if size >= MIN_BOTTLE_ML and abs(size - round(size)) <= 0.15:
+            size = round(size)
+        house = resolve_house("Giorgio Armani" if vendor.casefold() == "emporio armani" else vendor, title)
+        name, slug = normalize_title(title, house, vendor)
+        if not name or not slug:
+            continue
+        product_url = f"{JOMASHOP_ORIGIN}/{url_key}.html"
+        affiliate_url = JOMASHOP_AFFILIATE_URL + "?" + urllib.parse.urlencode({"url": product_url})
+        offer = {
+            "store": "Jomashop", "price": round(price, 2), "isAffiliate": True,
+            "badge": "Partner", "url": affiliate_url, "productUrl": product_url,
+            "sourceKey": source_key, "gtin": valid_gtin(item.get("upc_code")),
+            "rawTitle": raw_title,
+        }
+        coupon = verified_coupon(item, minimum)
+        if coupon:
+            offer["coupon"] = coupon
+        gallery = sorted(item.get("media_gallery") or [], key=lambda image: image.get("position") or 0)
+        images = [size["url"] for image in gallery for size in (image.get("sizes") or [])
+                  if str(size.get("url") or "").startswith("https://")][:2]
+        tier = classify_tier(house)
+        if 1 <= size <= MAX_DECANT_ML and 4 <= price <= 85:
+            decants.append({"slug": f"decant-{slug}", "house": house, "name": name, "notes": [], "images": images,
+                            "option": {**offer, "ml": size, "label": f"{size}ml Sample"}})
+        elif is_valid_full_bottle(title, "", size, price, tier):
+            retail = item.get("msrp") or 0
+            bottles.append({"slug": slug, "house": house, "name": name, "tier": tier, "notes": [], "images": images,
+                            "size_ml": size, "is_tester": bool(item.get("is_tester")) or "tester" in raw_title.lower(),
+                            "retail": round(retail) if isinstance(retail, (int, float)) and retail > price else 0,
+                            "offer": offer})
+    return bottles, decants
+
+
+def fetch_jomashop():
+    try:
+        return ingest_jomashop_items(fetch_fragrances())
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        DEGRADED.add("Jomashop")
+        print(f"[Jomashop] Storefront unavailable: {exc}")
+        return [], []
+
+
 def build_catalog():
     global NOW
     NOW = datetime.now(timezone.utc).isoformat()
@@ -1900,6 +1969,11 @@ def build_catalog():
     pub_b, pub_d = fetch_public_non_affiliate_stores()
     all_bottles.extend(pub_b)
     all_decants.extend(pub_d)
+
+    joma_b, joma_d = fetch_jomashop()
+    if joma_b or joma_d:
+        all_bottles = [e for e in all_bottles if e["offer"]["store"] != "Jomashop"] + joma_b
+        all_decants = [d for d in all_decants if d["option"]["store"] != "Jomashop"] + joma_d
 
     all_bottles = [e for e in all_bottles if not is_blocked_offer(e["offer"])]
     all_decants = [d for d in all_decants if not is_blocked_offer(d["option"])]

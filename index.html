@@ -287,10 +287,9 @@
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <select id="dealsAudience" aria-label="Filter deals by audience" onchange="changeAudienceFilter()" class="shrink-0 px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
-              <option value="all">All Audiences</option>
+              <option value="all">All Audiences / Unisex</option>
               <option value="men">Men</option>
               <option value="women">Women</option>
-              <option value="unisex">Unisex</option>
             </select>
             <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn deal-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
             <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn deal-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Highest % Off</button>
@@ -319,10 +318,9 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <select id="browseAudience" aria-label="Filter browse by audience" onchange="changeAudienceFilter()" class="shrink-0 px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
-              <option value="all">All Audiences</option>
+              <option value="all">All Audiences / Unisex</option>
               <option value="men">Men</option>
               <option value="women">Women</option>
-              <option value="unisex">Unisex</option>
             </select>
             <select id="tierFilter" onchange="resetBrowseLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900 focus:outline-none focus:border-brass-600">
               <option value="all">All Tiers</option>
@@ -393,10 +391,9 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="decantsAudience" aria-label="Filter decants by audience" onchange="changeAudienceFilter()" class="shrink-0 px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
-              <option value="all">All Audiences</option>
+              <option value="all">All Audiences / Unisex</option>
               <option value="men">Men</option>
               <option value="women">Women</option>
-              <option value="unisex">Unisex</option>
             </select>
             <select id="decantHouseFilter" aria-label="Filter samples by fragrance house" onchange="resetDecantsLimitAndRender()" class="px-3 py-1.5 rounded-lg bg-parchment-100 border border-parchment-300 text-xs font-semibold text-espresso-900">
               <option value="all">All Houses</option>
@@ -607,7 +604,7 @@
       { name: "Olfactory Factory LLC", isAffiliate: true, badge: "Partner", url: "https://www.olfactoryfactoryllc.com/kelwinrios", note: "Niche & designer discounter" },
       { name: "HDYS Parfums", isAffiliate: true, badge: "Partner", url: "https://parfums-hdys.myshopify.com?ref=kelwin_rios", note: "Curated niche & designer stock" },
       { name: "FragFlex", isAffiliate: true, badge: "Partner", url: "https://i.refs.cc/oexkeSxR", note: "North American grey-market store" },
-      { name: "Jomashop", isAffiliate: true, badge: "Partner", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Broad niche & designer catalog" },
+      { name: "Jomashop", isAffiliate: true, badge: "Partner", url: "https://www.dpbolvw.net/click-101227765-15095646", note: "Niche and designer fragrances with item-specific coupon prices when available" },
       { name: "FragranceShop", isAffiliate: true, badge: "Partner", url: "https://www.tkqlhce.com/s-101227765-16942205", note: "Designer & luxury fragrances" },
       { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "10% off via partner referral link" },
       { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off Link", url: "https://i.refs.cc/nc1G0t2Q", note: "$5 off first order via referral" },
@@ -1085,6 +1082,8 @@
       if (store === "#") return product;
       const storeLink = new URL(store);
       const productLink = new URL(product);
+      if (offer.store === "Jomashop" && storeLink.hostname === "www.dpbolvw.net" &&
+          storeLink.pathname === "/click-101227765-17045057" && storeLink.searchParams.get("url") === product) return store;
       const matchesProduct = storeLink.hostname.replace(/^www\./, "") === productLink.hostname.replace(/^www\./, "") &&
         storeLink.pathname.replace(/\/$/, "") === productLink.pathname.replace(/\/$/, "") &&
         [...productLink.searchParams].every(([key, value]) => storeLink.searchParams.get(key) === value);
@@ -1493,6 +1492,7 @@
                   ${m.best.isAffiliate ? `<span class="text-[11px] font-bold text-brass-700 shrink-0">• Partner</span>` : ""}
                 </div>
                 <div class="text-xs text-espresso-700 font-medium truncate">${m.offers.length} vetted ${m.offers.length === 1 ? "store" : "stores"}</div>
+                ${jomashopCouponLabel(m.best)}
               </div>
               <button
                 type="button"
@@ -1688,6 +1688,7 @@
               <div class="text-xs font-semibold text-espresso-800 truncate max-w-[155px]">
                 ${item.best.store}
               </div>
+              ${jomashopCouponLabel(item.best)}
             </div>
             <button type="button" onclick="event.stopPropagation(); openDetailModal('${item.frag.id}', ${item.idx})" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0">
               View
@@ -1812,6 +1813,7 @@
             <div class="font-mono text-sm font-bold text-espresso-900">$${offer.price.toFixed(2)}
               <span class="text-xs font-medium text-hunter-700">($${offer.ppml.toFixed(2)}/ml)${convertedPriceLabel(offer)}</span>
             </div>
+            ${jomashopCouponLabel(offer)}
           </div>
           <a href="${escapeHTML(storeOfferUrl(offer))}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg bg-espresso-900 px-3 py-1.5 text-xs font-bold text-parchment-50 hover:bg-brass-600">Go to Store</a>
         </div>
@@ -1894,8 +1896,25 @@
     function renderCouponsGrid() {
       const grid = document.getElementById("couponsGrid");
       const coupons = [...MANUAL_COUPONS];
+      const verifiedCodes = new Map();
+      for (const frag of fragrances) {
+        for (const size of frag.sizes) {
+          const offer = size.offers.find(item => jomashopCouponLabel(item));
+          if (offer && !verifiedCodes.has(offer.coupon.code)) {
+            verifiedCodes.set(offer.coupon.code, {
+              store: "Jomashop",
+              code: offer.coupon.code,
+              copyText: offer.coupon.code,
+              discount: "Select fragrances",
+              details: "Check individual Jomashop offers for eligibility and the price after coupon.",
+              url: fragrancePath(frag.id, bottleSizeKey(size)),
+            });
+          }
+        }
+      }
+      coupons.unshift(...verifiedCodes.values());
       const coupon = jomashopCoupon;
-      if (typeof coupon?.code === "string" && /^[A-Z0-9_-]{2,32}$/.test(coupon.code) &&
+      if (!verifiedCodes.size && typeof coupon?.code === "string" && /^[A-Z0-9_-]{2,32}$/.test(coupon.code) &&
           Number.isInteger(coupon.percent) && coupon.percent > 0 && coupon.percent < 100) {
         coupons.unshift({
           store: "Jomashop",
@@ -2095,6 +2114,7 @@
                 ${tracked ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
               </div>
               <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span>${convertedPriceLabel(offer)} · ${checkedLabel(offer)}</div>
+              ${jomashopCouponLabel(offer)}
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
