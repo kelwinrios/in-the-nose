@@ -217,6 +217,29 @@ class CatalogIntegrity(unittest.TestCase):
                          [(1.5, 5.50, 5.0, f"{url}?attribute_size=5599")])
         self.assertIn("Nose Paris:P-16257-EDP-100ml", c.OBSERVED_SOURCE_KEYS)
 
+    def test_jomashop_keeps_base_and_item_coupon_prices_separate(self):
+        item = {
+            "sku": "EXAMPLE",
+            "stock_status": "IN_STOCK",
+            "url_key": "rasasi-hawas-ice",
+            "name_wout_brand": "Men's Hawas Ice Eau De Perfume Spray 3.38 oz Fragrances 614514331040",
+            "moredetails": {"more_details_text": {"department": "Fragrances", "manufacturer": "Rasasi"}},
+            "promotext_data_info": {"promotext_code": "EXTRA10"},
+            "price_range": {"minimum_price": {
+                "final_price": {"value": 32.99, "currency": "USD"},
+                "plp_price": {"has_coupon": 1, "now_price": 22.99},
+            }},
+        }
+        bottles, _ = c.ingest_jomashop_items([item, {**item, "sku": "SOLD-OUT", "stock_status": "OUT_OF_STOCK"}])
+        self.assertEqual(len(bottles), 1)
+        self.assertEqual(bottles[0]["slug"], "rasasi-hawas-ice-edp")
+        offer = bottles[0]["offer"]
+        self.assertEqual(offer["price"], 32.99)
+        self.assertEqual(offer["coupon"], {"code": "EXTRA10", "price": 22.99})
+        self.assertIn("click-101227765-17045057?url=", offer["url"])
+        item["promotext_data_info"]["promotext_platform"] = "app"
+        self.assertNotIn("coupon", c.ingest_jomashop_items([item])[0][0]["offer"])
+
     def test_quarantine_history(self):
         key = "xerjoff-erba-pura:100_retail"
         good = "xerjoff-erba-pura:100_tester"

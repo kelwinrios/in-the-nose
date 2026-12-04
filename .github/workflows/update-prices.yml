@@ -48,7 +48,7 @@ jobs:
           from pathlib import Path
 
           max_bytes = 25 * 1024 * 1024
-          for name in ("bottles.json", "bottles-more.json", "decants.json", *Path("shopping").glob("*.json")):
+          for name in ("decants.json", *Path("shopping").glob("*.json")):
               size = Path(name).stat().st_size
               if size > max_bytes:
                   raise SystemExit(f"{name} is {size:,} bytes, above Cloudflare's {max_bytes:,}-byte asset limit")

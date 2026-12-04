@@ -62,7 +62,8 @@ def publish_catalog(catalog, root):
                 size["ml"], size["label"], size["isTester"], size["retail"],
                 size["histLow"], size["histHigh"], size["rollingAvg"],
                 [[offer["store"], offer["price"], int(bool(offer.get("isAffiliate"))) +
-                  2 * int(bool(offer.get("stale")))] for offer in size["offers"]],
+                  2 * int(bool(offer.get("stale")))] + ([offer["coupon"]] if offer.get("coupon") else [])
+                 for offer in size["offers"]],
             ]
             for size in fragrance["sizes"]
         ]
