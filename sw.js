@@ -1,5 +1,5 @@
-const CACHE_NAME = "in-the-nose-v3";
-const APP_SHELL = ["/", "/index.html", "/manifest.json", "/assets/in-the-nose-mark.png"];
+const CACHE_NAME = "in-the-nose-v4";
+const APP_SHELL = ["/", "/index.html", "/shopping-tools.js", "/manifest.json", "/assets/in-the-nose-mark.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -22,4 +22,20 @@ self.addEventListener("fetch", event => {
     }
     return response;
   }).catch(async () => (await caches.match(event.request)) || Response.error()));
+});
+
+
+self.addEventListener("push", event => {
+  event.waitUntil(self.registration.showNotification("An In The Nose price target was reached", {
+    body: "Open your watchlist to see the latest offers.",
+    icon: "/assets/in-the-nose-icon-192.png",
+    tag: "itn-price-target",
+    data: { url: "/?watchlist=1" },
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/?watchlist=1", self.location.origin);
+  if (target.origin === self.location.origin) event.waitUntil(self.clients.openWindow(target.href));
 });

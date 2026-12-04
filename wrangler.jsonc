@@ -2,6 +2,14 @@
   "name": "in-the-nose",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
-  "assets": { "directory": "." },
+  "main": "worker.mjs",
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "vars": { "PRICE_ALERT_VAPID_PUBLIC": "BB_SdN2-xp98yGbP7u7eI05S9Y8yjtzpn0LhaKSvAiippZQB7eQuTSGJNdIF9euGMmVZSpix4cDUdjVWxXO3VhQ" },
+  "d1_databases": [{
+    "binding": "PRICE_ALERTS",
+    "database_name": "in-the-nose-alerts",
+    "database_id": "8195b091-bd38-4ec2-a99a-da392f4c5a5e"
+  }],
+  "triggers": { "crons": ["*/15 * * * *"] },
   "previews": {}
 }

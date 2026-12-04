@@ -5,6 +5,8 @@ on:
       - '**.py'
       - index.html
       - sw.js
+      - shopping-tools.js
+      - "*.mjs"
       - .github/workflows/catalog-checks.yml
   push:
     branches:
@@ -48,3 +50,6 @@ jobs:
           PY
           node --check /tmp/itn.js
           node --check sw.js
+          node --check shopping-tools.js
+          node --check worker.mjs
+          node --check alerts-worker.mjs

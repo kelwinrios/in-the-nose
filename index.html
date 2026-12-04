@@ -308,6 +308,7 @@
 
     <!-- TAB 2: Browse Full Bottles (30ml+) -->
     <section id="tab-browse" class="tab-panel hidden space-y-5">
+      <div id="watchlistPriceAlerts" hidden role="status" class="rounded-lg bg-hunter-50 p-3 text-sm font-semibold text-hunter-700"></div>
       <div class="club-panel rounded-xl px-4 py-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -458,10 +459,8 @@
             <div class="w-28 h-28 rounded-xl bg-parchment-50 border border-parchment-300 flex items-center justify-center overflow-hidden shrink-0">
               <img
                 id="modalMainImage"
-                src=""
                 alt=""
                 class="w-full h-full object-contain p-1.5"
-                onerror="handleModalImageError(this)"
               />
             </div>
             <div class="flex-1 min-w-0 w-full">
@@ -487,6 +486,22 @@
             </button>
           </div>
         </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+          <button id="modalSamplesBtn" type="button" onclick="openMatchingSamples(event, activeModalFragId)" class="underline">Try a Sample</button>
+          <a id="modalShareLink" class="underline">Shareable fragrance page</a>
+          <a id="modalReportLink" target="_blank" rel="noopener noreferrer" class="underline">Report an issue</a>
+        </div>
+        <form id="targetPriceForm" onsubmit="saveTargetPrice(event)" class="rounded-lg border border-parchment-300 p-3 text-sm">
+          <label for="targetPrice" class="font-bold">Target price for this size (USD)</label>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <input id="targetPrice" name="target" type="number" min="0.01" max="99999" step="0.01" required placeholder="150.00" class="w-28 rounded border border-parchment-300 px-2 py-1">
+            <button type="submit" class="rounded bg-espresso-900 px-3 py-1.5 text-xs font-bold text-white">Save target</button>
+            <button id="removeTargetPrice" hidden type="button" onclick="deleteTargetPrice()" class="text-xs underline">Remove target</button>
+          </div>
+          <p id="targetPriceDelivery" class="mt-1 text-xs"></p>
+          <p id="targetPriceStatus" role="status" class="mt-1 text-xs font-semibold text-hunter-700"></p>
+        </form>
 
         <div class="rounded-xl bg-parchment-100 border border-parchment-300 p-4">
           <div class="flex items-center justify-between text-xs mb-2">
@@ -557,6 +572,7 @@
     </div>
   </div>
 
+  <script src="/shopping-tools.js"></script>
   <script>
     const MIN_BOTTLE_ML = 30;
     const PAGE_BATCH_SIZE = 36;
@@ -1172,46 +1188,46 @@
       }
     }
 
+    let catalogJomashopSnapshot = null;
+
+    function applyJomashopPrice(frag, snapshot) {
+      if (frag.id !== "creed-absolu-aventus" || !Number.isFinite(snapshot?.price) || snapshot.price <= 0) return;
+      const size = frag.sizes.find(item => item.ml === 100 && !item.isTester);
+      if (!size || size.offers.some(offer => offer.store === "Jomashop" && !offer.stale)) return;
+      const url = document.querySelector("#jomashopAbsoluAventus a").href;
+      size.offers = size.offers.filter(offer => offer.store !== "Jomashop");
+      size.offers.push({ store: "Jomashop", price: snapshot.price, isAffiliate: true, badge: "Partner", url, lastSeenAt: snapshot.updatedAt });
+      size.offers.sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
+    }
+
     async function loadLiveCatalog() {
-      const jomashopSnapshot = loadJomashopSnapshot().then(snapshot => {
+      loadJomashopSnapshot().then(snapshot => {
+        catalogJomashopSnapshot = snapshot;
         jomashopCoupon = snapshot?.coupon;
-        if (activeMainTab === "coupons") renderCouponsGrid();
-        return snapshot;
+        const item = fragrancesById.get("creed-absolu-aventus");
+        if (item && snapshot) {
+          applyJomashopPrice(item, snapshot);
+          renderActiveViews({ refreshDecants: false });
+          renderSearchResults();
+        } else if (activeMainTab === "coupons") renderCouponsGrid();
       });
       try {
-        let res = await fetch("./bottles.json", { cache: "no-cache" });
-        if (!res.ok) res = await fetch("./catalog.json", { cache: "no-cache" });
-        if (!res.ok) throw new Error("Catalog unavailable");
-        const payload = await res.json();
-        if (payload.hasMoreBottles) {
-          const moreResponse = await fetch("./bottles-more.json", { cache: "no-cache" });
-          if (!moreResponse.ok) throw new Error("Catalog unavailable");
-          const more = await moreResponse.json();
-          if (more.updatedAt !== payload.updatedAt || !Array.isArray(more.fragrances)) {
-            throw new Error("Catalog files are out of sync");
-          }
-          payload.fragrances = payload.fragrances.concat(more.fragrances);
+        const index = await readShoppingIndex();
+        const { rows, identities } = unpackShoppingIndex(index);
+        rawBottleIdentities = identities;
+        sampleIdentities = new Set(index.sampleIds.map(normalizeCatalogListingId));
+        fragrances = sanitizeFragrances(rows);
+        fragrancesById = new Map(fragrances.map(frag => [frag.id, frag]));
+        const absolu = fragrancesById.get("creed-absolu-aventus");
+        if (absolu) applyJomashopPrice(absolu, catalogJomashopSnapshot);
+        renderActiveViews({ refreshDecants: false });
+        renderSearchResults();
+        for (const button of document.querySelectorAll("[data-compare-bottle]")) {
+          button.hidden = !fragrancesById.has(button.dataset.compareBottle);
         }
-        if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
-          const snapshot = await jomashopSnapshot;
-          const bottle = payload.fragrances.find(f => f.id === "creed-absolu-aventus")
-            ?.sizes.find(size => size.ml === 100 && !size.isTester);
-          if (bottle && Number.isFinite(snapshot?.price) && snapshot.price > 0 &&
-              !bottle.offers.some(offer => offer.store === "Jomashop" && !offer.stale)) {
-            const link = document.querySelector("#jomashopAbsoluAventus a").href;
-            bottle.offers = bottle.offers.filter(offer => offer.store !== "Jomashop");
-            bottle.offers.push({ store: "Jomashop", price: snapshot.price, isAffiliate: true, badge: "Partner", url: link });
-          }
-          const cleaned = sanitizeFragrances(payload.fragrances);
-          if (cleaned.length > 0) {
-            fragrances = cleaned;
-            fragrancesById = new Map(fragrances.map(f => [f.id, f]));
-            renderActiveViews({ refreshDecants: false });
-            renderSearchResults();
-          }
-        }
-        if (Array.isArray(payload.decants)) installDecants(payload.decants);
-        else if (activeMainTab === "decants") await ensureDecants();
+        evaluatePriceAlerts(fragrancesById);
+        startPriceAlertPolling();
+        openRequestedListing();
       } catch (e) {
         const error = document.getElementById("catalogError");
         error.textContent = "Catalog unavailable. Try refreshing.";
@@ -1460,16 +1476,15 @@
                 </div>
                 <div class="text-xs text-espresso-700 font-medium truncate">${m.offers.length} vetted ${m.offers.length === 1 ? "store" : "stores"}</div>
               </div>
-              <a
-                href="${m.best.url}"
-                target="_blank"
-                rel="noopener noreferrer"
-                onclick="event.stopPropagation()"
+              <button
+                type="button"
+                onclick="event.stopPropagation(); openDetailModal('${frag.id}', ${activeIdx})"
                 class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0"
               >
-                Compare ↗
-              </a>
+                Compare
+              </button>
             </div>
+            ${sampleIdentities.has(frag.id) ? `<button type="button" onclick="openMatchingSamples(event, '${frag.id}')" class="text-xs font-bold underline">Try a Sample</button>` : ""}
           </div>
         </article>
       `;
@@ -1623,9 +1638,9 @@
                 ${item.best.store}
               </div>
             </div>
-            <a href="${item.best.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0">
+            <button type="button" onclick="event.stopPropagation(); openDetailModal('${item.frag.id}', ${item.idx})" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0">
               View
-            </a>
+            </button>
           </div>
         </div>
       `).join(""));
@@ -1740,6 +1755,7 @@
         <div class="flex items-center justify-between gap-2 border-t border-parchment-200 py-2.5">
           <div>
             <div class="text-xs font-semibold text-espresso-800">${escapeHTML(offer.store)}${offer.stale ? " · Last-known (stale)" : ""}</div>
+            <div class="text-xs text-espresso-700">${checkedLabel(offer)}</div>
             <div class="font-mono text-sm font-bold text-espresso-900">$${offer.price.toFixed(2)}
               <span class="text-xs font-medium text-hunter-700">($${offer.ppml.toFixed(2)}/ml)${convertedPriceLabel(offer)}</span>
             </div>
@@ -1762,6 +1778,8 @@
         pill.setAttribute("aria-pressed", String(pill === button));
       }
       card.querySelector("[data-decant-offers]").innerHTML = renderDecantOffers(offers);
+      card.querySelector("[data-sample-share]").href = fragrancePath(card.dataset.decantId, ml + "-sample");
+      card.querySelector("[data-sample-report]").href = listingReport(card.dataset.decantId, ml + "-sample", card.querySelector("h3").textContent);
     });
 
     function renderDecantsGrid() {
@@ -1774,6 +1792,7 @@
       const rows = [];
 
       for (const item of decants) {
+        if (requestedSampleId && item.id !== requestedSampleId) continue;
         if (house !== "all" && item.house !== house) continue;
         if (!tokens.every(token => item._searchHay.includes(token))) continue;
         const options = item.options.filter(offer => sizeFilter === "all" || String(offer.ml) === sizeFilter).sort(compare);
@@ -1794,7 +1813,8 @@
       const visible = rows.slice(0, decantsDisplayLimit);
       visibleDecantCards = new Map(visible.map(({ item, bySize }) => [item.id, bySize]));
 
-      grid.innerHTML = visible.length ? visible.map(({ item, bySize, activeSize }) => `
+      const reset = requestedSampleId ? '<button type="button" class="col-span-full text-left text-xs font-bold underline" onclick="requestedSampleId = null; renderDecantsGrid()">Show All Samples</button>' : "";
+      grid.innerHTML = reset + (visible.length ? visible.map(({ item, bySize, activeSize }) => `
         <article data-decant-id="${escapeHTML(item.id)}" class="library-card rounded-xl p-4">
           ${renderCardPhoto(item.images, true)}
           <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700">${escapeHTML(item.house)}</span>
@@ -1806,8 +1826,13 @@
             `).join("")}
           </div>
           <div class="mt-3" data-decant-offers aria-live="polite">${renderDecantOffers(bySize.get(activeSize))}</div>
+          <div class="mt-2 flex flex-wrap gap-3 text-xs font-bold">
+            <button type="button" data-compare-bottle="${escapeHTML(item.id)}" ${fragrancesById.has(item.id) ? "" : "hidden"} class="underline" onclick="openMatchingBottle(event, '${escapeHTML(item.id)}')">Compare Full Bottles</button>
+            <a class="underline" data-sample-share href="${fragrancePath(item.id, activeSize + "-sample")}">Shareable page</a>
+            <a class="underline" data-sample-report target="_blank" rel="noopener noreferrer" href="${escapeHTML(listingReport(item.id, activeSize + "-sample", item.name))}">Report an issue</a>
+          </div>
         </article>
-      `).join("") : '<div class="col-span-full text-sm text-espresso-800 py-6 text-center">No matching decants found.</div>';
+      `).join("") : '<div class="col-span-full text-sm text-espresso-800 py-6 text-center">No matching decants found.</div>');
 
       loadWrap.classList.toggle("hidden", rows.length <= visible.length);
       document.getElementById("decantsLoadMoreBtn").textContent = `Load More (${visible.length} of ${rows.length})`;
@@ -1882,6 +1907,7 @@
 
     function handleSearchInputDebounced() {
       clearTimeout(searchDebounceTimer);
+      requestedSampleId = null;
       searchDebounceTimer = setTimeout(() => {
         searchDisplayLimit = PAGE_BATCH_SIZE;
         decantsDisplayLimit = PAGE_BATCH_SIZE;
@@ -1902,8 +1928,8 @@
     }
 
     function selectModalImage(idx) {
-      const frag = fragrancesById.get(activeModalFragId);
-      const imgs = (frag && frag.images) || [];
+      const frag = modalFragrance;
+      const imgs = collectUniqueImages([], frag?.images, 5);
       if (!imgs.length || !imgs[idx]) return;
       activeModalImageIndex = idx;
       const mainImg = document.getElementById("modalMainImage");
@@ -1949,13 +1975,36 @@
       mainImg.src = imgs[0];
     }
 
-    function openDetailModal(fragId, sizeIdx = null) {
-      const frag = fragrancesById.get(fragId);
-      if (!frag) return;
+    let modalFragrance = null;
+
+    async function openDetailModal(fragId, sizeIdx = null) {
+      const summary = fragrancesById.get(fragId);
+      if (!summary) return;
+      const request = ++openingFragrance;
+      const requestedSize = summary.sizes[sizeIdx ?? selectedSizeIndex[fragId] ?? 0];
+      let frag;
+      try {
+        frag = activeModalFragId === fragId && modalFragrance ? modalFragrance : await fetchBottleDetails(fragId);
+        if (!frag) throw new Error("Offers unavailable");
+      } catch {
+        if (request === openingFragrance) {
+          const error = document.getElementById("catalogError");
+          error.textContent = "Offers unavailable. Try opening the fragrance again.";
+          error.classList.remove("hidden");
+        }
+        return;
+      }
+      if (request !== openingFragrance) return;
+      document.getElementById("catalogError").classList.add("hidden");
       activeModalFragId = fragId;
-      if (sizeIdx !== null) selectedSizeIndex[fragId] = sizeIdx;
-      const activeIdx = selectedSizeIndex[fragId] ?? 0;
-      const sz = frag.sizes[activeIdx] || frag.sizes[0];
+      modalFragrance = frag;
+      const activeIdx = Math.max(0, frag.sizes.findIndex(size => requestedSize && bottleSizeKey(size) === bottleSizeKey(requestedSize)));
+      if (requestedSize) selectedSizeIndex[fragId] = summary.sizes.indexOf(requestedSize);
+      const sz = frag.sizes[activeIdx];
+      document.getElementById("modalSamplesBtn").hidden = !sampleIdentities.has(fragId);
+      document.getElementById("modalShareLink").href = fragrancePath(fragId, bottleSizeKey(sz));
+      document.getElementById("modalReportLink").href = listingReport(fragId, bottleSizeKey(sz), `${frag.house} ${frag.name}`);
+      setupAlertForm(frag, sz);
       const m = getDealMetrics(frag, sz) || { best: sz.offers[0], offers: sz.offers, avg: sz.rollingAvg, pctBelowAvg: 0 };
 
       document.getElementById("modalHouse").textContent = frag.house;
@@ -1964,7 +2013,7 @@
       renderModalGallery(frag);
 
       document.getElementById("modalSizePills").innerHTML = frag.sizes.map((s, idx) => `
-        <button onclick="openDetailModal('${frag.id}', ${idx})" class="font-mono px-3 py-1 rounded-lg text-xs font-bold transition ${
+        <button onclick="openDetailModal('${frag.id}', ${summary.sizes.findIndex(size => bottleSizeKey(size) === bottleSizeKey(s))})" class="font-mono px-3 py-1 rounded-lg text-xs font-bold transition ${
           idx === activeIdx ? "bg-espresso-900 text-parchment-50" : "bg-parchment-100 text-espresso-900 border border-parchment-300"
         }">${s.label}</button>
       `).join("");
@@ -1993,7 +2042,7 @@
                 <span class="text-sm font-bold text-espresso-900">${offer.store}${offer.stale ? " · Last-known (stale)" : ""}</span>
                 ${tracked ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
               </div>
-              <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span>${convertedPriceLabel(offer)}</div>
+              <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span>${convertedPriceLabel(offer)} · ${checkedLabel(offer)}</div>
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
@@ -2015,17 +2064,21 @@
     }
 
     function closeDetailModal() {
+      openingFragrance++;
+      activeModalFragId = null;
+      modalFragrance = null;
       const modal = document.getElementById("detailModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
 
     function copyModalDealSummary() {
-      const frag = fragrancesById.get(activeModalFragId);
+      const frag = modalFragrance;
       if (!frag) return;
-      const sz = getActiveSizeObj(frag);
-      const m = getDealMetrics(frag, sz);
-      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — ${m.best.stale ? "Last-known price (stale)" : "Lowest vetted price"}: $${m.best.price.toFixed(2)} at ${m.best.store} (tracked avg: $${sz.rollingAvg}) → https://inthenose.co`;
+      const key = document.getElementById("targetPriceForm").dataset.size;
+      const sz = frag.sizes.find(size => bottleSizeKey(size) === key) || frag.sizes[0];
+      const m = getDealMetrics(frag, sz) || getDealMetrics(frag, sz, "all");
+      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — ${m.best.stale ? "Last-known price (stale)" : "Lowest vetted price"}: $${m.best.price.toFixed(2)} at ${m.best.store} (tracked avg: $${sz.rollingAvg}) → ${location.origin}${fragrancePath(frag.id, bottleSizeKey(sz))}`;
       navigator.clipboard.writeText(text);
       const btn = document.getElementById("copySummaryBtn");
       btn.textContent = "Copied ✓";
@@ -2075,6 +2128,7 @@
     }
 
     function clearSearch() {
+      requestedSampleId = null;
       document.getElementById("searchInput").value = "";
       searchDisplayLimit = PAGE_BATCH_SIZE;
       decantsDisplayLimit = PAGE_BATCH_SIZE;
@@ -2083,6 +2137,7 @@
     }
 
     function resetAllFilters(e) {
+      requestedSampleId = null;
       if (e) e.preventDefault();
       browseHouse = "";
       document.getElementById("searchInput").value = "";
@@ -2176,6 +2231,7 @@
       });
     }
 
+    document.getElementById("modalMainImage").addEventListener("error", handleModalImageError);
     renderActiveViews();
     loadLiveCatalog();
   </script>
