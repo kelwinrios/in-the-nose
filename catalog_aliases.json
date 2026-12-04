@@ -1,0 +1,1390 @@
+{
+  "houses": {
+    "24scentstory": "24 ScentStory",
+    "abercrombiefitch": "Abercrombie & Fitch",
+    "adnanb": "Adnan B",
+    "airvalinternational": "Air-Val International",
+    "alexandrej": "Alexandre J",
+    "alfares": "Al Fares",
+    "alrehab": "Al-Rehab",
+    "ateliermateri": "Atelier Materi",
+    "attaralhas": "Attar Al Has",
+    "bcbgmaxazria": "Bcbg Max Azria",
+    "boadiceathevictorious": "Boadicea the Victorious",
+    "bohoboco": "Bohoboco",
+    "bondno9": "Bond No. 9",
+    "borntostandout": "BORNTOSTANDOUT",
+    "bumequipment": "Bum Equipment",
+    "carnerbarcelona": "Carner Barcelona",
+    "chicnglam": "Chic 'n Glam",
+    "commedesgarcons": "Comme des Garcons",
+    "comptoirsudpacifique": "Comptoir Sud Pacifique",
+    "davidsperfume": "David's Perfume",
+    "dccomics": "DC Comics",
+    "dsdurga": "D.S. & Durga",
+    "dsquared": "DSquared",
+    "eightbob": "Eight & Bob",
+    "elizabethjames": "Elizabeth and James",
+    "emporioarmani": "Giorgio Armani",
+    "etatlibredorange": "Etat Libre d'Orange",
+    "fila": "Fila",
+    "fleurdeflorence": "Fleur de Florence",
+    "giardiniditoscana": "Giardini di Toscana",
+    "gkhair": "Gk Hair",
+    "hamidi": "Hamidi",
+    "histoiresdeparfums": "Histoires de Parfums",
+    "jardindeparfums": "Jardin De Parfums",
+    "jeancharlesbrosseau": "Jean-Charles Brosseau",
+    "jeanlouisscherrer": "Jean Louis Scherrer",
+    "jessicamcclintock": "Jessica Mcclintock",
+    "johanb": "Johan B",
+    "joop": "Joop",
+    "juliettehasagun": "Juliette Has a Gun",
+    "jusbox": "Jusbox",
+    "kajal": "Kajal",
+    "khloelamar": "Khloe and Lamar",
+    "larc": "L'Arc",
+    "lartisanparfumeur": "L'Artisan Parfumeur",
+    "lattafa": "Lattafa",
+    "lechameau": "Le Chameau",
+    "leseauxprimordiales": "Les Eaux Primordiales",
+    "lorchestreparfum": "L'Orchestre Parfum",
+    "lorientalefragrances": "L'orientale Fragrances",
+    "lpdo": "Lpdo",
+    "ltpiver": "L.T. Piver",
+    "maisonmataha": "Maison Mataha",
+    "marcantoinebarrois": "Marc-Antoine Barrois",
+    "marinadebourbon": "Marina De Bourbon",
+    "marmolson": "Marmol & Son",
+    "mcm": "Mcm",
+    "mercedesbenz": "Mercedes-Benz",
+    "milestoneperfumes": "Milestone Perfumes",
+    "milleretbertaux": "Miller et Bertaux",
+    "miltonlloyd": "Milton-Lloyd",
+    "minnewyork": "Min New York",
+    "mmicallef": "M. Micallef",
+    "montblanc": "Montblanc",
+    "olfactivestudio": "Olfactive Studio",
+    "omanluxury": "Omanluxury",
+    "oscardelarenta": "Oscar de la Renta",
+    "pantheonroma": "PANTHEON Roma",
+    "paradisdessens": "Paradis Des Sens",
+    "parfumsdenicolai": "Parfums De Nicolai",
+    "parfumsmdci": "Parfums Mdci",
+    "perfumersworkshop": "Perfumers Workshop",
+    "profumodifirenze": "Profumo Di Firenze",
+    "profumumroma": "Profumum Roma",
+    "rave": "Rave",
+    "room1015": "Room 1015",
+    "sapil": "Sapil",
+    "scentsofwood": "Scents of Wood",
+    "senseofscent": "Sense of Scent",
+    "simoneandreoli": "Simone Andreoli",
+    "sooud": "SoOud",
+    "soradora": "Sora Dora",
+    "spiritica": "Spiritica",
+    "spiritofkings": "Spirit of Kings",
+    "stateofmind": "State of Mind",
+    "stdupont": "S.T. Dupont",
+    "stellamccartney": "Stella Mccartney",
+    "strangelovenyc": "Strangelove NYC",
+    "tayloroflondon": "Taylor Of London",
+    "thegatefragrancesparis": "The Gate Fragrances Paris",
+    "thehouseofoud": "The House Of Oud",
+    "themerchantofvenice": "The Merchant of Venice",
+    "thespiritofdubai": "The Spirit of Dubai",
+    "tiffanyco": "Tiffany & Co.",
+    "tumi": "Tumi",
+    "ultimaii": "Ultima Ii",
+    "uniqueeluxury": "Unique'E Luxury",
+    "vivamorparfums": "Vivamor Parfums",
+    "xoxo": "Xoxo",
+    "yvesdesistelle": "Yves De Sistelle",
+    "yvessaintlaurent": "Yves Saint Laurent",
+    "yzy": "Yzy",
+    "yzyperfume": "YZY Perfume",
+    "zadigvoltaire": "Zadig & Voltaire"
+  },
+  "listings": {
+    "aaron-terence-hughes-legend-extrait-men": [
+      "aaron-terence-hughes-legend-extrait",
+      "Legend+ Extrait"
+    ],
+    "abercrombie-and-fitch-100-passion-edp": [
+      "abercrombie-fitch-100-passion-edp",
+      "100% Passion EDP"
+    ],
+    "abercrombie-and-fitch-100-passion-edt": [
+      "abercrombie-fitch-100-passion-edt",
+      "100% Passion EDT"
+    ],
+    "abercrombie-and-fitch-abercrombie-fierce-reserve-edc": [
+      "abercrombie-fitch-abercrombie-fierce-reserve-edc",
+      "Abercrombie Fierce Reserve EDC"
+    ],
+    "abercrombie-and-fitch-abercrombie-first-instict-blue-edt": [
+      "abercrombie-fitch-abercrombie-first-instict-blue-edt",
+      "Abercrombie First Instict Blue EDT"
+    ],
+    "abercrombie-and-fitch-abercrombie-first-instinct-abercrombie-edp-w": [
+      "abercrombie-fitch-abercrombie-first-instinct-abercrombie-edp-w",
+      "Abercrombie First Instinct Abercrombie EDP w"
+    ],
+    "abercrombie-and-fitch-abercrombie-first-instinct-abercrombie-edt-m": [
+      "abercrombie-fitch-abercrombie-first-instinct-abercrombie-edt-m",
+      "Abercrombie First Instinct Abercrombie EDT m"
+    ],
+    "abercrombie-and-fitch-abercrombie-first-instinct-blue-edt": [
+      "abercrombie-fitch-abercrombie-first-instinct-blue-edt",
+      "Abercrombie First Instinct Blue EDT"
+    ],
+    "abercrombie-and-fitch-abercrombie-for-her-edp": [
+      "abercrombie-fitch-abercrombie-for-her-edp",
+      "Abercrombie For Her EDP"
+    ],
+    "abercrombie-and-fitch-abercrombie-men-edt": [
+      "abercrombie-fitch-abercrombie-men-edt",
+      "Abercrombie Men EDT"
+    ],
+    "abercrombie-and-fitch-away-edp": [
+      "abercrombie-fitch-away-edp",
+      "Away EDP"
+    ],
+    "abercrombie-and-fitch-away-edt": [
+      "abercrombie-fitch-away-edt",
+      "Away EDT"
+    ],
+    "abercrombie-and-fitch-away-tonight-edp": [
+      "abercrombie-fitch-away-tonight-edp",
+      "Away Tonight EDP"
+    ],
+    "abercrombie-and-fitch-away-tonight-edt": [
+      "abercrombie-fitch-away-tonight-edt",
+      "Away Tonight EDT"
+    ],
+    "abercrombie-and-fitch-away-weekend-edp": [
+      "abercrombie-fitch-away-weekend-edp",
+      "Away Weekend EDP"
+    ],
+    "abercrombie-and-fitch-away-weekend-edt": [
+      "abercrombie-fitch-away-weekend-edt",
+      "Away Weekend EDT"
+    ],
+    "abercrombie-and-fitch-edt": [
+      "abercrombie-fitch-edt",
+      "EDT"
+    ],
+    "abercrombie-and-fitch-fierce-confidence-edc": [
+      "abercrombie-fitch-fierce-confidence-edc",
+      "Fierce Confidence EDC"
+    ],
+    "abercrombie-and-fitch-fierce-edc": [
+      "abercrombie-fitch-fierce-edc",
+      "Fierce EDC"
+    ],
+    "abercrombie-and-fitch-first-instinct-blue-edp": [
+      "abercrombie-fitch-first-instinct-blue-edp",
+      "First Instinct Blue EDP"
+    ],
+    "abercrombie-and-fitch-first-instinct-blue-edt": [
+      "abercrombie-fitch-first-instinct-blue-edt",
+      "First Instinct Blue EDT"
+    ],
+    "abercrombie-and-fitch-first-instinct-edp": [
+      "abercrombie-fitch-first-instinct-edp",
+      "First Instinct EDP"
+    ],
+    "abercrombie-and-fitch-first-instinct-edt": [
+      "abercrombie-fitch-first-instinct-edt",
+      "First Instinct EDT"
+    ],
+    "abercrombie-and-fitch-first-instinct-extreme-abercrombie-edp-m": [
+      "abercrombie-fitch-first-instinct-extreme-abercrombie-edp-m",
+      "First Instinct Extreme Abercrombie EDP m"
+    ],
+    "abercrombie-and-fitch-first-instinct-extreme-edp": [
+      "abercrombie-fitch-first-instinct-extreme-edp",
+      "First Instinct Extreme EDP"
+    ],
+    "abercrombie-and-fitch-first-instinct-sheer-edp": [
+      "abercrombie-fitch-first-instinct-sheer-edp",
+      "First Instinct Sheer EDP"
+    ],
+    "abercrombie-and-fitch-first-instinct-together-edp": [
+      "abercrombie-fitch-first-instinct-together-edp",
+      "First Instinct Together EDP"
+    ],
+    "abercrombie-and-fitch-first-instinct-together-edt": [
+      "abercrombie-fitch-first-instinct-together-edt",
+      "First Instinct Together EDT"
+    ],
+    "abercrombie-and-fitch-moment-edp": [
+      "abercrombie-fitch-moment-edp",
+      "Moment EDP"
+    ],
+    "abercrombie-and-fitch-moment-edt": [
+      "abercrombie-fitch-moment-edt",
+      "Moment EDT"
+    ],
+    "abercrombie-and-fitch-naturally-fierce-edp": [
+      "abercrombie-fitch-naturally-fierce-edp",
+      "Naturally Fierce EDP"
+    ],
+    "abercrombie-and-fitch-night-edp": [
+      "abercrombie-fitch-night-edp",
+      "Night EDP"
+    ],
+    "abercrombie-and-fitch-night-edt": [
+      "abercrombie-fitch-night-edt",
+      "Night EDT"
+    ],
+    "abercrombie-and-fitch-self-edp": [
+      "abercrombie-fitch-self-edp",
+      "Self EDP"
+    ],
+    "abercrombie-and-fitch-self-edt": [
+      "abercrombie-fitch-self-edt",
+      "Self EDT"
+    ],
+    "abercrombie-and-fitch-spirit-edp": [
+      "abercrombie-fitch-spirit-edp",
+      "Spirit EDP"
+    ],
+    "amouage-decision-edp-new": [
+      "amouage-decision-edp",
+      "Decision EDP"
+    ],
+    "amouage-epic-edp-men": [
+      "amouage-epic-edp",
+      "Epic EDP"
+    ],
+    "amouage-interlude-edp-men": [
+      "amouage-interlude-edp",
+      "Interlude EDP"
+    ],
+    "amouage-journey-edp-men": [
+      "amouage-journey-edp",
+      "Journey EDP"
+    ],
+    "amouage-opus-xvi-timber-edp-new": [
+      "amouage-opus-xvi-timber-edp",
+      "Opus XVI Timber EDP"
+    ],
+    "amouage-outlands-essence-de-parfum-new": [
+      "amouage-outlands-essence-de-parfum",
+      "Outlands Essence de Parfum"
+    ],
+    "amouage-overture-edp-men": [
+      "amouage-overture-edp",
+      "Overture EDP"
+    ],
+    "amouage-purpose-50-extrait-new": [
+      "amouage-purpose-50-extrait",
+      "Purpose 50 Extrait"
+    ],
+    "amouage-reflection-45-man-extrait-new": [
+      "amouage-reflection-45-extrait",
+      "Reflection 45 Extrait"
+    ],
+    "argos-brivido-della-caccia-edp-men": [
+      "argos-brivido-della-caccia-edp",
+      "Brivido Della Caccia EDP"
+    ],
+    "argos-edp": [
+      "argos-pour-homme-edp",
+      "Pour Homme EDP"
+    ],
+    "argos-edp-men": [
+      "argos-pour-homme-edp",
+      "Pour Homme EDP"
+    ],
+    "argos-fall-of-phaeton-edp-men": [
+      "argos-fall-of-phaeton-edp",
+      "FALL OF PHAETON EDP"
+    ],
+    "armaf-club-de-nuit-precieux-1-extrait-men": [
+      "armaf-club-de-nuit-precieux-1-extrait",
+      "Club De Nuit Precieux 1 Extrait"
+    ],
+    "atelier-des-ors-ch-ur-des-anges-edp": [
+      "atelier-des-ors-chur-des-anges-edp",
+      "CH\u0152UR DES ANGES EDP"
+    ],
+    "azzaro-forever-wanted-elixir-parfum-men": [
+      "azzaro-forever-wanted-elixir-parfum",
+      "Forever Wanted Elixir Parfum"
+    ],
+    "b-u-m-equipment-blue-edt": [
+      "bum-equipment-blue-edt",
+      "Blue EDT"
+    ],
+    "b-u-m-equipment-bold-edt": [
+      "bum-equipment-bold-edt",
+      "Bold EDT"
+    ],
+    "b-u-m-equipment-brave-edt": [
+      "bum-equipment-brave-edt",
+      "Brave EDT"
+    ],
+    "b-u-m-equipment-glam-edt": [
+      "bum-equipment-glam-edt",
+      "Glam EDT"
+    ],
+    "b-u-m-equipment-power-edt": [
+      "bum-equipment-power-edt",
+      "Power EDT"
+    ],
+    "b-u-m-equipment-shine-edt": [
+      "bum-equipment-shine-edt",
+      "Shine EDT"
+    ],
+    "b-u-m-equipment-sport-edt": [
+      "bum-equipment-sport-edt",
+      "Sport EDT"
+    ],
+    "b-u-m-equipment-style-edt": [
+      "bum-equipment-style-edt",
+      "Style EDT"
+    ],
+    "bcbgmaxazria-bon-chic-for-her-edp": [
+      "bcbg-max-azria-bon-chic-for-her-edp",
+      "Bon Chic For Her EDP"
+    ],
+    "bcbgmaxazria-bon-genre-for-her-edp": [
+      "bcbg-max-azria-bon-genre-for-her-edp",
+      "Bon Genre For Her EDP"
+    ],
+    "bond-no-9-bleecker-street-edp-new": [
+      "bond-no-9-bleecker-street-edp",
+      "Bleecker Street EDP"
+    ],
+    "bond-no-9-bleecker-street-edp-u": [
+      "bond-no-9-bleecker-street-edp",
+      "Bleecker Street EDP"
+    ],
+    "bond-no-9-bond-no-9-beekman-place-edp": [
+      "bond-no-9-beekman-place-edp",
+      "Beekman Place EDP"
+    ],
+    "bond-no-9-bond-no-9-chez-bond-perfume-edp": [
+      "bond-no-9-chez-bond-edp-m",
+      "Chez Bond EDP m"
+    ],
+    "bond-no-9-bond-no-9-nomad-for-her-edp": [
+      "bond-no-9-nomad-edp",
+      "Nomad EDP"
+    ],
+    "bond-no-9-bond-no-9-tribeca-edp": [
+      "bond-no-9-tribeca-edp",
+      "Tribeca Edp"
+    ],
+    "bond-no-9-greenwich-village-edp-new": [
+      "bond-no-9-greenwich-village-edp",
+      "Greenwich Village EDP"
+    ],
+    "bond-no-9-greenwich-village-for-her-edp": [
+      "bond-no-9-greenwich-village-edp",
+      "Greenwich Village EDP"
+    ],
+    "bond-no-9-hamptons-edp-m": [
+      "bond-no-9-hamptons-perfume-edp",
+      "Hamptons Perfume EDP"
+    ],
+    "bond-no-9-my-new-york-edp-new": [
+      "bond-no-9-my-new-york-edp",
+      "My New York EDP"
+    ],
+    "bond-no-9-nolita-edp-w": [
+      "bond-no-9-nolita-for-her-edp",
+      "Nolita For Her EDP"
+    ],
+    "bond-no-9-secret-gardens-edp": [
+      "bond-no-9-secret-gardens-for-her-edp",
+      "Secret Gardens For Her EDP"
+    ],
+    "bond-no-9-sutton-place-edp-new": [
+      "bond-no-9-sutton-place-edp",
+      "Sutton Place EDP"
+    ],
+    "bvlgari-le-gemme-tygar-edp-men": [
+      "bvlgari-le-gemme-tygar-edp",
+      "Le Gemme Tygar EDP"
+    ],
+    "bvlgari-man-in-black-parfum-men": [
+      "bvlgari-man-in-black-parfum",
+      "Man In Black Parfum"
+    ],
+    "byredo-rose-of-no-man-s-land-edp": [
+      "byredo-rose-of-no-mans-land-edp",
+      "Rose Of No Mans Land EDP"
+    ],
+    "calvin-klein-eternity-parfum-new": [
+      "calvin-klein-eternity-parfum",
+      "Eternity Parfum"
+    ],
+    "carolina-herrera-212-sexy-men-edt-m": [
+      "carolina-herrera-212-sexy-men-edt",
+      "212 Sexy Men EDT"
+    ],
+    "carolina-herrera-212-sexy-men-edt-new": [
+      "carolina-herrera-212-sexy-men-edt",
+      "212 Sexy Men EDT"
+    ],
+    "carolina-herrera-good-girl-jasmine-absolute-edp-for-her-new": [
+      "carolina-herrera-good-girl-jasmine-absolute-edp",
+      "Good Girl Jasmine Absolute EDP"
+    ],
+    "carolina-herrera-good-girl-jasmine-absolute-edp-new": [
+      "carolina-herrera-good-girl-jasmine-absolute-edp",
+      "Good Girl Jasmine Absolute EDP"
+    ],
+    "carolina-herrera-good-girl-sparkling-ice-for-her-edp": [
+      "carolina-herrera-good-girl-sparkling-ice-edp",
+      "Good Girl Sparkling Ice EDP"
+    ],
+    "chloe-nomade-jardin-d-egypte-edp-for-her-new": [
+      "chloe-nomade-jardin-d-egypte-edp",
+      "Nomade Jardin D Egypte EDP"
+    ],
+    "clive-christian-rock-rose-parfum-men": [
+      "clive-christian-rock-rose-parfum",
+      "Rock Rose Parfum"
+    ],
+    "coach-blue-edt-new": [
+      "coach-blue-edt",
+      "Blue EDT"
+    ],
+    "coty-ex-cla-ma-tion-minx-edp": [
+      "coty-ex-clama-tion-minx-edp",
+      "Ex cla\u00b7Ma tion Minx EDP"
+    ],
+    "creed-bois-du-portugal-edp-men": [
+      "creed-bois-du-portugal-edp",
+      "Bois Du Portugal EDP"
+    ],
+    "creed-green-irish-tweed-edp-men": [
+      "creed-green-irish-tweed-edp",
+      "Green Irish Tweed EDP"
+    ],
+    "creed-himalaya-edp-men": [
+      "creed-himalaya-edp",
+      "Himalaya EDP"
+    ],
+    "creed-silver-mountain-water-official": [
+      "creed-silver-mountain-water",
+      "Silver Mountain Water"
+    ],
+    "creed-viking-cologne-edp-men": [
+      "creed-viking-cologne-edp",
+      "Viking Cologne EDP"
+    ],
+    "creed-viking-edp-m": [
+      "creed-viking-edp",
+      "Viking EDP"
+    ],
+    "creed-viking-edp-new": [
+      "creed-viking-edp",
+      "Viking EDP"
+    ],
+    "d-orsay-a-c-ur-perdu-l-b-edp": [
+      "d-orsay-a-cur-perdu-l-b-edp",
+      "A C\u0153ur Perdu L B EDP"
+    ],
+    "dior-eau-sauvage-parfum-men": [
+      "dior-eau-sauvage-parfum",
+      "Eau Sauvage Parfum"
+    ],
+    "dior-homme-cologne-edt-men": [
+      "dior-homme-cologne-edt",
+      "Homme Cologne EDT"
+    ],
+    "dior-homme-intense-edp-men": [
+      "dior-homme-intense-edp",
+      "Homme Intense EDP"
+    ],
+    "dior-homme-sport-edt-men": [
+      "dior-homme-sport-edt",
+      "Homme Sport EDT"
+    ],
+    "dior-sauvage-edt-men": [
+      "dior-sauvage-edt",
+      "Sauvage EDT"
+    ],
+    "dior-sauvage-elixir-new": [
+      "dior-sauvage-elixir",
+      "Sauvage Elixir"
+    ],
+    "dior-sauvage-elixir-parfum-men": [
+      "dior-sauvage-elixir-parfum",
+      "Sauvage Elixir Parfum"
+    ],
+    "dolce-gabbana-one-parfum-men": [
+      "dolce-gabbana-one-parfum",
+      "One Parfum"
+    ],
+    "ds-durga-burning-barbershop-edp": [
+      "d-s-durga-burning-barbershop-edp",
+      "Burning Barbershop EDP"
+    ],
+    "ds-durga-d-s-durga-bistro-waters-edp": [
+      "d-s-durga-d-s-durga-bistro-waters-edp",
+      "D S Durga Bistro Waters EDP"
+    ],
+    "ds-durga-d-s-durga-deep-dark-vanilla-edp": [
+      "d-s-durga-d-s-durga-deep-dark-vanilla-edp",
+      "D S Durga Deep Dark Vanilla EDP"
+    ],
+    "ds-durga-d-s-durga-leatherize-edp": [
+      "d-s-durga-d-s-durga-leatherize-edp",
+      "D S Durga Leatherize EDP"
+    ],
+    "ds-durga-d-s-durga-pistachio-edp": [
+      "d-s-durga-d-s-durga-pistachio-edp",
+      "D S Durga Pistachio EDP"
+    ],
+    "ds-durga-grapefruit-generation-edp": [
+      "d-s-durga-grapefruit-generation-edp",
+      "Grapefruit Generation EDP"
+    ],
+    "ds-durga-italian-citrus-edp": [
+      "d-s-durga-italian-citrus-edp",
+      "Italian Citrus EDP"
+    ],
+    "eight-and-bob-annicke-1-for-her-edp": [
+      "eight-bob-annicke-1-for-her-edp",
+      "Annicke 1 For Her EDP"
+    ],
+    "eight-and-bob-annicke-2-for-her-edp": [
+      "eight-bob-annicke-2-for-her-edp",
+      "Annicke 2 For Her EDP"
+    ],
+    "eight-and-bob-champs-de-provence-edp": [
+      "eight-bob-champs-de-provence-edp",
+      "Champs De Provence EDP"
+    ],
+    "eight-and-bob-eight-bob-annicke-1-edp": [
+      "eight-bob-eight-bob-annicke-1-edp",
+      "Eight Bob Annicke 1 EDP"
+    ],
+    "eight-and-bob-eight-bob-annicke-2-edp": [
+      "eight-bob-eight-bob-annicke-2-edp",
+      "Eight Bob Annicke 2 EDP"
+    ],
+    "eight-and-bob-eight-bob-annicke-4-edp": [
+      "eight-bob-eight-bob-annicke-4-edp",
+      "Eight Bob Annicke 4 EDP"
+    ],
+    "eight-and-bob-eight-bob-annicke-6-edp": [
+      "eight-bob-eight-bob-annicke-6-edp",
+      "Eight Bob Annicke 6 EDP"
+    ],
+    "eight-and-bob-eight-bob-champs-de-provence-edp": [
+      "eight-bob-eight-bob-champs-de-provence-edp",
+      "Eight Bob Champs De Provence EDP"
+    ],
+    "eight-and-bob-eight-bob-guethary-extrait": [
+      "eight-bob-eight-bob-guethary-extrait",
+      "Eight Bob Guethary Extrait"
+    ],
+    "eight-and-bob-memoires-de-mustique-edp": [
+      "eight-bob-memoires-de-mustique-edp",
+      "Memoires De Mustique EDP"
+    ],
+    "eight-and-bob-nuit-de-megeve-edp": [
+      "eight-bob-nuit-de-megeve-edp",
+      "Nuit de Megeve EDP"
+    ],
+    "elie-saab-elixir-love-edp-for-her-new": [
+      "elie-saab-elixir-love-edp",
+      "Elixir Love EDP"
+    ],
+    "filippo-sorcinelli-h-c-dies": [
+      "filippo-sorcinelli-hc-dies",
+      "H\u00c6C DIES"
+    ],
+    "floris-platinum-22-edp-new": [
+      "floris-platinum-22-edp",
+      "Platinum 22 EDP"
+    ],
+    "fragrance-one-most-masculine-extrait-new": [
+      "fragrance-one-most-masculine-extrait",
+      "Most Masculine Extrait"
+    ],
+    "fragrance-one-office-edp-new": [
+      "fragrance-one-office-edp",
+      "Office EDP"
+    ],
+    "frederic-malle-eau-de-magnolia-edt-new": [
+      "frederic-malle-eau-de-magnolia-edt",
+      "Eau De Magnolia EDT"
+    ],
+    "frederic-malle-heaven-can-wait-edp-new": [
+      "frederic-malle-heaven-can-wait-edp",
+      "Heaven Can Wait EDP"
+    ],
+    "giorgio-armani-acqua-di-gio-edp-men": [
+      "giorgio-armani-acqua-di-gio-edp",
+      "Acqua Di Gio Edp"
+    ],
+    "giorgio-armani-acqua-di-gio-parfum-men": [
+      "giorgio-armani-acqua-di-gio-parfum",
+      "Acqua Di Gio Parfum"
+    ],
+    "giorgio-armani-acqua-di-gio-profondo-edp-men": [
+      "giorgio-armani-acqua-di-gio-profondo-edp",
+      "Acqua Di Gio Profondo EDP"
+    ],
+    "giorgio-armani-emporio-stronger-with-you-intensely-edp-for-him-new": [
+      "giorgio-armani-emporio-stronger-with-you-intensely-edp",
+      "Emporio Stronger With You Intensely EDP"
+    ],
+    "giorgio-armani-emporio-stronger-with-you-intensely-for-him-edp": [
+      "giorgio-armani-emporio-stronger-with-you-intensely-edp",
+      "Emporio Stronger With You Intensely EDP"
+    ],
+    "giorgio-armani-emporio-stronger-with-you-powerfully-edp-men-new": [
+      "giorgio-armani-stronger-with-you-powerfully-edp",
+      "Stronger With You Powerfully EDP"
+    ],
+    "giorgio-armani-for-him-stronger-with-you-intensely-edp": [
+      "giorgio-armani-emporio-stronger-with-you-intensely-edp",
+      "Emporio Stronger With You Intensely EDP"
+    ],
+    "giorgio-armani-power-of-you-for-her-edp": [
+      "giorgio-armani-power-of-you-edp",
+      "Power Of You EDP"
+    ],
+    "giorgio-armani-stronger-with-you-absolutely-edp-men": [
+      "giorgio-armani-stronger-with-you-absolutely-edp",
+      "Stronger With You Absolutely EDP"
+    ],
+    "giorgio-armani-stronger-with-you-for-him-parfum": [
+      "giorgio-armani-stronger-with-you-parfum",
+      "Stronger With You Parfum"
+    ],
+    "giorgio-armani-stronger-with-you-intensely-edp-men": [
+      "giorgio-armani-stronger-with-you-intensely-edp",
+      "Stronger With You Intensely EDP"
+    ],
+    "giorgio-armani-stronger-with-you-parfum-men": [
+      "giorgio-armani-stronger-with-you-parfum",
+      "Stronger With You Parfum"
+    ],
+    "giorgio-armani-stronger-with-you-powerfully-edp-men": [
+      "giorgio-armani-stronger-with-you-powerfully-edp",
+      "Stronger With You Powerfully EDP"
+    ],
+    "giorgio-armani-stronger-with-you-spices-edp-men": [
+      "giorgio-armani-stronger-with-you-spices-edp",
+      "Stronger With You Spices EDP"
+    ],
+    "givenchy-amarige-for-her-edt": [
+      "givenchy-amarige-edt",
+      "Amarige EDT"
+    ],
+    "givenchy-gentleman-edp-boisee": [
+      "givenchy-gentleman-boisee-edp",
+      "Gentleman Boisee EDP"
+    ],
+    "givenchy-gentleman-society-ambree-edp-new": [
+      "givenchy-gentleman-society-ambree-edp",
+      "Gentleman Society Ambree EDP"
+    ],
+    "hermes-24-faubourg-edp-for-her-new": [
+      "hermes-24-faubourg-edp",
+      "24 Faubourg Edp"
+    ],
+    "hermes-barenia-edp-intense-for-her": [
+      "hermes-barenia-intense-edp",
+      "Barenia Intense EDP"
+    ],
+    "hermes-barinia-edp": [
+      "hermes-barenia-for-her-edp",
+      "Barenia For Her EDP"
+    ],
+    "hermes-eau-des-merveilles-bleue-spr-for-her-edt": [
+      "hermes-eau-des-merveilles-bleue-edt",
+      "Eau Des Merveilles Bleue EDT"
+    ],
+    "hermes-rouge-for-her-edt": [
+      "hermes-rouge-edt",
+      "Rouge EDT"
+    ],
+    "hermes-un-jardin-sur-la-lagune-edt-new": [
+      "hermes-un-jardin-sur-la-lagune-edt",
+      "Un Jardin Sur La Lagune EDT"
+    ],
+    "hermes-un-jardin-sur-le-lagune-edt": [
+      "hermes-un-jardin-sur-la-lagune-edt",
+      "Un Jardin Sur La Lagune EDT"
+    ],
+    "hugo-boss-bottled-bold-citrus-edp-men": [
+      "hugo-boss-bottled-bold-citrus-edp",
+      "Bottled Bold Citrus EDP"
+    ],
+    "issey-miyake-l-eau-d-issey-edt-men": [
+      "issey-miyake-l-eau-d-issey-edt",
+      "L eau D issey EDT"
+    ],
+    "issey-miyake-le-sel-d-issey-edp-men": [
+      "issey-miyake-le-sel-d-issey-edp",
+      "Le Sel D Issey EDP"
+    ],
+    "issey-miyake-le-sel-d-issey-edt-men": [
+      "issey-miyake-le-sel-d-issey-edt",
+      "Le Sel D Issey EDT"
+    ],
+    "jean-paul-gaultier-le-beau-paradise-garden-edp-men": [
+      "jean-paul-gaultier-le-beau-paradise-garden-edp",
+      "Le Beau Paradise Garden EDP"
+    ],
+    "jean-paul-gaultier-scandal-absolu-parfum-men": [
+      "jean-paul-gaultier-scandal-absolu-parfum",
+      "Scandal Absolu Parfum"
+    ],
+    "juliette-has-a-gun-ex-vetiver-edp-new": [
+      "juliette-has-a-gun-ex-vetiver-edp",
+      "Ex Vetiver EDP"
+    ],
+    "karl-lagerfeld-fleur-de-pivoine-for-her-edp-new": [
+      "karl-lagerfeld-fleur-de-pivoine-edp",
+      "Fleur De Pivoine EDP"
+    ],
+    "kenzo-flower-ikebana-edp-mimosa-for-her-new": [
+      "kenzo-ikebana-mimosa-edp",
+      "Ikebana Mimosa EDP"
+    ],
+    "kenzo-flower-la-recolte-parisienne-edp-for-her-new": [
+      "kenzo-la-recolte-parisienne-edp",
+      "La Recolte Parisienne EDP"
+    ],
+    "kilian-straight-to-heaven-edp-men": [
+      "kilian-straight-to-heaven-edp",
+      "Straight to Heaven EDP"
+    ],
+    "korloff-kn-i-edt": [
+      "korloff-kni-edt",
+      "Kn\u00b0i EDT"
+    ],
+    "laurent-mazzone-fil-d-or-n-1-extrait": [
+      "laurent-mazzone-fil-d-or-n1-extrait",
+      "Fil d Or N\u00b01 Extrait"
+    ],
+    "laurent-mazzone-fil-d-or-n-2-extrait": [
+      "laurent-mazzone-fil-d-or-n2-extrait",
+      "Fil d Or N\u00b02 Extrait"
+    ],
+    "les-parfums-de-rosine-ballerina-n-1-for-her-edp": [
+      "les-parfums-de-rosine-ballerina-n1-for-her-edp",
+      "BALLERINA N\u00b01 For Her EDP"
+    ],
+    "les-parfums-de-rosine-ballerina-n-2-for-her-edp": [
+      "les-parfums-de-rosine-ballerina-n2-for-her-edp",
+      "BALLERINA N\u00b02 For Her EDP"
+    ],
+    "les-parfums-de-rosine-ballerina-n-4-for-her-edp": [
+      "les-parfums-de-rosine-ballerina-n4-for-her-edp",
+      "BALLERINA N\u00b04 For Her EDP"
+    ],
+    "les-parfums-de-rosine-ballerina-n-5-for-her-edp": [
+      "les-parfums-de-rosine-ballerina-n5-for-her-edp",
+      "BALLERINA N\u00b05 For Her EDP"
+    ],
+    "lorientale-fragrances-bleu-bold-edp": [
+      "l-orientale-fragrances-bleu-bold-edp",
+      "Bleu Bold EDP"
+    ],
+    "lorientale-fragrances-clint-empire-edp": [
+      "l-orientale-fragrances-clint-empire-edp",
+      "Clint Empire EDP"
+    ],
+    "lorientale-fragrances-clint-greenley-edp": [
+      "l-orientale-fragrances-clint-greenley-edp",
+      "Clint Greenley EDP"
+    ],
+    "lorientale-fragrances-clint-ice-mountain-edp": [
+      "l-orientale-fragrances-clint-ice-mountain-edp",
+      "Clint Ice Mountain EDP"
+    ],
+    "lorientale-fragrances-clint-noble-edp": [
+      "l-orientale-fragrances-clint-noble-edp",
+      "Clint Noble EDP"
+    ],
+    "lorientale-fragrances-clint-rose-memory-edp": [
+      "l-orientale-fragrances-clint-rose-memory-edp",
+      "Clint Rose Memory EDP"
+    ],
+    "lorientale-fragrances-clint-rouge-edp": [
+      "l-orientale-fragrances-clint-rouge-edp",
+      "Clint Rouge EDP"
+    ],
+    "lorientale-fragrances-hypnos-shade-edp": [
+      "l-orientale-fragrances-hypnos-shade-edp",
+      "Hypnos Shade EDP"
+    ],
+    "lorientale-fragrances-miss-belize-edp": [
+      "l-orientale-fragrances-miss-belize-edp",
+      "Miss Belize EDP"
+    ],
+    "lorientale-fragrances-night-de-paris-eris-extrait": [
+      "l-orientale-fragrances-night-de-paris-eris-extrait",
+      "Night De Paris Eris Extrait"
+    ],
+    "lorientale-fragrances-night-de-paris-magic-ambre-extrait": [
+      "l-orientale-fragrances-night-de-paris-magic-ambre-extrait",
+      "Night De Paris Magic Ambre Extrait"
+    ],
+    "lorientale-fragrances-night-de-paris-marte-extrait": [
+      "l-orientale-fragrances-night-de-paris-marte-extrait",
+      "Night De Paris Marte Extrait"
+    ],
+    "lorientale-fragrances-night-de-paris-motion-edp": [
+      "l-orientale-fragrances-night-de-paris-motion-edp",
+      "Night De Paris Motion EDP"
+    ],
+    "lorientale-fragrances-night-de-paris-ouranos-extrait": [
+      "l-orientale-fragrances-night-de-paris-ouranos-extrait",
+      "Night De Paris Ouranos Extrait"
+    ],
+    "lorientale-fragrances-night-de-paris-terra-extrait": [
+      "l-orientale-fragrances-night-de-paris-terra-extrait",
+      "Night De Paris Terra Extrait"
+    ],
+    "lt-piver-a-la-reine-des-fleurs-edc": [
+      "l-t-piver-a-la-reine-des-fleurs-edc",
+      "A La Reine Des Fleurs EDC"
+    ],
+    "lt-piver-pompeia-cologne": [
+      "l-t-piver-pompeia-cologne",
+      "Pompeia Cologne"
+    ],
+    "lt-piver-reve-d-or-cologne": [
+      "l-t-piver-reve-d-or-cologne",
+      "Reve D or Cologne"
+    ],
+    "mancera-cedrat-boise-intense-extrait-men": [
+      "mancera-cedrat-boise-intense-extrait",
+      "Cedrat Boise Intense Extrait"
+    ],
+    "marc-jacobs-daisy-for-her-edt": [
+      "marc-jacobs-daisy-edt",
+      "Daisy EDT"
+    ],
+    "marc-jacobs-daisy-wild-for-her-edp": [
+      "marc-jacobs-daisy-wild-edp",
+      "Daisy Wild EDP"
+    ],
+    "marmol-and-son-air-val-dora-explorer-edt": [
+      "marmol-son-air-val-dora-explorer-edt",
+      "Air Val Dora Explorer EDT"
+    ],
+    "marmol-and-son-marmol-son-for-her-catwoman-edt": [
+      "marmol-son-marmol-son-for-her-catwoman-edt",
+      "Marmol Son For Her Catwoman EDT"
+    ],
+    "memo-paris-abu-dhabi-edp-new": [
+      "memo-paris-abu-dhabi-edp",
+      "Abu Dhabi EDP"
+    ],
+    "memo-paris-african-leather-edp-new": [
+      "memo-paris-african-leather-edp",
+      "African Leather EDP"
+    ],
+    "memo-paris-cap-camarat-edp-new": [
+      "memo-paris-cap-camarat-edp",
+      "Cap Camarat EDP"
+    ],
+    "memo-paris-darling-point-edp-new": [
+      "memo-paris-darling-point-edp",
+      "Darling Point EDP"
+    ],
+    "mercedes-benz-club-black-edp-men": [
+      "mercedes-benz-club-black-edp",
+      "Club Black EDP"
+    ],
+    "mind-games-kingside-extrait-men": [
+      "mind-games-kingside-extrait",
+      "Kingside Extrait"
+    ],
+    "mont-blanc-emblem-absolu-edt": [
+      "montblanc-emblem-absolu-edt",
+      "EMBLEM ABSOLU EDT"
+    ],
+    "mont-blanc-emblem-edp": [
+      "montblanc-emblem-edp",
+      "Emblem EDP"
+    ],
+    "mont-blanc-emblem-edt": [
+      "montblanc-emblem-edt",
+      "Emblem EDT"
+    ],
+    "mont-blanc-explorer-edp": [
+      "montblanc-explorer-edp",
+      "Explorer EDP"
+    ],
+    "mont-blanc-explorer-extreme-parfum": [
+      "montblanc-explorer-extreme-parfum",
+      "Explorer Extreme Parfum"
+    ],
+    "mont-blanc-explorer-platinum-edp": [
+      "montblanc-explorer-platinum-edp",
+      "Explorer Platinum EDP"
+    ],
+    "mont-blanc-explorer-ultra-blue-edp": [
+      "montblanc-explorer-ultra-blue-edp",
+      "Explorer Ultra Blue EDP"
+    ],
+    "mont-blanc-extreme-leather-edp": [
+      "montblanc-extreme-leather-edp",
+      "Extreme Leather EDP"
+    ],
+    "mont-blanc-for-her-individuelle-edt": [
+      "montblanc-for-her-individuelle-edt",
+      "For Her Individuelle EDT"
+    ],
+    "mont-blanc-individual-edt": [
+      "montblanc-individual-edt",
+      "Individual EDT"
+    ],
+    "mont-blanc-individual-tonic-edition-edt": [
+      "montblanc-individual-tonic-edition-edt",
+      "Individual Tonic Edition EDT"
+    ],
+    "mont-blanc-individuel-edt": [
+      "montblanc-individuel-edt",
+      "Individuel EDT"
+    ],
+    "mont-blanc-individuelle-for-her-edt": [
+      "montblanc-individuelle-for-her-edt",
+      "Individuelle For Her EDT"
+    ],
+    "mont-blanc-lady-emblem-elixir-edp": [
+      "montblanc-lady-emblem-elixir-edp",
+      "Lady Emblem Elixir EDP"
+    ],
+    "mont-blanc-lady-emblem-elixir-for-her-edp": [
+      "montblanc-lady-emblem-elixir-for-her-edp",
+      "Lady Emblem Elixir For Her EDP"
+    ],
+    "mont-blanc-lady-emblem-for-her-edp": [
+      "montblanc-lady-emblem-for-her-edp",
+      "Lady Emblem For Her EDP"
+    ],
+    "mont-blanc-legend-blue-edp": [
+      "montblanc-legend-blue-edp",
+      "Legend Blue EDP"
+    ],
+    "mont-blanc-legend-edp": [
+      "montblanc-legend-edp",
+      "Legend EDP"
+    ],
+    "mont-blanc-legend-edp-edition": [
+      "montblanc-legend-edp-edition",
+      "Legend EDP Edition"
+    ],
+    "mont-blanc-legend-edt": [
+      "montblanc-legend-edt",
+      "Legend EDT"
+    ],
+    "mont-blanc-legend-elixir-parfum": [
+      "montblanc-legend-elixir-parfum",
+      "Legend Elixir Parfum"
+    ],
+    "mont-blanc-legend-night-edp": [
+      "montblanc-legend-night-edp",
+      "Legend Night EDP"
+    ],
+    "mont-blanc-legend-red": [
+      "montblanc-legend-red",
+      "Legend Red"
+    ],
+    "mont-blanc-legend-red-edp": [
+      "montblanc-legend-red-edp",
+      "Legend Red EDP"
+    ],
+    "mont-blanc-legend-spirit-edt": [
+      "montblanc-legend-spirit-edt",
+      "Legend Spirit EDT"
+    ],
+    "mont-blanc-neroli-letters-edp": [
+      "montblanc-neroli-letters-edp",
+      "Neroli Letters EDP"
+    ],
+    "mont-blanc-patchouli-ink-edp": [
+      "montblanc-patchouli-ink-edp",
+      "Patchouli Ink EDP"
+    ],
+    "mont-blanc-presence-edt": [
+      "montblanc-presence-edt",
+      "Presence EDT"
+    ],
+    "mont-blanc-red": [
+      "montblanc-red",
+      "Red"
+    ],
+    "mont-blanc-signature-absolue-for-her-edp": [
+      "montblanc-signature-absolue-for-her-edp",
+      "Signature Absolue For Her EDP"
+    ],
+    "mont-blanc-signature-elixir-edp": [
+      "montblanc-signature-elixir-edp",
+      "Signature Elixir EDP"
+    ],
+    "mont-blanc-signature-elixir-for-her-edp": [
+      "montblanc-signature-elixir-for-her-edp",
+      "Signature Elixir For Her EDP"
+    ],
+    "mont-blanc-signature-for-her-edp": [
+      "montblanc-signature-for-her-edp",
+      "Signature For Her EDP"
+    ],
+    "mont-blanc-star-oud-edp": [
+      "montblanc-star-oud-edp",
+      "Star Oud EDP"
+    ],
+    "mont-blanc-starwalker-edt": [
+      "montblanc-starwalker-edt",
+      "Starwalker EDT"
+    ],
+    "mont-blanc-starwalker-extreme-edt": [
+      "montblanc-starwalker-extreme-edt",
+      "Starwalker Extreme EDT"
+    ],
+    "mont-blanc-vetiver-glacier-edp": [
+      "montblanc-vetiver-glacier-edp",
+      "Vetiver Glacier EDP"
+    ],
+    "nobl-art-mona-lisa-extrait": [
+      "noblart-mona-lisa-extrait",
+      "MONA LISA Extrait"
+    ],
+    "oman-luxury-belfiore": [
+      "omanluxury-belfiore",
+      "Belfiore"
+    ],
+    "oman-luxury-flowerlush": [
+      "omanluxury-flowerlush",
+      "Flowerlush"
+    ],
+    "oman-luxury-khanjar": [
+      "omanluxury-khanjar",
+      "Khanjar"
+    ],
+    "oman-luxury-oud-aquilaria": [
+      "omanluxury-oud-aquilaria",
+      "Oud Aquilaria"
+    ],
+    "oman-luxury-overdose": [
+      "omanluxury-overdose",
+      "Overdose"
+    ],
+    "oman-luxury-paramour": [
+      "omanluxury-paramour",
+      "Paramour"
+    ],
+    "oman-luxury-royal-incense": [
+      "omanluxury-royal-incense",
+      "Royal Incense"
+    ],
+    "oman-luxury-voyage": [
+      "omanluxury-voyage",
+      "Voyage"
+    ],
+    "parfums-de-marly-althair-edp-brown": [
+      "parfums-de-marly-althair-edp",
+      "Althair EDP"
+    ],
+    "parfums-de-marly-athenais-edp-for-her-new": [
+      "parfums-de-marly-athenais-edp",
+      "Athenais EDP"
+    ],
+    "parfums-de-marly-athenais-for-her-edp": [
+      "parfums-de-marly-athenais-edp",
+      "Athenais EDP"
+    ],
+    "parfums-de-marly-carios-extrait-new": [
+      "parfums-de-marly-carios-extrait",
+      "Carios Extrait"
+    ],
+    "parfums-de-marly-castley-edp-men": [
+      "parfums-de-marly-castley-edp",
+      "CASTLEY EDP"
+    ],
+    "parfums-de-marly-delina-la-rosee-edp-for-her-in-new": [
+      "parfums-de-marly-delina-la-rosee-edp",
+      "Delina La Rosee EDP"
+    ],
+    "parfums-de-marly-haltane-edp-men": [
+      "parfums-de-marly-haltane-edp",
+      "Haltane EDP"
+    ],
+    "parfums-de-marly-haltane-edp-new": [
+      "parfums-de-marly-haltane-edp",
+      "Haltane EDP"
+    ],
+    "parfums-de-marly-layton-edp-men": [
+      "parfums-de-marly-layton-edp",
+      "Layton EDP"
+    ],
+    "parfums-de-marly-pegasus-edp-men": [
+      "parfums-de-marly-pegasus-edp",
+      "Pegasus EDP"
+    ],
+    "parfums-de-marly-pegasus-edp-new": [
+      "parfums-de-marly-pegasus-edp",
+      "Pegasus EDP"
+    ],
+    "parfums-de-marly-percival-edp-men": [
+      "parfums-de-marly-percival-edp",
+      "Percival EDP"
+    ],
+    "parfums-de-marly-perseus-edp-new": [
+      "parfums-de-marly-perseus-edp",
+      "Perseus EDP"
+    ],
+    "parfums-de-marly-valero-extrait-new": [
+      "parfums-de-marly-valero-extrait",
+      "Valero Extrait"
+    ],
+    "penhaligon-s-babylon-edp-new": [
+      "penhaligon-s-babylon-edp",
+      "Babylon EDP"
+    ],
+    "perfumer-s-workshop-samba-sport-edt": [
+      "perfumers-workshop-samba-sport-edt",
+      "Samba Sport EDT"
+    ],
+    "perfumer-s-workshop-tea-rose-for-her-edt": [
+      "perfumers-workshop-tea-rose-for-her-edt",
+      "Tea Rose For Her EDT"
+    ],
+    "prada-l-homme-intense-edp-men": [
+      "prada-l-homme-intense-edp",
+      "L homme Intense EDP"
+    ],
+    "prada-luna-rossa-black-edp-men": [
+      "prada-luna-rossa-black-edp",
+      "LUNA ROSSA BLACK EDP"
+    ],
+    "prudence-paris-imperiale-collection-n-1-edp": [
+      "prudence-paris-imperiale-collection-n1-edp",
+      "IMPERIALE COLLECTION N\u00b01 EDP"
+    ],
+    "prudence-paris-n-2-imperiale-collection-edp": [
+      "prudence-paris-n2-imperiale-collection-edp",
+      "N\u00b02 IMPERIALE COLLECTION EDP"
+    ],
+    "rabanne-1-million-black-edp-men": [
+      "rabanne-1-million-black-edp",
+      "1 Million Black EDP"
+    ],
+    "rabanne-1-million-lucky-edt-men": [
+      "rabanne-1-million-lucky-edt",
+      "1 Million Lucky EDT"
+    ],
+    "rabanne-1-million-night-elixir-parfum-men": [
+      "rabanne-1-million-night-elixir-parfum",
+      "1 Million Night Elixir Parfum"
+    ],
+    "rabanne-invictus-aqua-edt-men": [
+      "rabanne-invictus-aqua-edt",
+      "Invictus Aqua EDT"
+    ],
+    "rabanne-invictus-edt-men": [
+      "rabanne-invictus-edt",
+      "Invictus EDT"
+    ],
+    "rabanne-invictus-victory-extreme-edp-men": [
+      "rabanne-invictus-victory-extreme-edp",
+      "Invictus Victory Extreme EDP"
+    ],
+    "ralph-lauren-polo-67-edp-men": [
+      "ralph-lauren-polo-67-edp",
+      "Polo 67 Edp"
+    ],
+    "rasasi-hawas-black-edp-men": [
+      "rasasi-hawas-black-edp",
+      "Hawas Black EDP"
+    ],
+    "rasasi-hawas-chrome-edp-men": [
+      "rasasi-hawas-chrome-edp",
+      "Hawas Chrome EDP"
+    ],
+    "rasasi-hawas-edp-men": [
+      "rasasi-hawas-edp",
+      "Hawas EDP"
+    ],
+    "rasasi-hawas-ice-edp-men": [
+      "rasasi-hawas-ice-edp",
+      "Hawas Ice EDP"
+    ],
+    "rasasi-hawas-kobra-edp-men": [
+      "rasasi-hawas-kobra-edp",
+      "Hawas Kobra EDP"
+    ],
+    "rasasi-hawas-tropical-edp-men": [
+      "rasasi-hawas-tropical-edp",
+      "Hawas Tropical EDP"
+    ],
+    "roja-danger-edp-men": [
+      "roja-danger-edp",
+      "Danger EDP"
+    ],
+    "st-dupont-miss-dupont-mini-edp": [
+      "s-t-dupont-miss-dupont-mini-edp",
+      "Miss Dupont Mini EDP"
+    ],
+    "st-dupont-pure-bloom-edp": [
+      "s-t-dupont-pure-bloom-edp",
+      "Pure Bloom EDP"
+    ],
+    "tauer-perfumes-au-c-ur-du-desert-extrait": [
+      "tauer-perfumes-au-cur-du-desert-extrait",
+      "Au C\u0153ur du Desert Extrait"
+    ],
+    "tom-ford-black-lacquer-edp-new": [
+      "tom-ford-black-lacquer-edp",
+      "Black Lacquer EDP"
+    ],
+    "tom-ford-black-orchid-reserve-parfum-for-her-new": [
+      "tom-ford-black-orchid-reserve-parfum",
+      "Black Orchid Reserve Parfum"
+    ],
+    "tom-ford-black-orchid-reserve-parfum-new": [
+      "tom-ford-black-orchid-reserve-parfum",
+      "Black Orchid Reserve Parfum"
+    ],
+    "tom-ford-bois-pacifique-edp-new": [
+      "tom-ford-bois-pacifique-edp",
+      "Bois Pacifique EDP"
+    ],
+    "tom-ford-eau-d-ombre-leather-edt-men": [
+      "tom-ford-eau-d-ombre-leather-edt",
+      "Eau D Ombre Leather EDT"
+    ],
+    "tom-ford-noir-extreme-edp-men": [
+      "tom-ford-noir-extreme-edp",
+      "Noir Extreme EDP"
+    ],
+    "tom-ford-ombre-leather-edp-men": [
+      "tom-ford-ombre-leather-edp",
+      "Ombre Leather EDP"
+    ],
+    "tom-ford-private-blend-soleil-brulant-edp": [
+      "tom-ford-soleil-brulant-edp",
+      "Soleil Brulant EDP"
+    ],
+    "tom-ford-soleil-de-feu-edp-for-her-new": [
+      "tom-ford-soleil-de-feu-edp-private-blend",
+      "Soleil de Feu EDP Private Blend"
+    ],
+    "tom-ford-vanilla-sex-censored-packaging-edp-new": [
+      "tom-ford-vanilla-sex-censored-packaging-edp",
+      "Vanilla Sex Censored Packaging EDP"
+    ],
+    "valentino-vendetta-uomo-edp-men": [
+      "valentino-vendetta-uomo-edp",
+      "Vendetta Uomo EDP"
+    ],
+    "versace-dylan-blue-edt-men": [
+      "versace-dylan-blue-edt",
+      "Dylan Blue EDT"
+    ],
+    "versace-eau-fraiche-extreme-edp-men": [
+      "versace-eau-fraiche-extreme-edp",
+      "Eau Fraiche Extreme EDP"
+    ],
+    "versace-eros-edp-men": [
+      "versace-eros-edp",
+      "Eros Edp"
+    ],
+    "versace-eros-energy-edp-men": [
+      "versace-eros-energy-edp",
+      "EROS Energy EDP"
+    ],
+    "versace-eros-flame-edp-men": [
+      "versace-eros-flame-edp",
+      "Eros Flame EDP"
+    ],
+    "versace-eros-najim-parfum-men": [
+      "versace-eros-najim-parfum",
+      "Eros Najim Parfum"
+    ],
+    "viktor-rolf-spicebomb-metallic-musk-edp-men": [
+      "viktor-rolf-spicebomb-metallic-musk-edp",
+      "Spicebomb Metallic Musk EDP"
+    ],
+    "xerjoff-xerjoff1861-naxos-edp": [
+      "xerjoff-1861-naxos-edp",
+      "1861 Naxos EDP"
+    ],
+    "yves-saint-laurent-l-homme-edt-men": [
+      "yves-saint-laurent-l-homme-edt",
+      "L homme EDT"
+    ],
+    "yves-saint-laurent-myslf-edp-men": [
+      "yves-saint-laurent-myslf-edp",
+      "MYSLF EDP"
+    ],
+    "yves-saint-laurent-y-edp-men": [
+      "yves-saint-laurent-y-edp",
+      "Y EDP"
+    ],
+    "yves-saint-laurent-y-edt-men": [
+      "yves-saint-laurent-y-edt",
+      "Y EDT"
+    ],
+    "yves-saint-laurent-y-iced-cologne-intense-edt-men": [
+      "yves-saint-laurent-y-iced-cologne-intense-edt",
+      "Y Iced Cologne Intense EDT"
+    ],
+    "yvessaintlaurent-black-opium-illicit-green-for-her-edp": [
+      "yves-saint-laurent-black-opium-illicit-green-for-her-edp",
+      "Black Opium Illicit Green For Her EDP"
+    ],
+    "yvessaintlaurent-black-opium-over-red-for-her-edp": [
+      "yves-saint-laurent-black-opium-over-red-for-her-edp",
+      "Black Opium Over Red For Her EDP"
+    ],
+    "yvessaintlaurent-black-opium-pink-glaze-for-her-edp": [
+      "yves-saint-laurent-black-opium-pink-glaze-for-her-edp",
+      "Black Opium Pink Glaze For Her EDP"
+    ],
+    "yvessaintlaurent-libre-berry-crush-for-her-edp": [
+      "yves-saint-laurent-libre-berry-crush-for-her-edp",
+      "Libre Berry Crush For Her EDP"
+    ],
+    "yvessaintlaurent-libre-flowers-flames-for-her-edp": [
+      "yves-saint-laurent-libre-flowers-flames-for-her-edp",
+      "Libre Flowers Flames For Her EDP"
+    ],
+    "yvessaintlaurent-libre-l-eau-nue-for-her-edp": [
+      "yves-saint-laurent-libre-l-eau-nue-for-her-edp",
+      "Libre L Eau Nue For Her EDP"
+    ],
+    "yvessaintlaurent-libre-santal-couture-for-her-edp": [
+      "yves-saint-laurent-libre-santal-couture-for-her-edp",
+      "Libre Santal Couture For Her EDP"
+    ],
+    "yvessaintlaurent-muse-inspiring-ink-edp": [
+      "yves-saint-laurent-muse-inspiring-ink-edp",
+      "Muse Inspiring Ink EDP"
+    ],
+    "yvessaintlaurent-myslf-intense-edt": [
+      "yves-saint-laurent-myslf-intense-edt",
+      "Myslf Intense EDT"
+    ],
+    "yvessaintlaurent-myslf-l-absolu-parfum": [
+      "yves-saint-laurent-myslf-l-absolu-parfum",
+      "Myslf L Absolu Parfum"
+    ],
+    "yvessaintlaurent-y-iced-cologne-edt": [
+      "yves-saint-laurent-y-iced-cologne-edt",
+      "Y Iced Cologne EDT"
+    ],
+    "zadig-and-voltaire-zadig-voltaire-this-is-him-vibes-of-freedom-edt": [
+      "zadig-voltaire-zadig-voltaire-this-is-him-vibes-of-freedom-edt",
+      "Zadig Voltaire This is Him Vibes of Freedom EDT"
+    ]
+  }
+}

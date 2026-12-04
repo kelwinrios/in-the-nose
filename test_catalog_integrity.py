@@ -255,6 +255,16 @@ class CatalogIntegrity(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertEqual(c.normalize_title(title, "Creed", "Creed")[1], expected)
 
+    def test_reviewed_catalog_aliases_keep_different_releases_separate(self):
+        self.assertEqual(c.resolve_house("Mont Blanc"), "Montblanc")
+        self.assertEqual(c.resolve_house("YvesSaintLaurent"), "Yves Saint Laurent")
+        self.assertEqual(c.identity("Mont Blanc", "Explorer EDP"), c.identity("Montblanc", "Explorer EDP"))
+        self.assertEqual(c.identity("Parfums de Marly", "Pegasus EDP Men"), c.identity("Parfums de Marly", "Pegasus EDP"))
+        self.assertNotEqual(c.identity("Parfums de Marly", "Pegasus Exclusif EDP")[2],
+                            c.identity("Parfums de Marly", "Pegasus EDP")[2])
+        self.assertNotEqual(c.identity("Burberry", "Her EDP")[2],
+                            c.identity("Burberry", "Her EDP Intense For Her")[2])
+
     def test_quarantine_history(self):
         key = "xerjoff-erba-pura:100_retail"
         good = "xerjoff-erba-pura:100_tester"

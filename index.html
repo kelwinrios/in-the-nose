@@ -1026,8 +1026,11 @@
       }
     ];
 
+    let catalogRedirects = new Map();
+
     function normalizeCatalogListingId(id) {
       if (typeof id !== "string") return id;
+      if (catalogRedirects.has(id)) return catalogRedirects.get(id);
       const legacy = LEGACY_BOTTLE_IDENTITIES.find(group => group.aliases.has(id));
       if (legacy) return legacy.id;
       return id
@@ -1237,6 +1240,8 @@
       });
       try {
         const index = await readShoppingIndex();
+        catalogRedirects = new Map(Object.entries(index.redirects || {}));
+        watchlist = new Set([...watchlist].map(normalizeCatalogListingId));
         installAudiences(index.audiences);
         const { rows, identities } = unpackShoppingIndex(index);
         rawBottleIdentities = identities;
