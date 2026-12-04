@@ -960,6 +960,15 @@
         id: "parfums-de-marly-percival-edp",
         name: "Percival EDP",
         aliases: new Set(["parfums-de-marly-percival-edp-new-in"])
+      },
+      {
+        id: "xerjoff-erba-pura",
+        name: "Erba Pura",
+        aliases: new Set([
+          "xerjoff-erba-pura-edp",
+          "xerjoff-erba-pura-edp-new-w-cap",
+          "xerjoff-erba-pura-v-edp"
+        ])
       }
     ];
 
@@ -1033,7 +1042,7 @@
             }))
             .filter(s => s.offers.length > 0);
           for (const size of validSizes) {
-            if (size.ml === 100 && !size.isTester && (frag.id === "xerjoff-erba-pura" || frag.id === "xerjoff-1861-renaissance") &&
+            if (size.ml === 100 && !size.isTester && (frag.id === "xerjoff-erba-pura" || frag.id === "xerjoff-erba-pura-edp" || frag.id === "xerjoff-1861-renaissance") &&
                 (frag.sizes.find(z => z.ml === size.ml && !z.isTester)?.offers || []).some(o => !isPerfumeOffer(o))) {
               size.rollingAvg = 0;
               size.histLow = 0;

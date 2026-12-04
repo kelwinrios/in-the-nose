@@ -620,6 +620,11 @@ def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = "
 
 # Exact, house-scoped aliases only; never infer concentration for an unknown release.
 IDENTITY_ALIASES = {
+    "xerjoff": {
+        "erba pura edp": "Erba Pura",
+        "erba pura v edp": "Erba Pura",
+        "erba pura edp new w cap": "Erba Pura",
+    },
     "giorgio armani": {
         prefix + "stronger with you powerfully " + suffix: "Stronger With You Powerfully EDP"
         for prefix in ("", "emporio ")

@@ -101,6 +101,13 @@ class CatalogIntegrity(unittest.TestCase):
                 self.assertEqual(c.normalize_title(title, house)[1], canonical)
         self.assertNotEqual(c.normalize_title("Percival EDT", house)[1], canonical)
 
+    def test_erba_pura_matches_same_release_only(self):
+        for title in ("Xerjoff Erba Pura Eau de Parfum", "Erba Pura EDP New w Cap", "Erba Pura V Xerjoff Unisex EDP"):
+            with self.subTest(title=title):
+                self.assertEqual(c.normalize_title(title, "Xerjoff")[1], "xerjoff-erba-pura")
+        self.assertNotEqual(c.normalize_title("Erba Pura Purple Parfum", "Xerjoff")[1], "xerjoff-erba-pura")
+        self.assertNotEqual(c.normalize_title("Erba Pura Magica EDP", "Sospiro")[1], "xerjoff-erba-pura")
+
     def test_powerfully_retailer_spellings_share_one_identity(self):
         rows = [
             ("Armani Stronger With You Powerfully", "100ML EDP"),
