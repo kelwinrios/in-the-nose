@@ -78,10 +78,16 @@ jobs:
               print(label, json.dumps(result, ensure_ascii=True))
 
           args = f'companyId: {company}, partnerIds: ["2746548"]'
-          for field in ("productFeeds", "shoppingProductFeeds"):
-              query(field, field + "(" + args + ") {totalCount count resultList {adId feedName advertiserId productCount lastUpdated language currency}}")
-          query("Jomashop fragrance sample", "products(" + args + ', keywords: "eau de parfum", limit: 10) {resultList {catalogId title}}')
-          query("Supported product filters", '__schema {queryType {fields {name args {name type {kind name ofType {kind name}}}}}}')
+          sample = '{totalCount count resultList {catalogId title brand price {amount currency}}}'
+          for field in ("products", "shoppingProducts"):
+              for filters in ('googleProductCategoryIds: ["479"]',
+                              'adIds: ["13718373"], googleProductCategoryIds: ["479"]',
+                              'adIds: ["14472060"], googleProductCategoryIds: ["479"]',
+                              'adIds: ["13718373"], keywords: ["eau de parfum"]',
+                              'adIds: ["14472060"], keywords: ["eau de parfum"]',
+                              'adIds: ["13718373"], keywords: ["Creed", "Aventus"]'):
+                  query(field + " " + filters, f"{field}({args}, {filters}, limit: 5) {sample}")
+          query("Availability enum", '__type(name: "Availability") {enumValues {name}}')
           print("Jomashop direct feed configured:", bool(os.getenv("JOMASHOP_FEED_URL")))
           PY
         # Only the presence of the optional feed is reported.
