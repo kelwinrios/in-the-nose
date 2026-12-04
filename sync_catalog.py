@@ -23,6 +23,9 @@ IDENTITIES = {}
 DEGRADED = set()
 OBSERVED_SOURCE_KEYS = set()
 STALE_MAX_HOURS = 48
+# Confirmed deodorant variants from the existing catalog; never restore them.
+BLOCKED_SOURCE_KEYS = {"PerfumeOnline:47468802670814", "PerfumeOnline:47468705153246"}
+CONTAMINATED_HISTORY_KEYS = {"xerjoff-erba-pura:100_retail", "xerjoff-1861-renaissance:100_retail"}
 NOW = ""
 MIN_BOTTLE_ML = 30
 MAX_DECANT_ML = 15
@@ -522,7 +525,7 @@ def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0)
 
 
 def unsupported_format(text):
-    return bool(re.search(r"\b(?:perfume oil|fragrance oil|body oil|oil body|gift set|discovery set|sample set|pack of carded samples|multi[- ]pack)\b|\b\d+\s*(?:pcs?|pieces?)\b|\b\d+\s*[x×]\s*\d+(?:\.\d+)?\s*ml\b|\b\d+(?:\.\d+)?\s*ml\s*[x×]\s*\d+\b", text, re.I))
+    return bool(re.search(r"\b(?:deo(?:dorant)?(?:\s*[- ]?\s*(?:spray|stick|roll[- ]?on))?|anti[- ]?perspirant|hair\s*(?:spray|perfume|fragrance|mist)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|body oil|oil body|gift set|discovery set|sample set|pack of carded samples|multi[- ]pack)\b|\b\d+\s*(?:pcs?|pieces?)\b|\b\d+\s*[x×]\s*\d+(?:\.\d+)?\s*ml\b|\b\d+(?:\.\d+)?\s*ml\s*[x×]\s*\d+\b", text, re.I))
 
 
 def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
@@ -712,8 +715,26 @@ def match_gtins(entries):
             for e in group: e['offer']['identityConfidence'] = 'gtin-corroborated'
 
 
+def is_blocked_offer(offer):
+    if offer.get("sourceKey") in BLOCKED_SOURCE_KEYS: return True
+    if offer.get("store") == "PerfumeOnline":
+        url = offer.get("productUrl") or offer.get("url") or ""
+        variant = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).get("variant", [""])[0]
+        if f"PerfumeOnline:{variant}" in BLOCKED_SOURCE_KEYS: return True
+    return unsupported_format(" ".join(str(offer.get(k) or "") for k in ("rawTitle", "rawVariant", "productType")))
+
+
+def quarantine_contaminated_history(history):
+    # Keep the historical data for review, but never reuse its mixed-format statistics.
+    for key in CONTAMINATED_HISTORY_KEYS:
+        archive = "quarantine:deodorant-v52:" + key
+        if key in history and archive not in history:
+            history[archive] = history.pop(key)
+            print("[History quarantine]", key)
+
+
 def can_restore_offer(offer, previous):
-    if offer.get("sourceKey") in OBSERVED_SOURCE_KEYS: return False
+    if offer.get("sourceKey") in OBSERVED_SOURCE_KEYS or is_blocked_offer(offer): return False
     timestamp = offer.get("lastSeenAt") or previous.get("updatedAt")
     try:
         age = datetime.fromisoformat(NOW.replace("Z", "+00:00")) - datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
@@ -1085,6 +1106,10 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
         if not math.isfinite(compare_at): compare_at = 0
 
         var_title = (var.get("title") or "").strip()
+        format_text = " ".join(str(v or "") for v in (title, var_title, prod.get("product_type"), var.get("option1"), var.get("option2"), var.get("option3")))
+        if f"{cfg['name']}:{vid}" in BLOCKED_SOURCE_KEYS or unsupported_format(format_text):
+            rejected["unsupported_format"] += 1
+            continue
         if excluded_condition(title, var_title):
             rejected["excluded_condition"] += 1
             continue
@@ -1125,6 +1150,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "gtin": variant_gtin(prod, var),
                     "rawTitle": title,
                     "rawVariant": var_title,
+                    "productType": prod.get("product_type"),
                 }
             })
         elif is_valid_full_bottle(title, var_title, size_ml, price, tier):
@@ -1149,6 +1175,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "gtin": variant_gtin(prod, var),
                     "rawTitle": title,
                     "rawVariant": var_title,
+                    "productType": prod.get("product_type"),
                 }
             })
         else:
@@ -1568,6 +1595,9 @@ def build_catalog():
     all_bottles.extend(pub_b)
     all_decants.extend(pub_d)
 
+    all_bottles = [e for e in all_bottles if not is_blocked_offer(e["offer"])]
+    all_decants = [d for d in all_decants if not is_blocked_offer(d["option"])]
+    quarantine_contaminated_history(history)
     for e in all_bottles:
         e['offer']['lastSeenAt'] = NOW
         remember_identity(e)
