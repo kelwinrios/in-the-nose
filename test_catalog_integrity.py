@@ -1,0 +1,105 @@
+import unittest
+from collections import Counter
+from datetime import datetime, timezone, timedelta
+from unittest.mock import patch
+import sync_catalog as c
+
+
+class CatalogIntegrity(unittest.TestCase):
+    def setUp(self):
+        c.OBSERVED_SOURCE_KEYS.clear()
+        c.DEGRADED.clear()
+        c.IDENTITIES.clear()
+        c.NOW = datetime.now(timezone.utc).isoformat()
+
+    def test_concentration_and_flankers(self):
+        ids = {c.normalize_title("Armaf Club De Nuit Intense", "Armaf", "Armaf", v)[1]
+               for v in ("EDT 105ml", "EDP 105ml", "Pure Parfum 105ml")}
+        self.assertEqual(len(ids), 3)
+        self.assertTrue(c.conflicting_concentrations("EDT", "EDP", "Dior"))
+        self.assertFalse(c.conflicting_concentrations("Christian Dior Sauvage EDT", "EDT 100ml", "Dior"))
+        self.assertEqual(c.normalize_title("Christian Dior Sauvage EDT", "Dior")[1], "dior-sauvage-edt")
+        self.assertNotEqual(c.normalize_title("Creed Aventus", "Creed")[1], c.normalize_title("Creed Aventus Cologne", "Creed")[1])
+        self.assertEqual(c.normalize_title("Creed Aventus For Her Eau de Parfum for Women", "Creed")[1], "creed-aventus-for-her")
+
+    def test_unisex_and_decimal(self):
+        self.assertNotIn("for-her", c.normalize_title("Afnan Example For Man/Woman", "Afnan")[1])
+        self.assertNotIn("for-her", c.normalize_title("Afnan Example for men and women", "Afnan")[1])
+        self.assertEqual(c.parse_single_size_ml("0.06 oz / 1.7 ml"), 1.7)
+        self.assertEqual(c.resolve_variant_size_ml("100ml", "1.7ml"), 1.7)
+        self.assertTrue(c.unsupported_format("2ml x 9"))
+        self.assertTrue(c.unsupported_format("Perfume Oil 100ml"))
+
+    def test_barcodes(self):
+        self.assertEqual(c.extract_gtin({"GTIN-13":"4006381333931"}), "04006381333931")
+        self.assertIsNone(c.extract_gtin({"sku":"4006381333931"}))
+        self.assertIsNone(c.extract_gtin({"barcode":"4006381333932"}))
+        self.assertIsNone(c.variant_gtin({"barcode":"4006381333931","variants":[{}]}, {"barcode":"4006381333932"}))
+        self.assertEqual(c.variant_gtin({"barcode":"4006381333931","variants":[{}]}, {}), "04006381333931")
+
+    def test_stale_expiration_and_observed_unavailable(self):
+        fresh = {"sourceKey":"A:1","lastSeenAt":c.NOW}
+        self.assertTrue(c.can_restore_offer(fresh, {}))
+        c.OBSERVED_SOURCE_KEYS.add("A:1")
+        self.assertFalse(c.can_restore_offer(fresh, {}))
+        expired = {"lastSeenAt":(datetime.now(timezone.utc)-timedelta(hours=49)).isoformat()}
+        self.assertFalse(c.can_restore_offer(expired, {}))
+
+    def test_scent_syndicate_config(self):
+        cfg = c.AFFILIATE_CONFIG["scentsyndicate"]
+        self.assertIn("Scent Syndicate", c.ALL_VETTED_STORES)
+        self.assertEqual(len(c.ALL_VETTED_STORES), 19)
+        self.assertTrue(cfg["shopify"])
+        self.assertFalse(cfg["is_affiliate"])
+        self.assertEqual(c.build_store_url(cfg, "example?variant=123"), "https://www.scentsyndicate.com/products/example?variant=123")
+
+    def test_ingestion_and_affiliate(self):
+        cfg = c.AFFILIATE_CONFIG["aromatrail"]
+        p = {"title":"Creed Aventus","vendor":"Creed","handle":"aventus","variants":[
+            {"id":1,"title":"100ml EDP","available":True,"price":"200"},
+            {"id":2,"title":"100ml PRE-ORDER","available":True,"price":"100"},
+            {"id":3,"title":"1.7ml EDP","available":True,"price":"8"},
+            {"id":4,"title":"100ml","available":False,"price":"100"},
+            {"id":5,"title":"100ml","available":"false","price":"100"}]}
+        b,d=[],[]
+        c._ingest_shopify_product(p,cfg,1,b,d,Counter())
+        self.assertEqual(len(b),1)
+        self.assertEqual(len(d),1)
+        self.assertEqual(d[0]["option"]["ml"],1.7)
+        self.assertIn("variant=1", b[0]["offer"]["productUrl"])
+        self.assertIn("sca_ref=",b[0]["offer"]["url"])
+        self.assertIn("Aromatrail:4",c.OBSERVED_SOURCE_KEYS)
+
+    def test_deodorant_variants(self):
+        cfg = c.AFFILIATE_CONFIG["perfumeonline"]
+        product = {"title":"Xerjoff Erba Pura","vendor":"Xerjoff","handle":"xerjoff-sospiro-erba-pura","variants":[
+            {"id":47468802670814,"title":"100ML DEO SPRAY","available":True,"price":"16.99"},
+            {"id":123,"title":"100ML DEO SPRAY","available":True,"price":"12.99"},
+            {"id":124,"title":"30ML EDP HAIR SPRAY","available":True,"price":"30"},
+            {"id":125,"title":"100ML EDP","available":True,"price":"149.99"},
+            {"id":126,"title":"100ML EDP TESTER","available":True,"price":"135"}]}
+        b,d=[],[]
+        c._ingest_shopify_product(product,cfg,1,b,d,Counter())
+        self.assertEqual(len(b),2)
+        self.assertEqual({x["offer"]["price"] for x in b},{149.99,135})
+        self.assertFalse(d)
+        self.assertTrue(c.is_blocked_offer({"store":"PerfumeOnline","productUrl":"https://perfumeonline.com/products/xerjoff-1861-renaissance?variant=47468705153246"}))
+        self.assertFalse(c.can_restore_offer({"sourceKey":"PerfumeOnline:47468802670814","lastSeenAt":c.NOW},{}))
+        self.assertFalse(c.unsupported_format("100ML EDP SPRAY"))
+        self.assertTrue(c.unsupported_format("100ML DEO STICK"))
+
+    def test_quarantine_history(self):
+        key = "xerjoff-erba-pura:100_retail"
+        good = "xerjoff-erba-pura:100_tester"
+        old = {"low":16.99,"high":149.99,"avg":102.3,"samples":5}
+        h = {key:old.copy(),good:{"low":135,"avg":140,"high":149,"samples":4}}
+        c.quarantine_contaminated_history(h)
+        self.assertNotIn(key,h)
+        self.assertEqual(h["quarantine:deodorant-v52:"+key],old)
+        self.assertIn(good,h)
+        h[key] = {"low":149.99,"avg":149.99,"high":149.99,"samples":1}
+        c.quarantine_contaminated_history(h)
+        self.assertEqual(h[key]["low"],149.99)
+
+if __name__ == "__main__":
+    unittest.main()
