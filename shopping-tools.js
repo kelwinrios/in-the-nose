@@ -74,6 +74,7 @@ function openMatchingSamples(event, id, ml) {
   requestedSampleId = id;
   if (Number.isFinite(ml)) selectedDecantSizes.set(id, ml);
   document.getElementById("searchInput").value = "";
+  document.getElementById("decantsAudience").value = "all";
   document.getElementById("decantHouseFilter").value = "all";
   document.getElementById("decantSizeFilter").value = "all";
   switchMainTab("decants");
