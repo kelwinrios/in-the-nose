@@ -377,7 +377,7 @@ def strip_accents(text: str) -> str:
     )
 
 
-BRAND_ALIASES.update({"atelier des ors":"Atelier des Ors", "ateliers des ors":"Atelier des Ors", "goldfield & banks":"Goldfield & Banks", "goldfield and banks":"Goldfield & Banks", "d'annam":"D'Annam", "dusita":"Dusita", "parfums dusita":"Dusita"})
+BRAND_ALIASES.update({"kayali":"Kayali", "afnan":"Afnan", "marc antoine barrois":"Marc Antoine Barrois", "atelier des ors":"Atelier des Ors", "ateliers des ors":"Atelier des Ors", "goldfield & banks":"Goldfield & Banks", "goldfield and banks":"Goldfield & Banks", "d'annam":"D'Annam", "dusita":"Dusita", "parfums dusita":"Dusita"})
 NICHE_BRANDS.update({"atelier des ors", "goldfield & banks", "d'annam", "dusita"})
 
 PREORDER_RE = re.compile(r"\bpre[\s-]*order(?:s|ed)?\b|\bcoming soon\b", re.I)
@@ -469,7 +469,7 @@ def parse_single_size_ml(text: str) -> int:
     t = text.lower()
     ml_matches = re.findall(r"(\d+(?:\.\d+)?)\s*ml\b", t)
     if ml_matches:
-        vals = [int(round(float(m))) for m in ml_matches if 1 <= float(m) <= 500]
+        vals = [float(m) if not float(m).is_integer() else int(float(m)) for m in ml_matches if 1 <= float(m) <= 500]
         if vals:
             full_vals = [v for v in vals if v >= MIN_BOTTLE_ML]
             return max(full_vals) if full_vals else min(vals)
@@ -477,7 +477,7 @@ def parse_single_size_ml(text: str) -> int:
     oz_matches = re.findall(r"(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?oz\b", t)
     if oz_matches:
         mapping = {
-            0.03: 1, 0.05: 2, 0.07: 2, 0.10: 3, 0.17: 5, 0.27: 8,
+            0.03: 1, 0.05: 1.48, 0.07: 2.07, 0.10: 2.96, 0.17: 5, 0.27: 8,
             0.33: 10, 0.34: 10, 0.5: 15, 0.67: 20,
             1.0: 30, 1.7: 50, 2.0: 60, 2.5: 75, 3.0: 90,
             3.3: 100, 3.4: 100, 4.2: 125, 5.0: 150, 6.7: 200, 6.8: 200
@@ -487,10 +487,10 @@ def parse_single_size_ml(text: str) -> int:
             oz = float(raw_oz)
             matched = None
             for k, v in mapping.items():
-                if abs(oz - k) <= 0.06:
+                if abs(oz - k) < 0.00001:
                     matched = v
                     break
-            parsed.append(matched if matched is not None else int(round(oz * 29.57)))
+            parsed.append(matched if matched is not None else round(oz * 29.5735, 2))
         if parsed:
             full_parsed = [v for v in parsed if v >= MIN_BOTTLE_ML]
             return max(full_parsed) if full_parsed else min(parsed)
@@ -534,6 +534,7 @@ def is_strict_cj_fragrance(title: str) -> bool:
 
 def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = ""):
     raw_norm = strip_accents(raw_title)
+    raw_norm = re.sub(r"\b(?:for\s+)?(?:men|man|male)\s*[/&]\s*(?:women|woman|female)\b|\b(?:for\s+)?(?:women|woman|female)\s*[/&]\s*(?:men|man|male)\b|\bfor\s+men\s+and\s+women\b", " unisex ", raw_norm, flags=re.I)
     raw_norm = re.sub(r"\b(?:perfume(?=\s+for)|new\s+no\s+cellophane|no\s+cellophane|brand\s+new|new|with\s+cap|no\s+cap)\b", " ", raw_norm, flags=re.I)
     if house.lower() in {"dolce & gabbana", "jean paul gaultier", "chanel", "versace", "giorgio armani"}:
         raw_norm = re.sub(r"\b(?:pour homme|for men|for him|mens|men's)\b", " MasculineRelease ", raw_norm, flags=re.I)
@@ -586,7 +587,24 @@ IDENTITY_ALIASES = {
     "dior": {"christian sauvage edt":"Sauvage EDT", "sauvage cologne christian edt":"Sauvage EDT", "sauvage christian edp edition":"Sauvage EDP", "sauvage cologne christian edp":"Sauvage EDP", "sauvage parfum parfum":"Sauvage Parfum", "sauvage parfum edition christian":"Sauvage Parfum", "christian sauvage eau forte":"Sauvage Eau Forte", "sauvage eau forte parfum":"Sauvage Eau Forte"},
 }
 
+def concentrations(text):
+    text = re.sub(r"\b(?:parfums? de marly|parfums? prives)\b", " ", text, flags=re.I)
+    text = re.sub(r"\b(?:extrait de parfum|parfum extrait)\b", "Extrait", text, flags=re.I)
+    text = re.sub(r"\beau de parfum\b", "EDP", text, flags=re.I)
+    text = re.sub(r"\beau de toilette\b", "EDT", text, flags=re.I)
+    text = re.sub(r"\beau de cologne\b", "EDC", text, flags=re.I)
+    return {x.upper() for x in re.findall(r"\b(?:EDP|EDT|EDC|Extrait|Parfum)\b", text, re.I)}
+
+
 def identity(house, name):
+    # Only collapse repeated descriptors, not distinct gendered releases.
+    for gender in ("Her", "Him"):
+        pattern = rf"\bFor {gender}\b"
+        matches = list(re.finditer(pattern, name, re.I))
+        for m in reversed(matches[1:]): name = name[:m.start()] + name[m.end():]
+    name = re.sub(r"\s+", " ", name).strip()
+    if house.casefold() == "creed" and re.fullmatch(r"aventus for her(?: edp)?", name, re.I): name = "Aventus For Her"
+
     house = BRAND_ALIASES.get(strip_accents(house).lower().strip(), house)
     key = re.sub(r"[^a-z0-9]+", " ", strip_accents(name).lower()).strip()
     name = IDENTITY_ALIASES.get(house.lower(), {}).get(key, name)
@@ -600,11 +618,18 @@ def valid_gtin(value):
     return s.zfill(14)
 
 
+def extract_gtin(record):
+    # Never treat arbitrary SKU or product-level barcode as a variant barcode.
+    values = {valid_gtin(record.get(k)) for k in ("barcode", "gtin", "gtin8", "gtin12", "gtin13", "gtin14", "upc", "ean")}
+    values.discard(None)
+    return next(iter(values)) if len(values) == 1 else None
+
+
 def remember_identity(entry):
     offer = entry['offer']
     key = offer.get('sourceKey')
     if not key: return
-    signature = [entry['house'].casefold(), entry['size_ml'], entry['is_tester']]
+    signature = [entry['house'].casefold(), entry['size_ml'], entry['is_tester'], entry['slug'], sorted(concentrations(entry['name']))]
     old = IDENTITIES.get(key)
     # Only reuse a stable mapping when the normalized identity still agrees.
     if old and old.get('signature') == signature and old.get('id') == entry['slug']:
@@ -632,7 +657,7 @@ def match_gtins(entries):
                 target = next(e for e,(_,c) in zip(group,cores) if c)
                 for e in group:
                     e['slug'],e['name'] = target['slug'],target['name']
-                    if e['offer'].get('sourceKey') in IDENTITIES: IDENTITIES[e['offer']['sourceKey']]['id'] = e['slug']
+                    remember_identity(e)
             else:
                 print('[GTIN conflict]', g, sorted(signatures)); continue
         if len({e['offer']['store'] for e in group}) > 1:
@@ -640,6 +665,7 @@ def match_gtins(entries):
 
 
 def restore_stale(previous, bottles, decants):
+    fresh_keys = {e['offer'].get('sourceKey') for e in bottles if e['offer'].get('sourceKey')}
     counts = Counter((e['offer']['store'],e['slug'],e['size_ml'],e['is_tester']) for e in bottles)
     old_counts = Counter(o['store'] for f in previous.get('fragrances',[]) for s in f['sizes'] for o in s['offers']  )
     new_counts = Counter(k[0] for k in counts)
@@ -651,22 +677,27 @@ def restore_stale(previous, bottles, decants):
         for s in f['sizes']:
             for o in s['offers']:
                 k=(o['store'],fid,s['ml'],s['isTester'])
-                if o['store'] not in DEGRADED or k in counts: continue
+                if o['store'] not in DEGRADED or k in counts or o.get('sourceKey') in fresh_keys: continue
                 offer={**o,'stale':True,'lastSeenAt':o.get('lastSeenAt') or previous.get('updatedAt')}
                 bottles.append(dict(slug=fid,house=house,name=name,tier=f['tier'],notes=f.get('notes',[]),images=f.get('images',[]),size_ml=s['ml'],is_tester=s['isTester'],retail=s.get('retail',0),offer=offer)); counts[k]+=1
+    fresh_decant_keys = {d['option'].get('sourceKey') for d in decants if d['option'].get('sourceKey')}
     seen={(d['slug'],d['option']['store'],d['option']['ml']) for d in decants}
     for d in previous.get('decants',[]):
         for o in d['options']:
             k=(d['id'],o['store'],o['ml'])
-            if o['store'] in DEGRADED and k not in seen and not excluded_condition(d['name']):
+            if o['store'] in DEGRADED and k not in seen and o.get('sourceKey') not in fresh_decant_keys and not excluded_condition(d['name']):
                 decants.append(dict(slug=d['id'],house=d['house'],name=d['name'],notes=d.get('notes',[]),images=d.get('images',[]),option={**o,'stale':True,'lastSeenAt':o.get('lastSeenAt') or previous.get('updatedAt')})); seen.add(k)
     print('[Degraded retailers]', sorted(DEGRADED))
 
 
-def normalize_title(raw_title, house="", raw_vendor=""):
+def normalize_title(raw_title, house="", raw_vendor="", variant=""):
     # Remove explicit marketing annotations, not arbitrary parenthetical editions.
     raw_title = re.sub(r"\([^)]*\b(?:twist|clone|inspired by)\b[^)]*\)", " ", raw_title, flags=re.I)
     name, _ = _legacy_normalize_title(raw_title, house, raw_vendor)
+    tc, vc = concentrations(re.sub(re.escape(house), " ", raw_title, flags=re.I) if house else raw_title), concentrations(variant)
+    if vc and not tc and len(vc) == 1:
+        c = next(iter(vc))
+        if c not in concentrations(name): name += " " + {"EXTRAIT":"Extrait", "PARFUM":"Parfum"}.get(c,c)
     _, name, fid = identity(house, name)
     return name, fid
 
@@ -709,7 +740,7 @@ def _merge_two_size_maps(dst_sizes: dict, src_sizes: dict):
             dst_b = dst_sizes[s_key]
             dst_b["retail"] = max(dst_b["retail"], s_bucket["retail"])
             for store, offer in s_bucket["offers_by_store"].items():
-                if store not in dst_b["offers_by_store"] or offer["price"] < dst_b["offers_by_store"][store]["price"]:
+                if store not in dst_b["offers_by_store"] or (bool(offer.get("stale")), offer["price"]) < (bool(dst_b["offers_by_store"][store].get("stale")), dst_b["offers_by_store"][store]["price"]):
                     dst_b["offers_by_store"][store] = offer
 
 
@@ -1006,7 +1037,10 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
             continue
 
         is_tester = "tester" in combined_text
-        clean_name, slug = normalize_title(title, house, raw_vendor)
+        if concentrations(re.sub(re.escape(house), " ", title, flags=re.I)) and concentrations(var_title) and concentrations(re.sub(re.escape(house), " ", title, flags=re.I)) != concentrations(var_title):
+            rejected["concentration_conflict"] += 1
+            continue
+        clean_name, slug = normalize_title(title, house, raw_vendor, var_title)
         if "aventus" in title.lower(): print(f"[Aventus identity] {cfg['name']} {house} {slug} size={size_ml} tester={is_tester}")
 
         if (1 <= size_ml <= MAX_DECANT_ML or DECANT_RE.search(combined_text)) and 1 <= size_ml <= MAX_DECANT_ML and 4 <= price <= 85:
@@ -1025,7 +1059,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "url": product_url,
                     "productUrl": direct_url,
                     "sourceKey": f"{cfg['name']}:{vid}" if vid else None,
-                    "gtin": valid_gtin(var.get("barcode")),
+                    "gtin": extract_gtin(var),
                 }
             })
         elif is_valid_full_bottle(title, var_title, size_ml, price, tier):
@@ -1047,7 +1081,7 @@ def _ingest_shopify_product(prod: dict, cfg: dict, fx_multiplier: float, bottles
                     "url": product_url,
                     "productUrl": direct_url,
                     "sourceKey": f"{cfg['name']}:{vid}" if vid else None,
-                    "gtin": valid_gtin(var.get("barcode")),
+                    "gtin": extract_gtin(var),
                 }
             })
         else:
@@ -1392,13 +1426,15 @@ def scrape_public_store(cfg):
                     except (ValueError, TypeError): continue
                     variant = str(off.get("name") or p.get("size") or "")
                     if excluded_condition(title, variant): continue
+                    if concentrations(re.sub(re.escape(house), " ", title, flags=re.I)) and concentrations(variant) and concentrations(re.sub(re.escape(house), " ", title, flags=re.I)) != concentrations(variant): continue
+                    name, slug = normalize_title(title, house, str(brand), variant)
                     ml = resolve_variant_size_ml(title, variant, price)
                     link = urllib.parse.urljoin(u, off.get("url") or p.get("url") or u)
                     if not local(link): continue
                     images = p.get("image") or []
                     if isinstance(images, str): images = [images]
                     images = [x for x in images if isinstance(x, str) and x.startswith("http")] if isinstance(images, list) else []
-                    offer = {"store": cfg["name"], "price": round(price,2), "isAffiliate": False, "badge": "Vetted", "url": link}
+                    offer = {"store": cfg["name"], "price": round(price,2), "isAffiliate": False, "badge": "Vetted", "url": link, "gtin": extract_gtin(off) or (extract_gtin(p) if len(offers) == 1 else None)}
                     common = {"slug": slug, "name": name, "house": house, "notes": [], "images": images}
                     if is_valid_full_bottle(title, variant, ml, price, classify_tier(house)):
                         bottles.append({**common, "tier": classify_tier(house), "size_ml": ml, "is_tester": "tester" in (title+variant).lower(), "retail": 0, "offer": offer})
@@ -1494,11 +1530,16 @@ def build_catalog():
         s_bucket = grouped_bottles[slug]["sizes_map"][size_key]
         s_bucket["retail"] = max(s_bucket["retail"], entry["retail"])
         store = entry["offer"]["store"]
-        if store not in s_bucket["offers_by_store"] or entry["offer"]["price"] < s_bucket["offers_by_store"][store]["price"]:
+        if store not in s_bucket["offers_by_store"] or (bool(entry["offer"].get("stale")), entry["offer"]["price"]) < (bool(s_bucket["offers_by_store"][store].get("stale")), s_bucket["offers_by_store"][store]["price"]):
             s_bucket["offers_by_store"][store] = entry["offer"]
 
     grouped_bottles = merge_catalog_for_comparison(grouped_bottles)
 
+    # Migrate only the verified Aventus For Her duplicate; never combine averages.
+    for key in list(history):
+        if key.startswith("creed-aventus-for-her-edp-for-her:"):
+            target = key.replace("creed-aventus-for-her-edp-for-her:", "creed-aventus-for-her:", 1)
+            history.setdefault(target, dict(history[key]))
     final_fragrances = []
     store_offer_counts = {s: 0 for s in ALL_18_STORES}
 
@@ -1569,7 +1610,7 @@ def build_catalog():
         add_unique_images(grouped_decants[slug]["images"], d.get("images", []), limit=4)
         opt = d["option"]
         key = f"{opt['ml']}_{opt['store']}"
-        if key not in grouped_decants[slug]["options_map"] or opt["price"] < grouped_decants[slug]["options_map"][key]["price"]:
+        if key not in grouped_decants[slug]["options_map"] or (bool(opt.get("stale")), opt["price"]) < (bool(grouped_decants[slug]["options_map"][key].get("stale")), grouped_decants[slug]["options_map"][key]["price"]):
             grouped_decants[slug]["options_map"][key] = opt
 
     final_decants = []
@@ -1601,6 +1642,7 @@ def build_catalog():
         "decants": final_decants,
     }
     payload["schemaVersion"] = 5
+    payload["matchingVersion"] = "5.1"
     payload["degradedStores"] = sorted(DEGRADED)
     payload["freshStoreCounts"] = dict(Counter(o["store"] for f in final_fragrances for s in f["sizes"] for o in s["offers"] if not o.get("stale")))
     print("[Identity audit] raw bottle offers:", len(all_bottles), "canonical cards:", len(final_fragrances))
