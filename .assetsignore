@@ -1,0 +1,17 @@
+# The sync job keeps its combined snapshot, history and identity data in Git.
+# The browser uses bottles.json and decants.json.
+catalog.json
+price_history.json
+product_identities.json
+
+# Repository metadata, tooling and generated scratch files.
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+wrangler.jsonc
+*.py
+*.tmp
+__pycache__
