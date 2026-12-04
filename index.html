@@ -6,7 +6,7 @@
   <title>In The Nose — Vetted Fragrance Prices & Grey-Market Ledger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231C1410'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23B58938' stroke-width='1.8'/%3E%3Cpath d='M32 14v34M18 24h28M18 24l-5 11h10l-5-11zm28 0l-5 11h10l-5-11zM23 48h18' stroke='%23D6AC5B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#1C1410" />
+  <meta name="theme-color" content="#172c24" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231C1410'/%3E%3Crect x='12' y='12' width='156' height='156' rx='28' fill='none' stroke='%23B58938' stroke-width='4.5'/%3E%3Cpath d='M90 40v96M50 68h80M50 68l-14 31h28L50 68zm80 0l-14 31h28l-14-31zM64 136h52' stroke='%23D6AC5B' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
@@ -59,40 +59,95 @@
   </script>
   <style>
     body {
-      background-color: #F4EFE4;
-      background-image:
-        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(214, 172, 91, 0.15) 0%, transparent 75%),
-        radial-gradient(circle at 50% 50%, transparent 60%, rgba(28, 20, 16, 0.06) 100%);
-      color: #1C1410;
-      font-size: 15px;
+      background: #f5f3ed;
+      color: #1c1410;
+      font-size: 16px;
       -webkit-font-smoothing: antialiased;
     }
 
-    .library-header {
-      background-color: #1C1410;
-      background-image:
-        radial-gradient(ellipse 30% 90% at 20% 0%, rgba(214, 172, 91, 0.18) 0%, transparent 75%),
-        radial-gradient(ellipse 30% 90% at 50% 0%, rgba(214, 172, 91, 0.22) 0%, transparent 75%),
-        radial-gradient(ellipse 30% 90% at 80% 0%, rgba(214, 172, 91, 0.18) 0%, transparent 75%);
-    }
+    .library-header { background: #172c24; }
+    .library-header input { background: #101f19; }
+    .library-header nav { margin-inline: -0.25rem; padding-inline: 0.25rem; }
+    .library-header .main-tab-btn { min-height: 36px; font-size: 0.8125rem; }
 
+    .catalog-intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      overflow: hidden;
+      background: #e6eae0;
+      border: 1px solid #d5ded0;
+      border-radius: 1.5rem;
+    }
+    .catalog-intro-copy { padding: clamp(1.5rem, 4vw, 3.25rem); }
+    .catalog-intro.hidden { display: none; }
+    .catalog-intro h1 {
+      max-width: 15ch;
+      color: #162d23;
+      font-size: clamp(2.75rem, 5.8vw, 4.85rem);
+      line-height: 0.95;
+      letter-spacing: -0.045em;
+    }
+    .catalog-intro-photo[hidden] { display: none; }
+    .catalog-intro:has(.catalog-intro-photo[hidden]) { grid-template-columns: minmax(0, 1fr); }
+    .catalog-intro-photo {
+      display: grid;
+      place-items: center;
+      min-height: 260px;
+      padding: clamp(1.25rem, 3vw, 2.5rem);
+      background: radial-gradient(ellipse at 45% 25%, #536858, #203c30 72%);
+    }
+    .featured-bottle {
+      width: min(100%, 20rem);
+      padding: 0.75rem;
+      border: 1px solid #d5ded0;
+      border-radius: 1rem;
+      background: #fffdf8;
+      color: #162d23;
+      text-align: left;
+      box-shadow: 0 20px 44px #101f1955;
+    }
+    .featured-bottle .fragrance-card-photo { height: 11rem; margin-bottom: 0.5rem; }
+    .featured-bottle:hover { border-color: #b58938; }
+
+    .library-card, .club-panel {
+      background: #fffdf9;
+      border: 1px solid #e3ded3;
+    }
     .library-card {
-      background-color: #FFFDF9;
-      border: 1px solid #DDD1BC;
+      min-width: 0;
       content-visibility: auto;
-      contain-intrinsic-size: 280px;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      contain-intrinsic-size: auto 380px;
+      transition: box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .library-card:hover {
-      transform: translateY(-2px);
-      border-color: #B58938;
-      box-shadow: 0 14px 28px -10px rgba(28, 20, 16, 0.15), 0 4px 10px -4px rgba(142, 104, 34, 0.14);
+      border-color: #a6b6a4;
+      box-shadow: 0 9px 22px #203c3014;
     }
+    .fragrance-card-photo { background: #f0eee7; border-color: #e8e1d6; }
 
-    .club-panel {
-      background-color: #FFFDF9;
-      border: 1px solid #DDD1BC;
-      box-shadow: 0 4px 18px -6px rgba(28, 20, 16, 0.07);
+    .club-panel { box-shadow: 0 2px 5px #201a1108; }
+    .deal-card .fragrance-card-photo { height: clamp(8rem, 15vw, 11rem); }
+    .deal-card h3 { overflow-wrap: anywhere; }
+    .deal-filter { min-height: 36px; white-space: nowrap; }
+    #housesDirectory button { border: 1px solid #e5e4d7; min-height: 42px; }
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid #9d752d;
+      outline-offset: 3px;
+    }
+    @media (max-width: 639px) {
+      .catalog-intro { grid-template-columns: minmax(0, 1fr); }
+      .catalog-intro-photo { min-height: 0; padding: 1rem; }
+      .featured-bottle {
+        display: grid;
+        grid-template-columns: 4.75rem minmax(0, 1fr);
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+      }
+      .featured-bottle .fragrance-card-photo { height: 4.5rem; margin: 0; }
+      .library-header { position: relative; }
+      .library-header .main-tab-btn { padding-inline: 0.55rem; }
+      .catalog-intro h1 { max-width: 13ch; }
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -116,12 +171,9 @@
             <div class="flex items-center gap-2.5">
               <span class="font-serif text-2xl sm:text-[28px] font-bold tracking-wide text-parchment-50 leading-none">IN THE NOSE</span>
               <span class="hidden md:inline-block text-[11px] font-bold uppercase tracking-[0.18em] text-brass-400 border-l border-brass-500/40 pl-2.5">
-                Grey-Market Price Ledger
+                Fragrance Price Guide
               </span>
             </div>
-            <p class="text-parchment-200/80 mt-0.5 font-serif italic text-[14px]">
-              Vetted Discounters • Full Bottles & Decants • No Third-Party Marketplaces
-            </p>
           </div>
         </a>
 
@@ -134,7 +186,8 @@
             <input
               id="searchInput"
               type="text"
-              placeholder="Search fragrance, house, or size..."
+              placeholder="Search fragrances or houses"
+              aria-label="Search fragrances or houses"
               class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/90 border border-parchment-200/25 text-sm font-medium text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 transition"
             />
             <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-brass-400 hover:text-parchment-50">
@@ -162,19 +215,19 @@
       <!-- Navigation Tabs -->
       <nav class="flex items-center gap-1.5 pt-1 pb-2.5 overflow-x-auto no-scrollbar border-t border-parchment-200/10">
         <button onclick="switchMainTab('deals')" data-main-tab="deals" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brass-500 text-espresso-950 transition shrink-0">
-          Best Deals Right Now
+          Deals
         </button>
         <button onclick="switchMainTab('houses')" data-main-tab="houses" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
           Houses
         </button>
         <button onclick="switchMainTab('browse')" data-main-tab="browse" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
-          Browse Full Bottles (30ml+)
+          Browse
         </button>
         <button onclick="switchMainTab('decants')" data-main-tab="decants" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
-          Decants & Samples (1ml–15ml)
+          Decants
         </button>
         <button onclick="switchMainTab('coupons')" data-main-tab="coupons" class="main-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-parchment-200/85 hover:text-parchment-50 hover:bg-espresso-800/70 transition shrink-0">
-          Coupons & Codes
+          Coupons
         </button>
       </nav>
     </div>
@@ -184,16 +237,6 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
     <p id="catalogError" role="status" class="hidden text-sm font-semibold text-oxblood"></p>
-
-    <div class="club-panel rounded-xl px-4 py-2.5">
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-mono text-espresso-800">
-        <span><strong id="ledgerBottleCount" class="text-espresso-900 font-bold">0</strong> bottles</span>
-        <span class="text-parchment-300">|</span>
-        <span><strong id="ledgerHouseCount" class="text-espresso-900 font-bold">0</strong> houses</span>
-        <span class="text-parchment-300">|</span>
-        <span class="text-hunter-700 font-bold">Up to <span id="ledgerTopDrop">0%</span> below avg</span>
-      </div>
-    </div>
 
     <!-- Search Results Section -->
     <section id="searchResultsSection" class="hidden space-y-4">
@@ -224,29 +267,38 @@
 
     <!-- TAB 1: Best Deals Going On Right Now -->
     <section id="tab-deals" class="tab-panel space-y-5">
+      <div id="catalogIntro" class="catalog-intro">
+        <div class="catalog-intro-copy">
+          <h1 class="font-serif font-bold">Find your next fragrance.</h1>
+          <p class="mt-4 max-w-md text-espresso-700 leading-relaxed">Compare bottle and sample prices across vetted discounters.</p>
+          <div class="mt-6 flex flex-wrap gap-2">
+            <button type="button" onclick="switchMainTab('browse')" class="rounded-lg bg-hunter-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-hunter-700">Browse bottles</button>
+            <button type="button" onclick="switchMainTab('houses')" class="rounded-lg border border-hunter-700/35 px-4 py-2.5 text-sm font-bold text-hunter-800 hover:bg-white">Explore houses</button>
+          </div>
+          <p id="catalogTotals" class="hidden mt-5 text-xs font-semibold text-espresso-700">
+            <span id="ledgerBottleCount"></span> bottles <span aria-hidden="true">·</span> <span id="ledgerHouseCount"></span> houses
+          </p>
+        </div>
+        <div id="featuredDeal" class="catalog-intro-photo" hidden></div>
+      </div>
+
       <div class="club-panel rounded-2xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-parchment-200">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-brass-700">Price Ledger</span>
-            <h2 class="font-serif text-2xl sm:text-[30px] font-bold text-espresso-900 mt-0.5">Best Deals Going On Right Now</h2>
+            <h2 class="font-serif text-3xl sm:text-[36px] font-bold text-espresso-900">Best Deals</h2>
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
-            <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Highest % Off</button>
-            <button onclick="setDealTab('under120')" data-deal-tab="under120" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Under $120</button>
-            <button onclick="setDealTab('partner')" data-deal-tab="partner" class="deal-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Partner Links</button>
+            <button onclick="setDealTab('all')" data-deal-tab="all" class="deal-tab-btn deal-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-espresso-900 text-parchment-50 transition">All Top Drops</button>
+            <button onclick="setDealTab('pct')" data-deal-tab="pct" class="deal-tab-btn deal-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Highest % Off</button>
+            <button onclick="setDealTab('under120')" data-deal-tab="under120" class="deal-tab-btn deal-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-parchment-100 text-espresso-900 hover:bg-parchment-200 border border-parchment-300/80 transition">Under $120</button>
           </div>
         </div>
 
         <div id="bestDealsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
-      </div>
-
-      <div class="flex items-center justify-between px-1">
-        <p class="text-espresso-800 font-serif italic text-[15px]">Explore the full catalog by house tier, bottle size, or price.</p>
-        <button onclick="switchMainTab('browse')" class="text-xs font-bold text-espresso-900 hover:text-brass-700 underline underline-offset-4 transition">
-          Browse Full Bottles →
-        </button>
+        <div id="dealsLoadMoreWrap" class="hidden text-center pt-5">
+          <button id="dealsLoadMoreBtn" type="button" onclick="loadMoreDeals()" class="rounded-lg bg-hunter-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-hunter-700">More deals</button>
+        </div>
       </div>
     </section>
 
@@ -511,6 +563,7 @@
   <script>
     const MIN_BOTTLE_ML = 30;
     const PAGE_BATCH_SIZE = 36;
+    const DEAL_BATCH_SIZE = 8;
     const EXCLUDED_STORES = new Set(["mystic perfume", "fragrancebuy"]);
     const CONC_TOKENS = new Set(["edp", "edt", "edc", "parfum", "extrait"]);
     const SINGULAR_EXCEPTIONS = new Set([
@@ -821,7 +874,7 @@
         if (parsed.protocol !== "https:") return false;
         const path = decodeURIComponent(parsed.pathname).toLowerCase();
         const file = path.split("/").pop().replace(/[^a-z0-9]/g, "");
-        if (/comingsoon|placeholder|noimage|nophoto|imagenotavailable|imageunavailable|defaultimage|travelsprayvail|decantforperfumefragrance/.test(file)) return false;
+        if (/comingsoon|comesoon|imagecoming|placeholder|noimage|nophoto|imagenotavailable|imageunavailable|defaultimage|travelsprayvail|decantforperfumefragrance/.test(file)) return false;
         if (parsed.hostname === "www.fragranceshop.com" && path.endsWith("/ics.png")) return false;
         return true;
       } catch (_) {
@@ -995,6 +1048,8 @@
     let activeMainTab = "deals";
     let browseHouse = "";
     let activeDealTab = "all";
+    let rankedDeals = [];
+    let renderedDealCount = 0;
     let activeModalFragId = null;
     let activeModalImageIndex = 0;
 
@@ -1104,29 +1159,14 @@
       return decantsLoading;
     }
 
-    function renderLedgerStrip() {
-      const realHouses = new Set();
-      let bestPct = 0;
-
-      for (let i = 0; i < fragrances.length; i++) {
-        const f = fragrances[i];
-        const h = (f.house || "").trim();
-        if (h && !STORE_NAMES_LOWER.has(h.toLowerCase()) && h.toLowerCase() !== "fragrance house" && h.toLowerCase() !== "designer house") {
-          realHouses.add(h);
-        }
-        const sz = f.sizes[0];
-        if (sz && sz.offers.length && !sz.offers[0].stale) {
-          const best = sz.offers[0].price;
-          const avg = sz.rollingAvg || best;
-          const pct = avg > 0 ? Math.round(((avg - best) / avg) * 100) : 0;
-          if (pct > bestPct) bestPct = pct;
-        }
-      }
-
-      document.getElementById("ledgerBottleCount").textContent = fragrances.length;
-      document.getElementById("ledgerHouseCount").textContent = realHouses.size;
-      document.getElementById("ledgerTopDrop").textContent = bestPct > 0 ? `${bestPct}%` : "Verified";
-
+    function renderCatalogTotals() {
+      const houses = new Set(fragrances.map(f => (f.house || "").trim()).filter(house =>
+        house && !STORE_NAMES_LOWER.has(house.toLowerCase()) &&
+        !["fragrance house", "designer house"].includes(house.toLowerCase())
+      ));
+      document.getElementById("catalogTotals").classList.toggle("hidden", !fragrances.length);
+      document.getElementById("ledgerBottleCount").textContent = fragrances.length.toLocaleString("en");
+      document.getElementById("ledgerHouseCount").textContent = houses.size.toLocaleString("en");
     }
 
     function renderHousesDirectory() {
@@ -1336,6 +1376,7 @@
       const q = searchKey(rawQ);
       const tokens = q.split(" ");
       const section = document.getElementById("searchResultsSection");
+      document.getElementById("catalogIntro").classList.toggle("hidden", Boolean(q));
       document.getElementById("clearSearchBtn").classList.toggle("hidden", !q);
       document.getElementById("searchShortcutHint").classList.toggle("hidden", !!q);
 
@@ -1400,7 +1441,7 @@
     function renderBestDeals() {
       const grid = document.getElementById("bestDealsGrid");
       const scope = document.getElementById("storeScopeFilter")?.value || "all";
-      let candidates = [];
+      const candidates = [];
 
       for (let i = 0; i < fragrances.length; i++) {
         const frag = fragrances[i];
@@ -1410,29 +1451,40 @@
           const metrics = getDealMetrics(frag, sz, scope);
           if (!metrics || metrics.best.stale || sz.historyQuarantined || metrics.pctBelowAvg < 1) continue;
           if (activeDealTab === "under120" && metrics.best.price > 120) continue;
-          if (activeDealTab === "partner" && !metrics.best.isAffiliate) continue;
           const score = activeDealTab === "pct"
             ? metrics.pctBelowAvg
             : (metrics.pctBelowAvg * 1.4 + Math.max(0, sz.retail - metrics.best.price) * 0.1);
-          const candidate = { frag, sz, idx, score, ...metrics };
-          if (candidates.length < 8 || score > candidates[candidates.length - 1].score) {
-            candidates.push(candidate);
-            candidates.sort((a,b) => b.score-a.score);
-            if (candidates.length > 8) candidates.pop();
-          }
+          candidates.push({ frag, sz, idx, score, ...metrics });
         }
       }
 
-      candidates.sort((a, b) => b.score - a.score);
-
-      const top8 = candidates.slice(0, 8);
-      if (!top8.length) {
-        grid.innerHTML = `<div class="col-span-full text-xs font-semibold text-espresso-800 py-4 text-center">No deals match this filter.</div>`;
-        return;
+      rankedDeals = candidates.sort((a, b) => b.score - a.score);
+      renderedDealCount = 0;
+      grid.replaceChildren();
+      const featured = rankedDeals.slice(0, DEAL_BATCH_SIZE).find(item => collectUniqueImages([], item.frag.images, 1).length);
+      const feature = document.getElementById("featuredDeal");
+      feature.hidden = !featured;
+      feature.innerHTML = featured ? `
+        <button type="button" class="featured-bottle" onclick="openDetailModal('${featured.frag.id}', ${featured.idx})">
+          ${renderCardPhoto(featured.frag.images, true)}
+          <span class="block px-1.5 pb-1.5">
+            <span class="block text-xs font-semibold text-hunter-700">Featured deal</span>
+            <span class="block font-serif text-xl font-bold leading-tight">${escapeHTML(featured.frag.name)}</span>
+            <span class="block mt-1 text-xs font-semibold">${escapeHTML(featured.sz.label)} · $${featured.best.price.toFixed(2)}</span>
+          </span>
+        </button>
+      ` : "";
+      if (!rankedDeals.length) {
+        grid.innerHTML = `<div class="col-span-full text-sm text-espresso-800 py-4 text-center">${fragrances.length ? "No deals match this filter." : "Loading deals…"}</div>`;
       }
+      loadMoreDeals();
+    }
 
-      grid.innerHTML = top8.map(item => `
-        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="cursor-pointer rounded-xl bg-parchment-100/80 hover:bg-parchment-100 border border-parchment-300 hover:border-brass-500 p-3.5 transition flex flex-col justify-between">
+    function loadMoreDeals() {
+      const grid = document.getElementById("bestDealsGrid");
+      const next = rankedDeals.slice(renderedDealCount, renderedDealCount + DEAL_BATCH_SIZE);
+      grid.insertAdjacentHTML("beforeend", next.map(item => `
+        <div onclick="openDetailModal('${item.frag.id}', ${item.idx})" class="deal-card library-card cursor-pointer rounded-xl p-3.5 flex flex-col justify-between">
           <div>
             ${renderCardPhoto(item.frag.images, true)}
             <div class="flex items-center justify-between gap-2">
@@ -1441,7 +1493,7 @@
                 ${item.pctBelowAvg > 0 ? item.pctBelowAvg + '% off avg' : 'Low'}
               </span>
             </div>
-            <h3 class="font-serif text-xl font-bold text-espresso-900 leading-snug mt-0.5 truncate">${item.frag.name} <span class="font-mono text-xs font-semibold text-espresso-800">(${item.sz.label})</span></h3>
+            <h3 class="font-serif text-xl font-bold text-espresso-900 leading-tight mt-1">${escapeHTML(item.frag.name)} <span class="font-mono text-xs font-semibold text-espresso-800">(${item.sz.label})</span></h3>
           </div>
 
           <div class="mt-3 pt-2.5 border-t border-parchment-200 flex items-end justify-between gap-2">
@@ -1455,11 +1507,13 @@
               </div>
             </div>
             <a href="${item.best.url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition shrink-0">
-              View ↗
+              View
             </a>
           </div>
         </div>
-      `).join("");
+      `).join(""));
+      renderedDealCount += next.length;
+      document.getElementById("dealsLoadMoreWrap").classList.toggle("hidden", renderedDealCount >= rankedDeals.length);
     }
 
     function resetBrowseLimitAndRender() {
@@ -1620,7 +1674,7 @@
               <div class="text-xs font-semibold text-espresso-800">${row.store}${row.stale ? " · Last-known (stale)" : ""}</div>
             </div>
             <a href="${escapeHTML(safeHttpsUrl(row.url))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
-              View ↗
+              View
             </a>
           </div>
         </div>
@@ -1667,7 +1721,7 @@
             <div class="flex items-center gap-1.5">
               ${c.copyText ? `<button onclick="copyCouponCode(this, '${c.copyText}')" class="px-2.5 py-1.5 rounded-lg bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-espresso-900 text-xs font-bold transition">Copy</button>` : ""}
               <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
-                Visit ↗
+                Visit
               </a>
             </div>
           </div>
@@ -1818,7 +1872,7 @@
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
               ${offer.productUrl && offer.productUrl !== offer.url ? `<a href="${escapeHTML(safeHttpsUrl(offer.productUrl))}" target="_blank" rel="noopener noreferrer" class="text-xs underline">Exact product</a>` : ""}
               <a href="${escapeHTML(safeHttpsUrl(offer.url))}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
-                Go to Store ↗
+                Go to Store
               </a>
             </div>
           </div>
@@ -1982,7 +2036,7 @@
     function renderActiveViews() {
       syncStoreCounters();
       updateWatchlistBadge();
-      renderLedgerStrip();
+      renderCatalogTotals();
       if (activeMainTab === "deals") renderBestDeals();
       else if (activeMainTab === "browse") renderBrowseGrid();
       else if (activeMainTab === "houses") renderHousesDirectory();
