@@ -37,7 +37,7 @@ jobs:
         run: python -u sync_catalog.py
       - name: Validate output
         run: |
-          for file in catalog.json price_history.json product_identities.json bottles.json decants.json; do
+          for file in catalog.json price_history.json product_identities.json bottles.json bottles-more.json decants.json; do
             python -m json.tool "$file" > /dev/null
           done
       - name: Check Cloudflare asset sizes
@@ -46,7 +46,7 @@ jobs:
           from pathlib import Path
 
           max_bytes = 25 * 1024 * 1024
-          for name in ("bottles.json", "decants.json"):
+          for name in ("bottles.json", "bottles-more.json", "decants.json"):
               size = Path(name).stat().st_size
               if size > max_bytes:
                   raise SystemExit(f"{name} is {size:,} bytes, above Cloudflare's {max_bytes:,}-byte asset limit")
@@ -55,7 +55,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add catalog.json price_history.json product_identities.json bottles.json decants.json
+          git add catalog.json price_history.json product_identities.json bottles.json bottles-more.json decants.json
           if ! git diff --staged --quiet; then
             git commit -m 'chore: sync fragrance catalog v5'
             git push

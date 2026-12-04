@@ -579,6 +579,7 @@
       { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "10% off via partner referral link" },
       { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off Link", url: "https://i.refs.cc/nc1G0t2Q", note: "$5 off first order via referral" },
       { name: "Maple Prime", isAffiliate: true, badge: "5% Off Link", url: "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program", note: "5% off order (REF-9170 auto-applied via link)" },
+      { name: "Sensa Beauty", isAffiliate: false, badge: "Store", url: "https://sensabeauty.com", note: "Designer and niche fragrances" },
       { name: "Lugxery", isAffiliate: false, badge: "Store", url: "https://lugxery.com", note: "Full bottles, testers and spray samples" },
       { name: "Scent Syndicate", isAffiliate: false, badge: "Vetted", url: "https://www.scentsyndicate.com", note: "Luxury & niche fragrances; first-order coupon codes" },
       { name: "The Perfume Spot", isAffiliate: false, badge: "Vetted", url: "https://theperfumespot.com", note: "Vetted grey-market discounter" },
@@ -1176,6 +1177,15 @@
         if (!res.ok) res = await fetch("./catalog.json", { cache: "no-cache" });
         if (!res.ok) throw new Error("Catalog unavailable");
         const payload = await res.json();
+        if (payload.hasMoreBottles) {
+          const moreResponse = await fetch("./bottles-more.json", { cache: "no-cache" });
+          if (!moreResponse.ok) throw new Error("Catalog unavailable");
+          const more = await moreResponse.json();
+          if (more.updatedAt !== payload.updatedAt || !Array.isArray(more.fragrances)) {
+            throw new Error("Catalog files are out of sync");
+          }
+          payload.fragrances = payload.fragrances.concat(more.fragrances);
+        }
         if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
           const snapshot = await jomashopSnapshot;
           const bottle = payload.fragrances.find(f => f.id === "creed-absolu-aventus")

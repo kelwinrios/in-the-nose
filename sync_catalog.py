@@ -51,6 +51,7 @@ ALL_VETTED_STORES = [
     "Maple Prime",
     "Scent Syndicate",
     "Lugxery",
+    "Sensa Beauty",
 ]
 
 BOT_HEADERS = {
@@ -141,6 +142,16 @@ AFFILIATE_CONFIG = {
         "is_affiliate": False,
         "badge": "Vetted",
         "url_template": "https://www.scentsyndicate.com",
+        "append_to_product": False,
+        "shopify": True,
+        "currency": "USD",
+    },
+    "sensabeauty": {
+        "name": "Sensa Beauty",
+        "domain": "sensabeauty.com",
+        "is_affiliate": False,
+        "badge": "Store",
+        "url_template": "https://sensabeauty.com",
         "append_to_product": False,
         "shopify": True,
         "currency": "USD",
@@ -1694,6 +1705,15 @@ def fetch_public_non_affiliate_stores():
     return bottles, decants
 
 
+def browser_bottle_payloads(catalog):
+    fragrances = catalog["fragrances"]
+    midpoint = (len(fragrances) + 1) // 2
+    first = {key: value for key, value in catalog.items() if key != "decants"}
+    first.update(fragrances=fragrances[:midpoint], hasMoreBottles=True)
+    second = {"updatedAt": catalog["updatedAt"], "fragrances": fragrances[midpoint:]}
+    return first, second
+
+
 def build_catalog():
     global NOW
     NOW = datetime.now(timezone.utc).isoformat()
@@ -1896,11 +1916,11 @@ def build_catalog():
     payload["degradedStores"] = sorted(DEGRADED)
     payload["freshStoreCounts"] = dict(Counter(o["store"] for f in final_fragrances for s in f["sizes"] for o in s["offers"] if not o.get("stale")))
     print("[Identity audit] raw bottle offers:", len(all_bottles), "canonical cards:", len(final_fragrances), "GTINs:", sum(bool(o.get("gtin")) for f in final_fragrances for z in f["sizes"] for o in z["offers"]), "stale:", sum(bool(o.get("stale")) for f in final_fragrances for z in f["sizes"] for o in z["offers"]))
-    bottle_payload = {k:v for k,v in payload.items() if k != 'decants'}
+    bottle_payload, more_bottles = browser_bottle_payloads(payload)
     decant_payload = {'updatedAt':payload['updatedAt'], 'decants':final_decants}
-    for path, data in ((HISTORY_FILE, history), (OUTPUT_FILE, payload), (IDENTITY_FILE, IDENTITIES), ('bottles.json', bottle_payload), ('decants.json', decant_payload)):
+    for path, data in ((HISTORY_FILE, history), (OUTPUT_FILE, payload), (IDENTITY_FILE, IDENTITIES), ('bottles.json', bottle_payload), ('bottles-more.json', more_bottles), ('decants.json', decant_payload)):
         with open(path + ".tmp", "w", encoding="utf-8") as f: json.dump(data, f, separators=(",", ":"))
-    for path in (HISTORY_FILE, OUTPUT_FILE, IDENTITY_FILE, "bottles.json", "decants.json"): os.replace(path + ".tmp", path)
+    for path in (HISTORY_FILE, OUTPUT_FILE, IDENTITY_FILE, "bottles.json", "bottles-more.json", "decants.json"): os.replace(path + ".tmp", path)
     print("[Audit] multi-store same-size cards:", sum(any(len(z["offers"]) > 1 for z in f["sizes"]) for f in final_fragrances))
     for f in final_fragrances:
         if f["house"].lower() == "creed" and "aventus" in f["name"].lower(): print("[Aventus audit]", f["name"], [(z["label"], [o["store"] for o in z["offers"]]) for z in f["sizes"]])
