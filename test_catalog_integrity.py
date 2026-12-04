@@ -89,6 +89,34 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertFalse(c.unsupported_format("100ML EDP SPRAY"))
         self.assertTrue(c.unsupported_format("100ML DEO STICK"))
 
+    def test_listing_wording_does_not_create_duplicate_cards(self):
+        house = "Versace"
+        names = ("Crystal Noir EDP For Her", "Crystal Noir For Her EDP", "Crystal Noir EDP For Her New In", "Crystal Noir For Her EDP New w Cap")
+        canonical = "versace-crystal-noir-for-her-edp"
+        for name in names:
+            self.assertEqual(c.identity(house, name)[2], canonical)
+        for name in ("Crystal Noir For Her EDT", "Crystal Noir Parfum For Her", "Crystal Noir For Him EDP",
+                     "Crystal Noir Intense EDP For Her", "Crystal Noir EDP"):
+            self.assertNotEqual(c.identity(house, name)[2], canonical)
+        self.assertEqual(c.normalize_listing_id("versace-crystal-noir-edp-for-her-new-in"), canonical)
+
+        def size(ml, tester, store):
+            return {"ml": ml, "label": f"{ml}ml", "isTester": tester, "retail": 0,
+                    "offers_by_store": {store: {"price": 50}}}
+
+        rows = {index: {"house": house, "name": name, "images": [], "sizes_map": sizes}
+                for index, (name, sizes) in enumerate(zip(names, [
+                    {"90_retail": size(90, False, "A")},
+                    {"90_retail": size(90, False, "B")},
+                    {"90_tester": size(90, True, "C")},
+                    {"50_retail": size(50, False, "D")},
+                ]))}
+        merged = c.merge_catalog_for_comparison(rows)
+        self.assertEqual(set(merged), {canonical})
+        sizes = merged[canonical]["sizes_map"]
+        self.assertEqual(set(sizes), {"90_retail", "90_tester", "50_retail"})
+        self.assertEqual(set(sizes["90_retail"]["offers_by_store"]), {"A", "B"})
+
     def test_percival_packaging_does_not_split_identity(self):
         house = "Parfums de Marly"
         canonical = "parfums-de-marly-percival-edp"

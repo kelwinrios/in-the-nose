@@ -186,12 +186,11 @@
               type="text"
               placeholder="Search fragrances or houses"
               aria-label="Search fragrances or houses"
-              class="w-full pl-10 pr-14 py-2 rounded-lg bg-espresso-950/90 border border-parchment-200/25 text-sm font-medium text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 transition"
+              class="w-full pl-10 pr-12 py-2 rounded-lg bg-espresso-950/90 border border-parchment-200/25 text-sm font-medium text-parchment-50 placeholder-parchment-200/50 focus:outline-none focus:border-brass-400 transition"
             />
             <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-brass-400 hover:text-parchment-50">
               Clear
             </button>
-            <kbd id="searchShortcutHint" class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-semibold text-parchment-200/55 border border-parchment-200/25 rounded px-1.5 py-0.5 pointer-events-none">⌘K</kbd>
           </div>
         </div>
 
@@ -972,6 +971,16 @@
       }
     ];
 
+    function normalizeCatalogListingId(id) {
+      if (typeof id !== "string") return id;
+      const legacy = LEGACY_BOTTLE_IDENTITIES.find(group => group.aliases.has(id));
+      if (legacy) return legacy.id;
+      if (id === "creed-aventus-for-her-edp-for-her") return "creed-aventus-for-her";
+      return id
+        .replace(/-(?:new-in(?:-sealed-box|-retail(?:-box)?|-box)?|new-w(?:ith)?-cap)$/, "")
+        .replace(/-(edp|edt|edc|extrait|parfum)-(for-(?:her|him))$/, "-$2-$1");
+    }
+
     function absorbSizes(dst, src) {
       dst.images = collectUniqueImages(dst.images, src.images, 5);
       src.sizes.forEach(sz => {
@@ -980,6 +989,9 @@
           dst.sizes.push({ ...sz, offers: [...sz.offers].sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price) });
         } else {
           matchSz.retail = Math.max(matchSz.retail, sz.retail);
+          if (sz.historyQuarantined) {
+            Object.assign(matchSz, { historyQuarantined: true, rollingAvg: 0, histLow: 0, histHigh: 0 });
+          }
           sz.offers.forEach(off => {
             const idx = matchSz.offers.findIndex(o => o.store === off.store);
             if (idx === -1) matchSz.offers.push(off);
@@ -1030,7 +1042,7 @@
       return !/\b(?:deo(?:dorant)?|anti[- ]?perspirant|hair\s*(?:spray|perfume|fragrance|mist)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|gift set|sample set)\b/i.test(format);
     }
     function sanitizeFragrances(list) {
-      let cleaned = list
+      const cleaned = list
         .map(frag => {
           const validSizes = (frag.sizes || [])
             .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
@@ -1054,25 +1066,25 @@
         })
         .filter(frag => frag.sizes.length > 0);
 
-      for (const { id, name, aliases } of LEGACY_BOTTLE_IDENTITIES) {
-        const variants = cleaned.filter(frag => aliases.has(frag.id));
-        if (!variants.length) continue;
-        const canonical = cleaned.find(frag => frag.id === id);
-        const firstIndex = cleaned.findIndex(frag => frag.id === id || aliases.has(frag.id));
-        const versions = canonical ? [canonical, ...variants] : variants;
-        const [combined] = mergeDuplicateEntries(versions.map(frag => ({ ...frag, id, name })));
-        cleaned = cleaned.filter(frag => frag.id !== id && !aliases.has(frag.id));
-        cleaned.splice(firstIndex, 0, combined);
+      const byIdentity = new Map();
+      for (const frag of cleaned) {
+        const oldId = frag.id || canonicalSlug(frag.house, frag.name);
+        const id = normalizeCatalogListingId(oldId);
+        const group = byIdentity.get(id) || [];
+        if (oldId === id) group.unshift(frag);
+        else group.push(frag);
+        byIdentity.set(id, group);
       }
-
-      // V4 backend owns identity; avoid copying and remerging every size group.
-      const ids = new Set();
-      if (cleaned.some(f => !f.id || ids.has(f.id) || !ids.add(f.id))) return mergeDuplicateEntries(cleaned);
-      for (const f of cleaned) {
-        f.notes = cleanDisplayNotes(f.notes);
-        f._searchHay = searchKey(`${f.house} ${f.name} ${f.tier} ${f.notes.join(" ")}`);
-      }
-      return cleaned;
+      return Array.from(byIdentity, ([id, group]) => {
+        const canonical = LEGACY_BOTTLE_IDENTITIES.find(item => item.id === id);
+        const name = canonical?.name || group[0].name
+          .replace(/\s+(?:new in(?: sealed box| retail(?: box)?| box)?|new w(?:ith)? cap)$/i, "");
+        const versions = group.map(frag => ({ ...frag, id, name }));
+        const item = versions.length > 1 ? mergeDuplicateEntries(versions)[0] : versions[0];
+        item.notes = cleanDisplayNotes(item.notes);
+        item._searchHay = searchKey(`${item.house} ${item.name} ${item.tier} ${item.notes.join(" ")}`);
+        return item;
+      });
     }
 
     let fragrances = [];
@@ -1082,11 +1094,7 @@
     let watchlist = new Set();
     try {
       const saved = JSON.parse(localStorage.getItem("itn_watchlist") || "[]");
-      if (Array.isArray(saved)) watchlist = new Set(saved.map(id => {
-        const identity = LEGACY_BOTTLE_IDENTITIES.find(group => group.aliases.has(id));
-        if (identity) return identity.id;
-        return id === "creed-aventus-for-her-edp-for-her" ? "creed-aventus-for-her" : id;
-      }));
+      if (Array.isArray(saved)) watchlist = new Set(saved.map(normalizeCatalogListingId));
     } catch (_) { /* storage disabled or invalid */ }
     let watchlistOnly = false;
     let activeMainTab = "deals";
@@ -1422,7 +1430,6 @@
       const section = document.getElementById("searchResultsSection");
       document.getElementById("catalogIntro").classList.toggle("hidden", Boolean(q));
       document.getElementById("clearSearchBtn").classList.toggle("hidden", !q);
-      document.getElementById("searchShortcutHint").classList.toggle("hidden", !!q);
 
       if (!q || activeMainTab === "decants") {
         section.classList.add("hidden");
