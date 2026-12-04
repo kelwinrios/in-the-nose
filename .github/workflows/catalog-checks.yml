@@ -48,3 +48,40 @@ jobs:
           PY
           node --check /tmp/itn.js
           node --check sw.js
+      - name: Inspect Jomashop CJ catalog access
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CJ_PERSONAL_TOKEN: ${{ secrets.CJ_PERSONAL_TOKEN }}
+          CJ_COMPANY_ID: ${{ secrets.CJ_COMPANY_ID }}
+          JOMASHOP_FEED_URL: ${{ secrets.JOMASHOP_FEED_URL }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          company = json.dumps(os.environ["CJ_COMPANY_ID"])
+          def query(label, fields):
+              req = urllib.request.Request(
+                  "https://ads.api.cj.com/query",
+                  data=json.dumps({"query": "{ " + fields + " }"}).encode(),
+                  headers={"Authorization": "Bearer " + os.environ["CJ_PERSONAL_TOKEN"],
+                           "Content-Type": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      result = json.load(response)
+              except urllib.error.HTTPError as error:
+                  print(label, "HTTP", error.code)
+                  return
+              print(label, json.dumps(result, ensure_ascii=True))
+
+          args = f'companyId: {company}, partnerIds: ["2746548"]'
+          for field in ("productFeeds", "shoppingProductFeeds"):
+              query(field, field + "(" + args + ") {totalCount count resultList {adId feedName advertiserId productCount lastUpdated language currency}}")
+          query("Jomashop fragrance sample", "products(" + args + ', keywords: "eau de parfum", limit: 10) {resultList {catalogId title}}')
+          query("Supported product filters", '__schema {queryType {fields {name args {name type {kind name ofType {kind name}}}}}}')
+          print("Jomashop direct feed configured:", bool(os.getenv("JOMASHOP_FEED_URL")))
+          PY
+        # Only the presence of the optional feed is reported.
