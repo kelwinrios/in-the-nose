@@ -1,5 +1,6 @@
 """Build the search catalog and on-demand fragrance data from the synced snapshot."""
 import json
+import re
 from pathlib import Path
 
 
@@ -11,6 +12,27 @@ def bucket(slug):
     return f"{sum(ord(char) * (index + 1) for index, char in enumerate(slug)) % 64:02x}"
 
 
+AUDIENCE_PATTERNS = {
+    "men": re.compile(r"\b(?:for (?:men|man|him)|pour hommes?|men['’]s|mens|masculine|herren)\b|\bmen\s*$", re.I | re.M),
+    "women": re.compile(r"\b(?:for (?:women|woman|her)|pour femmes?|women['’]s|womens|feminine|damen)\b|\bwomen\s*$", re.I | re.M),
+    "unisex": re.compile(r"\b(?:unisex|gender[- ]neutral|mixte|(?:men|man|male)\s*(?:and|or|&|/|\+)\s*(?:for\s+)?(?:women|woman|female)|(?:women|woman|female)\s*(?:and|or|&|/|\+)\s*(?:for\s+)?(?:men|man|male))\b", re.I),
+}
+
+
+def audience_labels(name, offers):
+    explicit = {key for key, pattern in AUDIENCE_PATTERNS.items() if pattern.search(name)}
+    if explicit:
+        return {"unisex"} if "unisex" in explicit else explicit
+    evidence = set()
+    for offer in offers:
+        title = "\n".join(part for part in (offer.get("rawTitle"), offer.get("rawVariant")) if isinstance(part, str))
+        if AUDIENCE_PATTERNS["unisex"].search(title):
+            evidence.add("unisex")
+        else:
+            evidence.update(key for key in ("men", "women") if AUDIENCE_PATTERNS[key].search(title))
+    return evidence
+
+
 def publish_catalog(catalog, root):
     target = root / "shopping"
     target.mkdir(exist_ok=True)
@@ -18,13 +40,17 @@ def publish_catalog(catalog, root):
     index = []
     sample_ids = set()
     alert_prices = {}
+    audiences = {}
     for sample in catalog["decants"]:
         slug = sample["id"].removeprefix("decant-")
         sample_ids.add(slug)
+        audiences.setdefault(slug, set()).update(audience_labels(sample["name"], sample["options"]))
         detail[bucket(slug)].setdefault(slug, {}).setdefault("samples", []).append(sample)
 
     for fragrance in catalog["fragrances"]:
         slug = fragrance["id"]
+        offers = (offer for size in fragrance["sizes"] for offer in size["offers"])
+        audiences.setdefault(slug, set()).update(audience_labels(fragrance["name"], offers))
         detail[bucket(slug)].setdefault(slug, {})["bottle"] = fragrance
         for size in fragrance["sizes"]:
             fresh = [offer["price"] for offer in size["offers"] if not offer.get("stale")]
@@ -47,6 +73,7 @@ def publish_catalog(catalog, root):
         write(target / f"detail-{key}.json", {"updatedAt": catalog["updatedAt"], "records": records})
     write(target / "index.json", {
         "updatedAt": catalog["updatedAt"], "bottles": index, "sampleIds": sorted(sample_ids),
+        "audiences": {slug: sorted(labels) for slug, labels in audiences.items() if labels},
     })
 
     write(target / "alert-prices.json", alert_prices)
