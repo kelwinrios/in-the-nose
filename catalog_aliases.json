@@ -290,6 +290,14 @@
       "argos-brivido-della-caccia-edp",
       "Brivido Della Caccia EDP"
     ],
+    "argos-edp": [
+      "argos-pour-homme-edp",
+      "Pour Homme EDP"
+    ],
+    "argos-edp-men": [
+      "argos-pour-homme-edp",
+      "Pour Homme EDP"
+    ],
     "argos-fall-of-phaeton-edp-men": [
       "argos-fall-of-phaeton-edp",
       "FALL OF PHAETON EDP"
@@ -362,6 +370,10 @@
       "bond-no-9-chez-bond-edp-m",
       "Chez Bond EDP m"
     ],
+    "bond-no-9-bond-no-9-nomad-for-her-edp": [
+      "bond-no-9-nomad-edp",
+      "Nomad EDP"
+    ],
     "bond-no-9-bond-no-9-tribeca-edp": [
       "bond-no-9-tribeca-edp",
       "Tribeca Edp"
@@ -373,6 +385,10 @@
     "bond-no-9-greenwich-village-for-her-edp": [
       "bond-no-9-greenwich-village-edp",
       "Greenwich Village EDP"
+    ],
+    "bond-no-9-hamptons-edp-m": [
+      "bond-no-9-hamptons-perfume-edp",
+      "Hamptons Perfume EDP"
     ],
     "bond-no-9-my-new-york-edp-new": [
       "bond-no-9-my-new-york-edp",
@@ -405,6 +421,10 @@
     "calvin-klein-eternity-parfum-new": [
       "calvin-klein-eternity-parfum",
       "Eternity Parfum"
+    ],
+    "carolina-herrera-212-sexy-men-edt-m": [
+      "carolina-herrera-212-sexy-men-edt",
+      "212 Sexy Men EDT"
     ],
     "carolina-herrera-212-sexy-men-edt-new": [
       "carolina-herrera-212-sexy-men-edt",
@@ -449,6 +469,10 @@
     "creed-himalaya-edp-men": [
       "creed-himalaya-edp",
       "Himalaya EDP"
+    ],
+    "creed-silver-mountain-water-official": [
+      "creed-silver-mountain-water",
+      "Silver Mountain Water"
     ],
     "creed-viking-cologne-edp-men": [
       "creed-viking-cologne-edp",
@@ -610,9 +634,25 @@
       "giorgio-armani-acqua-di-gio-profondo-edp",
       "Acqua Di Gio Profondo EDP"
     ],
+    "giorgio-armani-emporio-stronger-with-you-intensely-edp-for-him-new": [
+      "giorgio-armani-emporio-stronger-with-you-intensely-edp",
+      "Emporio Stronger With You Intensely EDP"
+    ],
+    "giorgio-armani-emporio-stronger-with-you-intensely-for-him-edp": [
+      "giorgio-armani-emporio-stronger-with-you-intensely-edp",
+      "Emporio Stronger With You Intensely EDP"
+    ],
     "giorgio-armani-emporio-stronger-with-you-powerfully-edp-men-new": [
       "giorgio-armani-stronger-with-you-powerfully-edp",
       "Stronger With You Powerfully EDP"
+    ],
+    "giorgio-armani-for-him-stronger-with-you-intensely-edp": [
+      "giorgio-armani-emporio-stronger-with-you-intensely-edp",
+      "Emporio Stronger With You Intensely EDP"
+    ],
+    "giorgio-armani-power-of-you-for-her-edp": [
+      "giorgio-armani-power-of-you-edp",
+      "Power Of You EDP"
     ],
     "giorgio-armani-stronger-with-you-absolutely-edp-men": [
       "giorgio-armani-stronger-with-you-absolutely-edp",
@@ -662,6 +702,10 @@
       "hermes-barenia-for-her-edp",
       "Barenia For Her EDP"
     ],
+    "hermes-eau-des-merveilles-bleue-spr-for-her-edt": [
+      "hermes-eau-des-merveilles-bleue-edt",
+      "Eau Des Merveilles Bleue EDT"
+    ],
     "hermes-rouge-for-her-edt": [
       "hermes-rouge-edt",
       "Rouge EDT"
@@ -705,6 +749,14 @@
     "karl-lagerfeld-fleur-de-pivoine-for-her-edp-new": [
       "karl-lagerfeld-fleur-de-pivoine-edp",
       "Fleur De Pivoine EDP"
+    ],
+    "kenzo-flower-ikebana-edp-mimosa-for-her-new": [
+      "kenzo-ikebana-mimosa-edp",
+      "Ikebana Mimosa EDP"
+    ],
+    "kenzo-flower-la-recolte-parisienne-edp-for-her-new": [
+      "kenzo-la-recolte-parisienne-edp",
+      "La Recolte Parisienne EDP"
     ],
     "kilian-straight-to-heaven-edp-men": [
       "kilian-straight-to-heaven-edp",
