@@ -6,7 +6,7 @@ const productUrl = 'https://www.jomashop.com/creed-mens-absolu-aventus-edp-spray
 
 async function observeOffer() {
   const executablePath = process.env.JOMASHOP_CHROMIUM;
-  const browser = await chromium.launch({ executablePath });
+  const browser = await chromium.launch(executablePath ? { executablePath } : { channel: "chromium" });
   try {
     const page = await browser.newPage();
     const response = await page.goto(productUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
@@ -34,7 +34,16 @@ async function observeOffer() {
         return { price, coupon };
       }
       return null;
-    }, { gtin, productUrl }, { timeout: 16000 });
+    }, { gtin, productUrl }, { timeout: 40000 }).catch(async error => {
+      const fields = await page.evaluate(() => ({
+        title: document.title,
+        structuredData: document.querySelectorAll('script[type="application/ld+json"]').length,
+        askingPrice: /\bAsking\s*\$/.test(document.body.innerText),
+        addToBag: /Add to Bag/i.test(document.body.innerText)
+      }));
+      console.error("Jomashop product data:", JSON.stringify(fields));
+      throw error;
+    });
     return await observed.jsonValue();
   } finally {
     await browser.close();
