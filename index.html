@@ -1496,6 +1496,7 @@
 
       for (let i = 0; i < fragrances.length; i++) {
         const frag = fragrances[i];
+        let bestForBottle = null;
         for (let idx = 0; idx < frag.sizes.length; idx++) {
           const sz = frag.sizes[idx];
           if (sz.ml < MIN_BOTTLE_ML) continue;
@@ -1505,8 +1506,11 @@
           const score = activeDealTab === "pct"
             ? metrics.pctBelowAvg
             : (metrics.pctBelowAvg * 1.4 + Math.max(0, sz.retail - metrics.best.price) * 0.1);
-          candidates.push({ frag, sz, idx, score, ...metrics });
+          if (!bestForBottle || score > bestForBottle.score) {
+            bestForBottle = { frag, sz, idx, score, ...metrics };
+          }
         }
+        if (bestForBottle) candidates.push(bestForBottle);
       }
 
       rankedDeals = candidates.sort((a, b) => b.score - a.score);
