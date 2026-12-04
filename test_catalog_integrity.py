@@ -45,6 +45,14 @@ class CatalogIntegrity(unittest.TestCase):
         expired = {"lastSeenAt":(datetime.now(timezone.utc)-timedelta(hours=49)).isoformat()}
         self.assertFalse(c.can_restore_offer(expired, {}))
 
+    def test_scent_syndicate_config(self):
+        cfg = c.AFFILIATE_CONFIG["scentsyndicate"]
+        self.assertIn("Scent Syndicate", c.ALL_VETTED_STORES)
+        self.assertEqual(len(c.ALL_VETTED_STORES), 19)
+        self.assertTrue(cfg["shopify"])
+        self.assertFalse(cfg["is_affiliate"])
+        self.assertEqual(c.build_store_url(cfg, "example?variant=123"), "https://www.scentsyndicate.com/products/example?variant=123")
+
     def test_ingestion_and_affiliate(self):
         cfg = c.AFFILIATE_CONFIG["aromatrail"]
         p = {"title":"Creed Aventus","vendor":"Creed","handle":"aventus","variants":[
