@@ -222,7 +222,8 @@ PUBLIC_STORES = [
     {
         "name": "EdiscountPerfumes",
         "domain": "ediscountperfumes.com",
-        "sitemaps": ["https://ediscountperfumes.com/sitemap.xml"],
+        "sitemaps": ["https://ediscountperfumes.com/xmlsitemap.php?type=products&page=1"],
+        "product_sitemaps_only": True,
         "url_include": ("/",),
         "default_url": "https://ediscountperfumes.com",
     },
@@ -619,6 +620,11 @@ def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = "
 
 # Exact, house-scoped aliases only; never infer concentration for an unknown release.
 IDENTITY_ALIASES = {
+    "giorgio armani": {
+        "emporio stronger with you powerfully edp": "Stronger With You Powerfully EDP",
+        "stronger with you powerfully edp for him": "Stronger With You Powerfully EDP",
+        "stronger with you powerfully for him edp": "Stronger With You Powerfully EDP",
+    },
     "creed": {"aventus cologne edition":"Aventus Cologne", "aventus cologne edition edp":"Aventus Cologne", "aventus":"Aventus", "aventus edp":"Aventus", "aventus cologne":"Aventus Cologne", "aventus cologne edp":"Aventus Cologne", "aventus for her":"Aventus For Her", "aventus for her edp":"Aventus For Her", "aventus absolu":"Absolu Aventus", "absolu aventus":"Absolu Aventus", "aventus absolu edp":"Absolu Aventus", "absolu aventus edp":"Absolu Aventus"},
     "parfums de marly": {**{n.lower(): n+" EDP" for n in ("Layton", "Althair", "Pegasus", "Greenley", "Godolphin", "Herod", "Sedley", "Percival", "Haltane", "Carlisle", "Oajan")}, "layton edp in":"Layton EDP"},
     "tom ford": {"oud wood":"Oud Wood EDP", "oud wood edp":"Oud Wood EDP"},
@@ -1541,7 +1547,9 @@ def scrape_public_store(cfg):
     except Exception as exc:
         print(f"[{cfg['name']}] robots unavailable: {exc}"); return bottles, decants
     def allowed(u): return local(u) and robots.can_fetch("InTheNoseCatalogSync", u)
-    maps = deque(cfg.get("sitemaps", []) + [line.split(":",1)[1].strip() for line in rules.splitlines() if line.lower().startswith("sitemap:")])
+    maps = deque(cfg.get("sitemaps", []))
+    if not cfg.get("product_sitemaps_only"):
+        maps.extend(line.split(":", 1)[1].strip() for line in rules.splitlines() if line.lower().startswith("sitemap:"))
     seen_maps, urls = set(), dict()
     while maps and len(seen_maps) < 100:
         u = maps.popleft()
@@ -1559,7 +1567,7 @@ def scrape_public_store(cfg):
                 elif el.tag.split("}")[-1] == "url": urls[loc] = None
         except Exception as exc: print(f"[{cfg['name']}] sitemap {u}: {exc}")
     # Public navigation and search pages supplement sitemap discovery.
-    seeds = [] if cfg.get("shopify_product_pages") else [
+    seeds = [] if cfg.get("shopify_product_pages") or cfg.get("product_sitemaps_only") else [
         base, base + "/collections/all", base + "/search?q=creed",
         base + "/search.php?search_query=creed", base + "/search?query=aventus",
     ]
