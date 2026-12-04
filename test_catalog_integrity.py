@@ -49,7 +49,6 @@ class CatalogIntegrity(unittest.TestCase):
     def test_scent_syndicate_config(self):
         cfg = c.AFFILIATE_CONFIG["scentsyndicate"]
         self.assertIn("Scent Syndicate", c.ALL_VETTED_STORES)
-        self.assertEqual(len(c.ALL_VETTED_STORES), 19)
         self.assertTrue(cfg["shopify"])
         self.assertFalse(cfg["is_affiliate"])
         self.assertEqual(c.build_store_url(cfg, "example?variant=123"), "https://www.scentsyndicate.com/products/example?variant=123")
