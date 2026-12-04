@@ -579,6 +579,7 @@
       { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "10% off via partner referral link" },
       { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off Link", url: "https://i.refs.cc/nc1G0t2Q", note: "$5 off first order via referral" },
       { name: "Maple Prime", isAffiliate: true, badge: "5% Off Link", url: "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program", note: "5% off order (REF-9170 auto-applied via link)" },
+      { name: "Nose Paris", isAffiliate: false, badge: "Store", url: "https://noseparis.com/en/", note: "Niche bottles and samples. Prices converted from EUR to USD." },
       { name: "Sensa Beauty", isAffiliate: false, badge: "Store", url: "https://sensabeauty.com", note: "Designer and niche fragrances" },
       { name: "Lugxery", isAffiliate: false, badge: "Store", url: "https://lugxery.com", note: "Full bottles, testers and spray samples" },
       { name: "Scent Syndicate", isAffiliate: false, badge: "Vetted", url: "https://www.scentsyndicate.com", note: "Luxury & niche fragrances; first-order coupon codes" },
@@ -949,6 +950,11 @@
 
     const LEGACY_BOTTLE_IDENTITIES = [
       {
+        id: "creed-iris-debonair-edp",
+        name: "Iris Debonair EDP",
+        aliases: new Set(["creed-iris-debonair"])
+      },
+      {
         id: "yves-saint-laurent-tuxedo-edp",
         name: "Tuxedo EDP",
         aliases: new Set([
@@ -1200,7 +1206,7 @@
           if (cleaned.length > 0) {
             fragrances = cleaned;
             fragrancesById = new Map(fragrances.map(f => [f.id, f]));
-            renderActiveViews();
+            renderActiveViews({ refreshDecants: false });
             renderSearchResults();
           }
         }
@@ -1725,13 +1731,17 @@
       return a.ppml - b.ppml;
     }
 
+    function convertedPriceLabel(offer) {
+      return Number.isFinite(offer.priceEur) ? ` · €${offer.priceEur.toFixed(2)} converted to USD` : "";
+    }
+
     function renderDecantOffers(offers) {
       return offers.map(offer => `
         <div class="flex items-center justify-between gap-2 border-t border-parchment-200 py-2.5">
           <div>
             <div class="text-xs font-semibold text-espresso-800">${escapeHTML(offer.store)}${offer.stale ? " · Last-known (stale)" : ""}</div>
             <div class="font-mono text-sm font-bold text-espresso-900">$${offer.price.toFixed(2)}
-              <span class="text-xs font-medium text-hunter-700">($${offer.ppml.toFixed(2)}/ml)</span>
+              <span class="text-xs font-medium text-hunter-700">($${offer.ppml.toFixed(2)}/ml)${convertedPriceLabel(offer)}</span>
             </div>
           </div>
           <a href="${escapeHTML(storeOfferUrl(offer))}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg bg-espresso-900 px-3 py-1.5 text-xs font-bold text-parchment-50 hover:bg-brass-600">Go to Store</a>
@@ -1983,7 +1993,7 @@
                 <span class="text-sm font-bold text-espresso-900">${offer.store}${offer.stale ? " · Last-known (stale)" : ""}</span>
                 ${tracked ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
               </div>
-              <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span></div>
+              <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span>${convertedPriceLabel(offer)}</div>
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
@@ -2149,14 +2159,14 @@
       }
     });
 
-    function renderActiveViews() {
+    function renderActiveViews({ refreshDecants = true } = {}) {
       syncStoreCounters();
       updateWatchlistBadge();
       renderCatalogTotals();
       if (activeMainTab === "deals") renderBestDeals();
       else if (activeMainTab === "browse") renderBrowseGrid();
       else if (activeMainTab === "houses") renderHousesDirectory();
-      else if (activeMainTab === "decants") renderDecantsGrid();
+      else if (activeMainTab === "decants" && refreshDecants) renderDecantsGrid();
       else if (activeMainTab === "coupons") renderCouponsGrid();
     }
 

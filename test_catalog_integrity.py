@@ -116,6 +116,13 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertEqual(set(sizes), {"90_retail", "90_tester", "50_retail"})
         self.assertEqual(set(sizes["90_retail"]["offers_by_store"]), {"A", "B"})
 
+    def test_creed_iris_debonair_without_concentration_matches_edp(self):
+        canonical = "creed-iris-debonair-edp"
+        self.assertEqual(c.normalize_title("Creed - Iris Debonair", "Creed", "Creed", "50ml")[1], canonical)
+        self.assertEqual(c.normalize_title("Creed Iris Debonair EDP Unisex", "Creed")[1], canonical)
+        self.assertEqual(c.normalize_listing_id("creed-iris-debonair"), canonical)
+        self.assertNotEqual(c.normalize_title("Iris Debonair Extrait", "Creed")[1], canonical)
+
     def test_tuxedo_collection_and_scent_labels_share_identity(self):
         house = "Yves Saint Laurent"
         canonical = "yves-saint-laurent-tuxedo-edp"
@@ -183,6 +190,32 @@ class CatalogIntegrity(unittest.TestCase):
                          [(100, 349.99, f"{url}?variant=1")])
         self.assertEqual([(d["option"]["ml"], d["option"]["price"]) for d in decants], [(5, 25.99)])
         self.assertIn("Venba Fragrance:2", c.OBSERVED_SOURCE_KEYS)
+
+    def test_nose_paris_separates_bottle_and_sample_offers(self):
+        url = "https://noseparis.com/en/stella-mare"
+        offers = [
+            {"sku": "P-16257-EDP-75ml", "price": "165.00", "availability": "https://schema.org/InStock"},
+            {"sku": "S-16257-EDP-1.5ml", "price": "5.00", "availability": "https://schema.org/InStock"},
+            {"sku": "P-16257-EDP-100ml", "price": "190.00", "availability": "https://schema.org/OutOfStock"},
+        ]
+        schema = {"@type": "Product", "name": "Stella Mare", "brand": "Bienaimé",
+                  "offers": [{**offer, "priceCurrency": "EUR"} for offer in offers]}
+        config = {
+            "sku": {"13084": offers[0]["sku"], "13085": offers[1]["sku"]},
+            "attributes": {"146": {"code": "attribute_size", "options": [
+                {"id": "5799", "products": ["13084"]}, {"id": "5599", "products": ["13085"]},
+            ]}},
+        }
+        html = (f'<script type="application/ld+json">{json.dumps(schema)}</script>'
+                f'<script type="application/json">{json.dumps(config)}</script>')
+        bottles, decants = [], []
+        self.assertTrue(c.nose_paris_product(html, url, 1.1, bottles, decants))
+        self.assertEqual([(b["size_ml"], b["offer"]["price"], b["offer"]["url"]) for b in bottles],
+                         [(75, 181.50, f"{url}?attribute_size=5799")])
+        self.assertEqual([(d["option"]["ml"], d["option"]["price"], d["option"]["priceEur"],
+                           d["option"]["url"]) for d in decants],
+                         [(1.5, 5.50, 5.0, f"{url}?attribute_size=5599")])
+        self.assertIn("Nose Paris:P-16257-EDP-100ml", c.OBSERVED_SOURCE_KEYS)
 
     def test_quarantine_history(self):
         key = "xerjoff-erba-pura:100_retail"
