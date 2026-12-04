@@ -1,3 +1,4 @@
+import json
 import unittest
 from collections import Counter
 from datetime import datetime, timezone, timedelta
@@ -87,6 +88,42 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertFalse(c.can_restore_offer({"sourceKey":"PerfumeOnline:47468802670814","lastSeenAt":c.NOW},{}))
         self.assertFalse(c.unsupported_format("100ML EDP SPRAY"))
         self.assertTrue(c.unsupported_format("100ML DEO STICK"))
+
+    def test_powerfully_retailer_spellings_share_one_identity(self):
+        rows = [
+            ("Armani Stronger With You Powerfully", "100ML EDP"),
+            ("Emporio Armani – Stronger With You Powerfully Eau de Parfum", "50ML"),
+            ("Emporio Armani Stronger With You Powerfully Eau de Parfum for Men", "3.3 oz / 100 ml"),
+            ("Stronger With You Powerfully for Men EDP", "3.4 OZ / Regular Box"),
+        ]
+        ids = {c.normalize_title(title, "Giorgio Armani", "Giorgio Armani", variant)[1]
+               for title, variant in rows}
+        self.assertEqual(ids, {"giorgio-armani-stronger-with-you-powerfully-edp"})
+        self.assertNotIn(c.normalize_title("Stronger With You Intensely EDP", "Giorgio Armani")[1], ids)
+
+    def test_venba_page_joins_stock_and_size_by_variant(self):
+        url = "https://www.venbafragrance.com/products/creed-aventus"
+        variants = [
+            {"id": 1, "public_title": "100 ml Retail Bottle", "price": 34999},
+            {"id": 2, "public_title": "50 ml Tester", "price": 22999},
+            {"id": 3, "public_title": "5 mL Sample", "price": 2599},
+            {"id": 4, "public_title": "75 ml Retail Bottle", "price": 25999},
+        ]
+        def offer(variant_id, price, status="InStock"):
+            return {"url": f"{url}?variant={variant_id}", "price": price, "priceCurrency": "USD",
+                    "availability": f"https://schema.org/{status}"}
+
+        meta = {"product": {"vendor": "Creed", "handle": "creed-aventus", "variants": variants}}
+        schema = {"@type": "Product", "name": "Creed Aventus EDP",
+                  "offers": [offer(1, 349.99), offer(2, 229.99, "OutOfStock"), offer(3, 25.99), offer(4, 199.99)]}
+        html = f'<script>var meta = {json.dumps(meta)};</script><script type="application/ld+json">{json.dumps(schema)}</script>'
+        cfg = next(store for store in c.PUBLIC_STORES if store["name"] == "Venba Fragrance")
+        bottles, decants = [], []
+        c.ingest_public_shopify_product(html, url, cfg, bottles, decants)
+        self.assertEqual([(b["size_ml"], b["offer"]["price"], b["offer"]["url"]) for b in bottles],
+                         [(100, 349.99, f"{url}?variant=1")])
+        self.assertEqual([(d["option"]["ml"], d["option"]["price"]) for d in decants], [(5, 25.99)])
+        self.assertIn("Venba Fragrance:2", c.OBSERVED_SOURCE_KEYS)
 
     def test_quarantine_history(self):
         key = "xerjoff-erba-pura:100_retail"

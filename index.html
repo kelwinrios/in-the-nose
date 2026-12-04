@@ -946,20 +946,32 @@
       };
     }
 
+    const POWERFULLY_ID = "giorgio-armani-stronger-with-you-powerfully-edp";
+    const POWERFULLY_ALIASES = new Set([
+      "giorgio-armani-emporio-stronger-with-you-powerfully-edp",
+      "giorgio-armani-stronger-with-you-powerfully-edp-for-him",
+      "giorgio-armani-stronger-with-you-powerfully-for-him-edp"
+    ]);
+
     function absorbSizes(dst, src) {
       dst.images = collectUniqueImages(dst.images, src.images, 5);
       src.sizes.forEach(sz => {
         const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
         if (!matchSz) {
-          dst.sizes.push({ ...sz, offers: [...sz.offers].sort((a, b) => a.price - b.price) });
+          dst.sizes.push({ ...sz, offers: [...sz.offers].sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price) });
         } else {
           matchSz.retail = Math.max(matchSz.retail, sz.retail);
           sz.offers.forEach(off => {
             const idx = matchSz.offers.findIndex(o => o.store === off.store);
             if (idx === -1) matchSz.offers.push(off);
-            else if (off.price < matchSz.offers[idx].price) matchSz.offers[idx] = off;
+            else {
+              const existing = matchSz.offers[idx];
+              if ((!off.stale && existing.stale) || Boolean(off.stale) === Boolean(existing.stale) && off.price < existing.price) {
+                matchSz.offers[idx] = off;
+              }
+            }
           });
-          matchSz.offers.sort((a, b) => a.price - b.price);
+          matchSz.offers.sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
         }
       });
     }
@@ -999,7 +1011,7 @@
       return !/\b(?:deo(?:dorant)?|anti[- ]?perspirant|hair\s*(?:spray|perfume|fragrance|mist)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|gift set|sample set)\b/i.test(format);
     }
     function sanitizeFragrances(list) {
-      const cleaned = list
+      let cleaned = list
         .map(frag => {
           const validSizes = (frag.sizes || [])
             .filter(s => Number(s.ml) >= MIN_BOTTLE_ML)
@@ -1023,6 +1035,18 @@
         })
         .filter(frag => frag.sizes.length > 0);
 
+      const powerfullyVariants = cleaned.filter(frag => POWERFULLY_ALIASES.has(frag.id));
+      if (powerfullyVariants.length) {
+        const canonical = cleaned.find(frag => frag.id === POWERFULLY_ID);
+        const firstIndex = cleaned.findIndex(frag => frag.id === POWERFULLY_ID || POWERFULLY_ALIASES.has(frag.id));
+        const versions = canonical ? [canonical, ...powerfullyVariants] : powerfullyVariants;
+        const [combined] = mergeDuplicateEntries(versions.map(frag => ({
+          ...frag, id: POWERFULLY_ID, name: "Stronger With You Powerfully EDP"
+        })));
+        cleaned = cleaned.filter(frag => frag.id !== POWERFULLY_ID && !POWERFULLY_ALIASES.has(frag.id));
+        cleaned.splice(firstIndex, 0, combined);
+      }
+
       // V4 backend owns identity; avoid copying and remerging every size group.
       const ids = new Set();
       if (cleaned.some(f => !f.id || ids.has(f.id) || !ids.add(f.id))) return mergeDuplicateEntries(cleaned);
@@ -1040,7 +1064,10 @@
     let watchlist = new Set();
     try {
       const saved = JSON.parse(localStorage.getItem("itn_watchlist") || "[]");
-      if (Array.isArray(saved)) watchlist = new Set(saved.map(id => id === "creed-aventus-for-her-edp-for-her" ? "creed-aventus-for-her" : id));
+      if (Array.isArray(saved)) watchlist = new Set(saved.map(id => {
+        if (POWERFULLY_ALIASES.has(id)) return POWERFULLY_ID;
+        return id === "creed-aventus-for-her-edp-for-her" ? "creed-aventus-for-her" : id;
+      }));
     } catch (_) { /* storage disabled or invalid */ }
     let watchlistOnly = false;
     let activeMainTab = "deals";
