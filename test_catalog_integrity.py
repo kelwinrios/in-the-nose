@@ -233,6 +233,7 @@ class CatalogIntegrity(unittest.TestCase):
         bottles, _ = c.ingest_jomashop_items([item, {**item, "sku": "SOLD-OUT", "stock_status": "OUT_OF_STOCK"}])
         self.assertEqual(len(bottles), 1)
         self.assertEqual(bottles[0]["slug"], "rasasi-hawas-ice-edp")
+        self.assertEqual(bottles[0]["size_ml"], 100)
         offer = bottles[0]["offer"]
         self.assertEqual(offer["price"], 32.99)
         self.assertEqual(offer["coupon"], {"code": "EXTRA10", "price": 22.99})

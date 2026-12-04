@@ -1892,6 +1892,8 @@ def ingest_jomashop_items(items):
         title = re.sub(r"\s+(?:fragrances?(?:\s+\d{8,14})?|\d{8,14})$", "", title, flags=re.I)
         title = re.sub(r"\beau de perfume\b", "EDP", title, flags=re.I)
         size = resolve_variant_size_ml(title)
+        if size >= MIN_BOTTLE_ML and abs(size - round(size)) <= 0.15:
+            size = round(size)
         house = resolve_house("Giorgio Armani" if vendor.casefold() == "emporio armani" else vendor, title)
         name, slug = normalize_title(title, house, vendor)
         if not name or not slug:
