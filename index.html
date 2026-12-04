@@ -1034,13 +1034,40 @@
       `;
     }
 
+    async function loadJomashopPrice() {
+      try {
+        const response = await fetch("./jomashop-creed.json", {
+          cache: "no-cache",
+          signal: AbortSignal.timeout(3000)
+        });
+        if (!response.ok) return null;
+        const snapshot = await response.json();
+        const age = Date.now() - Date.parse(snapshot.updatedAt);
+        if (!(age >= 0 && age < 8 * 60 * 60 * 1000)) return null;
+        return snapshot;
+      } catch (_) {
+        return null;
+      }
+    }
+
     async function loadLiveCatalog() {
+      const jomashopPrice = loadJomashopPrice();
       try {
         let res = await fetch("./bottles.json", { cache: "no-cache" });
         if (!res.ok) res = await fetch("./catalog.json", { cache: "no-cache" });
         if (!res.ok) throw new Error("Catalog unavailable");
         const payload = await res.json();
         if (payload && Array.isArray(payload.fragrances) && payload.fragrances.length > 0) {
+          const snapshot = await jomashopPrice;
+          const bottle = payload.fragrances.find(f => f.id === "creed-absolu-aventus")
+            ?.sizes.find(size => size.ml === 100 && !size.isTester);
+          if (bottle && Number.isFinite(snapshot?.price) && snapshot.price > 0 &&
+              !bottle.offers.some(offer => offer.store === "Jomashop" && !offer.stale)) {
+            const link = document.querySelector("#jomashopAbsoluAventus a").href;
+            bottle.offers = bottle.offers.filter(offer => offer.store !== "Jomashop");
+            bottle.offers.push({ store: "Jomashop", price: snapshot.price, isAffiliate: true, badge: "Partner", url: link });
+            payload.freshStoreCounts = { ...(payload.freshStoreCounts || payload.storeCounts), Jomashop: 1 };
+          }
           const cleaned = sanitizeFragrances(payload.fragrances);
           if (cleaned.length > 0) {
             fragrances = cleaned;
