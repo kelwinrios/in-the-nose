@@ -518,6 +518,7 @@
       { name: "Argos Fragrances", isAffiliate: true, badge: "10% Off Link", url: "https://refrr.app/Vkp3BS0dTM/92064", note: "10% off via partner referral link" },
       { name: "PerfumeOnline", isAffiliate: true, badge: "$5 Off Link", url: "https://i.refs.cc/nc1G0t2Q", note: "$5 off first order via referral" },
       { name: "Maple Prime", isAffiliate: true, badge: "5% Off Link", url: "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program", note: "5% off order (REF-9170 auto-applied via link)" },
+      { name: "Scent Syndicate", isAffiliate: false, badge: "Vetted", url: "https://www.scentsyndicate.com", note: "Luxury & niche fragrances; first-order coupon codes" },
       { name: "The Perfume Spot", isAffiliate: false, badge: "Vetted", url: "https://theperfumespot.com", note: "Vetted grey-market discounter" },
       { name: "Aura Fragrance", isAffiliate: false, badge: "Vetted", url: "https://www.aurafragrance.com", note: "Vetted grey-market discounter" },
       { name: "Venba Fragrance", isAffiliate: false, badge: "Vetted", url: "https://www.venbafragrance.com", note: "Vetted niche & tester discounter" },
@@ -544,6 +545,24 @@
     ];
 
     const ACTIVE_COUPONS = [
+      {
+        store: "Scent Syndicate",
+        code: "SYNDICATE10",
+        copyText: "SYNDICATE10",
+        discount: "$10 Off $100+",
+        details: "Welcome to the Syndicate. $10 off orders of $100 or more. First order only.",
+        isAffiliate: false,
+        url: "https://www.scentsyndicate.com"
+      },
+      {
+        store: "Scent Syndicate",
+        code: "SYNDICATE15",
+        copyText: "SYNDICATE15",
+        discount: "$15 Off $200+",
+        details: "Welcome to the Syndicate. $15 off orders of $200 or more. First order only.",
+        isAffiliate: false,
+        url: "https://www.scentsyndicate.com"
+      },
       {
         store: "Maple Prime",
         code: "REF-9170 (Auto-Applied)",
@@ -999,7 +1018,7 @@
             fragrancesById = new Map(fragrances.map(f => [f.id, f]));
             const dt = payload.updatedAt ? new Date(payload.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently";
             document.getElementById("syncDot").className = "w-2 h-2 rounded-full bg-hunter-700";
-            document.getElementById("syncStatusText").textContent = `${payload.degradedStores?.length ? "Partial sync" : "Live Feed"} (${Object.values(payload.freshStoreCounts || payload.storeCounts || {}).filter(n => n > 0).length}/18 stores • ${fragrances.length} bottles • Synced ${dt})`;
+            document.getElementById("syncStatusText").textContent = `${payload.degradedStores?.length ? "Partial sync" : "Live Feed"} (${Object.values(payload.freshStoreCounts || payload.storeCounts || {}).filter(n => n > 0).length}/${VETTED_STORES.length} stores • ${fragrances.length} bottles • Synced ${dt})`;
             renderActiveViews();
             renderSearchResults();
           }
