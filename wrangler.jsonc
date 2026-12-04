@@ -1,0 +1,7 @@
+{
+  "name": "in-the-nose",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "assets": { "directory": "." },
+  "previews": {}
+}
