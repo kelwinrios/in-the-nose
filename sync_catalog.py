@@ -19,6 +19,9 @@ from datetime import datetime, timezone
 
 from jomashop_storefront import AFFILIATE_URL as JOMASHOP_AFFILIATE_URL, ORIGIN as JOMASHOP_ORIGIN, fetch_fragrances, verified_coupon
 
+with open(os.path.join(os.path.dirname(__file__), "catalog_aliases.json"), encoding="utf-8") as alias_file:
+    CATALOG_ALIASES = json.load(alias_file)
+
 OUTPUT_FILE = "catalog.json"
 HISTORY_FILE = "price_history.json"
 IDENTITY_FILE = "product_identities.json"
@@ -437,9 +440,17 @@ def excluded_condition(title, variant=""):
     text = title + " " + variant
     return bool(PREORDER_RE.search(text) or INVALID_CONDITION_RE.search(text) or (UNBOXED_RE.search(text) and not re.search(r"\btester\b", text, re.I)))
 
+def house_alias(house):
+    tokens = re.findall(r"[a-z0-9]+", strip_accents(house).casefold())
+    key = "".join(token for token in tokens if token != "and")
+    return CATALOG_ALIASES["houses"].get(key)
+
+
 def resolve_house(raw_vendor: str, raw_title: str = "") -> str:
     v_clean = strip_accents(raw_vendor).strip()
     v_low = v_clean.lower()
+    if canonical := house_alias(v_clean):
+        return canonical
     if v_low in BRAND_ALIASES:
         return BRAND_ALIASES[v_low]
     for h in KNOWN_HOUSES:
@@ -709,6 +720,8 @@ def normalize_listing_name(name):
 
 
 def normalize_listing_id(product_id):
+    if alias := CATALOG_ALIASES["listings"].get(product_id):
+        return alias[0]
     if product_id.startswith("creed-"):
         alias = IDENTITY_ALIASES["creed"].get(product_id.removeprefix("creed-").replace("-", " "))
         if alias:
@@ -735,7 +748,7 @@ def identity(house, name):
         if re.fullmatch(r"Sauvage Eau Forte(?: Parfum)?", name, re.I): name = "Sauvage Eau Forte"
     # Keep explicit contradictory concentration tokens separate pending review.
 
-    house = BRAND_ALIASES.get(strip_accents(house).lower().strip(), house)
+    house = house_alias(house) or BRAND_ALIASES.get(strip_accents(house).lower().strip(), house)
     key = re.sub(r"[^a-z0-9]+", " ", strip_accents(name).lower()).strip()
     aliases = IDENTITY_ALIASES.get(house.lower(), {})
     name = aliases.get(key, name)
@@ -743,6 +756,8 @@ def identity(house, name):
     key = re.sub(r"[^a-z0-9]+", " ", strip_accents(name).lower()).strip()
     name = aliases.get(key, name)
     fid = re.sub(r"[^a-z0-9]+", "-", strip_accents(house + " " + name).lower()).strip("-")
+    if alias := CATALOG_ALIASES["listings"].get(fid):
+        fid, name = alias
     return house, name, fid
 
 def valid_gtin(value):

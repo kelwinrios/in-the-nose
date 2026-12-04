@@ -73,8 +73,11 @@ def publish_catalog(catalog, root, redirects):
 
     for key, records in detail.items():
         write(target / f"detail-{key}.json", {"updatedAt": catalog["updatedAt"], "records": records})
+    slugs = {row[0] for row in index} | sample_ids
+    redirects = {alias: target for alias, target in redirects.items() if target in slugs and alias not in slugs}
     write(target / "index.json", {
         "updatedAt": catalog["updatedAt"], "bottles": index, "sampleIds": sorted(sample_ids),
+        "redirects": redirects,
         "audiences": {slug: sorted(labels) for slug, labels in audiences.items() if labels},
     })
 
@@ -88,7 +91,7 @@ def publish_catalog(catalog, root, redirects):
     write(target / "alert-prices.json", alert_prices)
     write(target / "redirects.json", redirects)
 
-    slugs = sorted({row[0] for row in index} | sample_ids)
+    slugs = sorted(slugs)
     urls = "".join(f"<url><loc>https://inthenose.co/fragrance/{slug}</loc></url>" for slug in slugs)
     (root / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n',
@@ -99,9 +102,9 @@ def publish_catalog(catalog, root, redirects):
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
     sys.path.insert(0, str(root))
-    from sync_catalog import IDENTITY_ALIASES, normalize_listing_id
+    from sync_catalog import CATALOG_ALIASES, IDENTITY_ALIASES, normalize_listing_id
 
-    redirects = {}
+    redirects = {alias: target for alias, (target, _) in CATALOG_ALIASES["listings"].items()}
     for name in IDENTITY_ALIASES["creed"]:
         if "aventus" not in name:
             continue

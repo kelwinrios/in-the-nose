@@ -23,3 +23,5 @@ worker.mjs
 alerts-worker.mjs
 migrations
 .dev.vars*
+
+catalog_aliases.json
