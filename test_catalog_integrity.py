@@ -117,6 +117,19 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertEqual(set(sizes), {"90_retail", "90_tester", "50_retail"})
         self.assertEqual(set(sizes["90_retail"]["offers_by_store"]), {"A", "B"})
 
+    def test_tuxedo_collection_and_scent_labels_share_identity(self):
+        house = "Yves Saint Laurent"
+        canonical = "yves-saint-laurent-tuxedo-edp"
+        for title in (
+            "Yves Saint Laurent Tuxedo Sharp Patchouli Eau De Parfum Spray",
+            "Yves Saint Laurent Le Vestiaire Tuxedo Sharp Patchouli Eau de Parfum for Unisex",
+            "Tuxedo — Le Vestiaire Des Parfums Eau de Parfum",
+        ):
+            with self.subTest(title=title):
+                self.assertEqual(c.normalize_title(title, house)[1], canonical)
+        self.assertNotEqual(c.normalize_title("Tuxedo EDP", "Lord Milano")[1], canonical)
+        self.assertNotEqual(c.normalize_title("Tuxedo Extrait", house)[1], canonical)
+
     def test_percival_packaging_does_not_split_identity(self):
         house = "Parfums de Marly"
         canonical = "parfums-de-marly-percival-edp"

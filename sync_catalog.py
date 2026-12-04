@@ -620,6 +620,12 @@ def _legacy_normalize_title(raw_title: str, house: str = "", raw_vendor: str = "
 
 # Exact, house-scoped aliases only; never infer concentration for an unknown release.
 IDENTITY_ALIASES = {
+    "yves saint laurent": {
+        "tuxedo sharp patchouli edp": "Tuxedo EDP",
+        "le vestiaire tuxedo sharp patchouli edp": "Tuxedo EDP",
+        "le vestiaire des parfums tuxedo edp": "Tuxedo EDP",
+        "tuxedo le vestiaire des parfums edp": "Tuxedo EDP",
+    },
     "xerjoff": {
         "erba pura edp": "Erba Pura",
         "erba pura v edp": "Erba Pura",
