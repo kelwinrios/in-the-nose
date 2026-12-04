@@ -1037,6 +1037,19 @@
     function safeHttpsUrl(value) {
       try { const u = new URL(String(value)); return u.protocol === "https:" ? u.href : "#"; } catch (_) { return "#"; }
     }
+    function storeOfferUrl(offer) {
+      const store = safeHttpsUrl(offer.url);
+      const product = safeHttpsUrl(offer.productUrl);
+      if (product === "#") return store;
+      if (store === "#") return product;
+      const storeLink = new URL(store);
+      const productLink = new URL(product);
+      const matchesProduct = storeLink.hostname.replace(/^www\./, "") === productLink.hostname.replace(/^www\./, "") &&
+        storeLink.pathname.replace(/\/$/, "") === productLink.pathname.replace(/\/$/, "") &&
+        [...productLink.searchParams].every(([key, value]) => storeLink.searchParams.get(key) === value);
+      return matchesProduct ? store : product;
+    }
+
     function escapeHTML(value) {
       return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     }
@@ -1921,20 +1934,21 @@
 
       document.getElementById("modalOffersList").innerHTML = m.offers.map((offer, i) => {
         const ppml = (offer.price / (sz.ml || 100)).toFixed(2);
+        const destination = storeOfferUrl(offer);
+        const tracked = offer.isAffiliate && destination === safeHttpsUrl(offer.url);
         return `
           <div class="rounded-xl p-3 border ${i === 0 ? "bg-hunter-50/75 border-hunter-700/40" : "bg-parchment-100/75 border-parchment-300/80"} flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
                 ${i === 0 && !offer.stale ? `<span class="px-1.5 py-0.5 rounded bg-hunter-700 text-parchment-50 text-[11px] font-bold uppercase">Lowest</span>` : ""}
                 <span class="text-sm font-bold text-espresso-900">${offer.store}${offer.stale ? " · Last-known (stale)" : ""}</span>
-                ${offer.isAffiliate ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
+                ${tracked ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
               </div>
               <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span></div>
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
-              ${offer.productUrl && offer.productUrl !== offer.url ? `<a href="${escapeHTML(safeHttpsUrl(offer.productUrl))}" target="_blank" rel="noopener noreferrer" class="text-xs underline">Exact product</a>` : ""}
-              <a href="${escapeHTML(safeHttpsUrl(offer.url))}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
+              <a href="${escapeHTML(destination)}" target="_blank" rel="${tracked ? "sponsored " : ""}noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
                 Go to Store
               </a>
             </div>
