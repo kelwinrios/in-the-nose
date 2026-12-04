@@ -979,6 +979,15 @@
     }
 
     const LEGACY_BOTTLE_IDENTITIES = [
+      { id: "creed-aventus", name: "Aventus",
+        aliases: new Set(["creed-aventus-edp", "creed-aventus-edp-men", "creed-aventus-official"]) },
+      { id: "creed-absolu-aventus", name: "Absolu Aventus",
+        aliases: new Set(["creed-absolu-aventus-edp", "creed-absolu-aventus-edp-men", "creed-aventus-absolu", "creed-aventus-absolu-edp", "creed-aventus-absolu-edp-men"]) },
+      { id: "creed-aventus-cologne", name: "Aventus Cologne",
+        aliases: new Set(["creed-aventus-cologne-edp", "creed-aventus-cologne-edp-men", "creed-aventus-cologne-edition", "creed-aventus-cologne-edition-edp"]) },
+      { id: "creed-aventus-for-her", name: "Aventus For Her",
+        aliases: new Set(["creed-aventus-edp-w", "creed-aventus-for-her-edp", "creed-aventus-for-her-edp-for-her", "creed-aventus-for-her-edp-women"]) },
+
       {
         id: "creed-iris-debonair-edp",
         name: "Iris Debonair EDP",
@@ -1021,7 +1030,6 @@
       if (typeof id !== "string") return id;
       const legacy = LEGACY_BOTTLE_IDENTITIES.find(group => group.aliases.has(id));
       if (legacy) return legacy.id;
-      if (id === "creed-aventus-for-her-edp-for-her") return "creed-aventus-for-her";
       return id
         .replace(/-(?:new-in(?:-sealed-box|-retail(?:-box)?|-box)?|new-w(?:ith)?-cap)$/, "")
         .replace(/-(edp|edt|edc|extrait|parfum)-(for-(?:her|him))$/, "-$2-$1");

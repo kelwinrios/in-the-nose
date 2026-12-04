@@ -111,7 +111,8 @@ function readPriceAlerts() {
   try {
     const parsed = JSON.parse(localStorage.getItem(alertStorageKey) || "[]");
     return Array.isArray(parsed) ? parsed.filter(alert => alert && typeof alert.id === "string" &&
-      typeof alert.size === "string" && Number.isFinite(alert.target) && alert.target > 0) : [];
+      typeof alert.size === "string" && Number.isFinite(alert.target) && alert.target > 0)
+      .map(alert => ({ ...alert, id: normalizeCatalogListingId(alert.id) })) : [];
   } catch { return []; }
 }
 

@@ -1,6 +1,7 @@
 """Build the search catalog and on-demand fragrance data from the synced snapshot."""
 import json
 import re
+import sys
 from pathlib import Path
 
 
@@ -33,7 +34,7 @@ def audience_labels(name, offers):
     return evidence
 
 
-def publish_catalog(catalog, root):
+def publish_catalog(catalog, root, redirects):
     target = root / "shopping"
     target.mkdir(exist_ok=True)
     detail = {f"{index:02x}": {} for index in range(64)}
@@ -77,7 +78,15 @@ def publish_catalog(catalog, root):
         "audiences": {slug: sorted(labels) for slug, labels in audiences.items() if labels},
     })
 
+    aliases_by_slug = {}
+    for alias, slug in redirects.items():
+        aliases_by_slug.setdefault(slug, []).append(alias)
+    for key, price in list(alert_prices.items()):
+        slug, size = key.rsplit(":", 1)
+        for alias in aliases_by_slug.get(slug, []):
+            alert_prices[f"{alias}:{size}"] = price
     write(target / "alert-prices.json", alert_prices)
+    write(target / "redirects.json", redirects)
 
     slugs = sorted({row[0] for row in index} | sample_ids)
     urls = "".join(f"<url><loc>https://inthenose.co/fragrance/{slug}</loc></url>" for slug in slugs)
@@ -89,4 +98,16 @@ def publish_catalog(catalog, root):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
-    publish_catalog(json.loads((root / "catalog.json").read_text(encoding="utf-8")), root)
+    sys.path.insert(0, str(root))
+    from sync_catalog import IDENTITY_ALIASES, normalize_listing_id
+
+    redirects = {}
+    for name in IDENTITY_ALIASES["creed"]:
+        if "aventus" not in name:
+            continue
+        slug = "creed-" + name.replace(" ", "-")
+        canonical = normalize_listing_id(slug)
+        if slug != canonical:
+            redirects[slug] = canonical
+    redirects["creed-aventus-for-her-edp-for-her"] = "creed-aventus-for-her"
+    publish_catalog(json.loads((root / "catalog.json").read_text(encoding="utf-8")), root, redirects)
