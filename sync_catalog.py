@@ -27,7 +27,7 @@ NOW = ""
 MIN_BOTTLE_ML = 30
 MAX_DECANT_ML = 15
 
-ALL_18_STORES = [
+ALL_VETTED_STORES = [
     "Aromatrail",
     "Olfactory Factory LLC",
     "HDYS Parfums",
@@ -46,6 +46,7 @@ ALL_18_STORES = [
     "MaxAroma",
     "Fragrance.com",
     "Maple Prime",
+    "Scent Syndicate",
 ]
 
 BOT_HEADERS = {
@@ -126,6 +127,16 @@ AFFILIATE_CONFIG = {
         "is_affiliate": True,
         "badge": "5% Off Link",
         "url_template": "https://mapleprime.com/collections/all?bg_ref=nyJjjTRgks&utm_source=Kelwin%20Rios&utm_medium=affiliate&utm_campaign=Maple%20Prime%20Affiliate%20Program",
+        "append_to_product": False,
+        "shopify": True,
+        "currency": "USD",
+    },
+    "scentsyndicate": {
+        "name": "Scent Syndicate",
+        "domain": "www.scentsyndicate.com",
+        "is_affiliate": False,
+        "badge": "Vetted",
+        "url_template": "https://www.scentsyndicate.com",
         "append_to_product": False,
         "shopify": True,
         "currency": "USD",
@@ -278,7 +289,7 @@ STORE_VENDOR_NAMES = {
     "fragflex", "perfumeonline", "aura fragrance", "venba fragrance",
     "fragrance nevaeh", "fragrancelord", "scentsangel", "jomashop",
     "fragranceshop", "the perfume spot", "maxaroma", "fragrance.com",
-    "ediscountperfumes", "maple prime", "fragrance house", "designer house",
+    "ediscountperfumes", "maple prime", "scent syndicate", "scent syndicate llc", "scentsyndicate", "fragrance house", "designer house",
     "default", "warehouse", "store", "perfume", "fragrance", "niche"
 }
 
@@ -1607,7 +1618,7 @@ def build_catalog():
             target = key.replace("creed-aventus-for-her-edp-for-her:", "creed-aventus-for-her:", 1)
             history.setdefault(target, dict(history[key]))
     final_fragrances = []
-    store_offer_counts = {s: 0 for s in ALL_18_STORES}
+    store_offer_counts = {s: 0 for s in ALL_VETTED_STORES}
 
     for slug, frag in grouped_bottles.items():
         sizes_list = []
@@ -1721,13 +1732,13 @@ def build_catalog():
     for f in final_fragrances:
         if f["house"].lower() == "creed" and "aventus" in f["name"].lower(): print("[Aventus audit]", f["name"], [(z["label"], [o["store"] for o in z["offers"]]) for z in f["sizes"]])
 
-    print("\n=== STORE COVERAGE REPORT (18 vetted stores) ===")
-    sample_counts = {st: sum(o["store"] == st for d in final_decants for o in d["options"]) for st in ALL_18_STORES}
-    for st in ALL_18_STORES:
+    print(f"\n=== STORE COVERAGE REPORT ({len(ALL_VETTED_STORES)} vetted stores) ===")
+    sample_counts = {st: sum(o["store"] == st for d in final_decants for o in d["options"]) for st in ALL_VETTED_STORES}
+    for st in ALL_VETTED_STORES:
         cnt = store_offer_counts.get(st, 0)
         status = "OK" if cnt > 0 else "0 OFFERS"
         print(f"  - {st:<24}: {cnt:>5} bottle offers | {sample_counts[st]:>5} sample offers [{status}]")
-    print(f"Coverage: {sum(store_offer_counts.get(st, 0) > 0 for st in ALL_18_STORES)}/18 stores with full bottles")
+    print(f"Coverage: {sum(store_offer_counts.get(st, 0) > 0 for st in ALL_VETTED_STORES)}/{len(ALL_VETTED_STORES)} stores with full bottles")
     print(f"Saved {len(final_fragrances)} full bottles and {len(final_decants)} decants to {OUTPUT_FILE}")
 
 
