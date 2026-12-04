@@ -663,7 +663,10 @@ IDENTITY_ALIASES = {
         for prefix in ("", "emporio ")
         for suffix in ("edp", "edp for him", "for him edp")
     },
-    "creed": {"iris debonair": "Iris Debonair EDP", "aventus cologne edition":"Aventus Cologne", "aventus cologne edition edp":"Aventus Cologne", "aventus":"Aventus", "aventus edp":"Aventus", "aventus cologne":"Aventus Cologne", "aventus cologne edp":"Aventus Cologne", "aventus for her":"Aventus For Her", "aventus for her edp":"Aventus For Her", "aventus absolu":"Absolu Aventus", "absolu aventus":"Absolu Aventus", "aventus absolu edp":"Absolu Aventus", "absolu aventus edp":"Absolu Aventus"},
+    "creed": {"aventus edp men": "Aventus", "aventus official": "Aventus",
+              "absolu aventus edp men": "Absolu Aventus", "aventus absolu edp men": "Absolu Aventus",
+              "aventus cologne edp men": "Aventus Cologne", "aventus edp w": "Aventus For Her",
+              "aventus for her edp women": "Aventus For Her", "iris debonair": "Iris Debonair EDP", "aventus cologne edition":"Aventus Cologne", "aventus cologne edition edp":"Aventus Cologne", "aventus":"Aventus", "aventus edp":"Aventus", "aventus cologne":"Aventus Cologne", "aventus cologne edp":"Aventus Cologne", "aventus for her":"Aventus For Her", "aventus for her edp":"Aventus For Her", "aventus absolu":"Absolu Aventus", "absolu aventus":"Absolu Aventus", "aventus absolu edp":"Absolu Aventus", "absolu aventus edp":"Absolu Aventus"},
     "parfums de marly": {**{n.lower(): n+" EDP" for n in ("Layton", "Althair", "Pegasus", "Greenley", "Godolphin", "Herod", "Sedley", "Percival", "Haltane", "Carlisle", "Oajan")}, "layton edp in":"Layton EDP", "percival edp new in":"Percival EDP"},
     "tom ford": {"oud wood":"Oud Wood EDP", "oud wood edp":"Oud Wood EDP"},
     "dior": {"christian sauvage edt":"Sauvage EDT", "sauvage cologne christian edt":"Sauvage EDT", "sauvage christian edp edition":"Sauvage EDP", "sauvage cologne christian edp":"Sauvage EDP", "sauvage parfum parfum":"Sauvage Parfum", "sauvage parfum edition christian":"Sauvage Parfum", "christian sauvage eau forte":"Sauvage Eau Forte", "sauvage eau forte parfum":"Sauvage Eau Forte"},
@@ -706,6 +709,10 @@ def normalize_listing_name(name):
 
 
 def normalize_listing_id(product_id):
+    if product_id.startswith("creed-"):
+        alias = IDENTITY_ALIASES["creed"].get(product_id.removeprefix("creed-").replace("-", " "))
+        if alias:
+            return "creed-" + alias.lower().replace(" ", "-")
     if product_id == "creed-iris-debonair":
         return "creed-iris-debonair-edp"
     suffix = PACKAGING_SUFFIX.replace(" ", "-")

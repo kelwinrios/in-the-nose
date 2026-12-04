@@ -91,6 +91,11 @@ export default {
     const match = url.pathname.match(/^\/fragrance\/([a-z0-9-]{1,160})\/?$/);
     if (!match) return env.ASSETS.fetch(request);
     const slug = match[1];
+    if (slug.startsWith("creed-") && slug.includes("aventus")) {
+      const redirects = await env.ASSETS.fetch(new URL("/shopping/redirects.json", url));
+      const canonical = redirects.ok ? (await redirects.json())[slug] : null;
+      if (canonical) return Response.redirect(new URL(`/fragrance/${canonical}${url.search}`, url), 301);
+    }
     const asset = await env.ASSETS.fetch(new URL(bucketPath(slug), url));
     if (!asset.ok) return new Response("Fragrance unavailable. Please try again.", { status: 503 });
     const data = (await asset.json()).records[slug];

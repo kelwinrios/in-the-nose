@@ -241,6 +241,20 @@ class CatalogIntegrity(unittest.TestCase):
         item["promotext_data_info"]["promotext_platform"] = "app"
         self.assertNotIn("coupon", c.ingest_jomashop_items([item])[0][0]["offer"])
 
+    def test_creed_aventus_variants_keep_distinct_canonical_ids(self):
+        cases = {
+            "Creed Aventus EDP Men": "creed-aventus",
+            "Creed Aventus Official Sample": "creed-aventus",
+            "Creed Absolu Aventus EDP Men": "creed-absolu-aventus",
+            "Creed Aventus Cologne EDP Men": "creed-aventus-cologne",
+            "Creed Aventus For Her Eau De Parfum": "creed-aventus-for-her",
+            "Aventus / Creed EDP Spray 1.0 oz (30 ml) (w)": "creed-aventus-for-her",
+            "Creed Aventus Cologne Extrait": "creed-aventus-cologne-extrait",
+        }
+        for title, expected in cases.items():
+            with self.subTest(title=title):
+                self.assertEqual(c.normalize_title(title, "Creed", "Creed")[1], expected)
+
     def test_quarantine_history(self):
         key = "xerjoff-erba-pura:100_retail"
         good = "xerjoff-erba-pura:100_tester"
