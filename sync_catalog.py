@@ -1688,7 +1688,10 @@ def ingest_beautyliv_product(html, url, cfg, bottles, decants):
             "price": size.get("data-price"), "compare_at_price": size.get("data-oldprice"),
         })
     photo = page.meta.get("og:image")
-    product = {"title": info["item_name"], "vendor": info["item_brand"],
+    title = info["item_name"]
+    if url.endswith("/creed-aventus-eau-de-parfum-women") and info["item_brand"].casefold() == "creed":
+        title = "Aventus For Her Eau de Parfum"
+    product = {"title": title, "vendor": info["item_brand"],
                "handle": url.rsplit("/", 1)[-1], "images": [photo] if photo else [], "variants": variants}
     new_bottles, new_decants = [], []
     _ingest_shopify_product(product, {**cfg, "is_affiliate": False, "badge": "Store"}, 1, new_bottles, new_decants)
