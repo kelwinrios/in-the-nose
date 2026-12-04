@@ -57,6 +57,9 @@ ALL_VETTED_STORES = [
     "Maple Prime",
     "Scent Syndicate",
     "Lugxery",
+    "BeautyLIV",
+    "Twisted Lily",
+    "Arvella Fragrance",
     "Sensa Beauty",
     "Nose Paris",
 ]
@@ -164,6 +167,26 @@ AFFILIATE_CONFIG = {
         "shopify": True,
         "currency": "USD",
     },
+    "twistedlily": {
+        "name": "Twisted Lily",
+        "domain": "twistedlily.com",
+        "is_affiliate": False,
+        "badge": "Store",
+        "url_template": "https://twistedlily.com",
+        "append_to_product": False,
+        "shopify": True,
+        "currency": "USD",
+    },
+    "arvellafragrance": {
+        "name": "Arvella Fragrance",
+        "domain": "arvellafragrance.com",
+        "is_affiliate": False,
+        "badge": "Store",
+        "url_template": "https://arvellafragrance.com",
+        "append_to_product": False,
+        "shopify": True,
+        "currency": "USD",
+    },
     "lugxery": {
         "name": "Lugxery",
         "domain": "lugxery.com",
@@ -236,6 +259,11 @@ FEED_ONLY_STORES = [
 ]
 
 PUBLIC_STORES = [
+    {"name": "BeautyLIV", "domain": "www.beautyliv.com",
+     "default_url": "https://www.beautyliv.com", "url_include": ("/product/",),
+     "sitemaps": ["https://www.beautyliv.com/sitemap.xml"], "product_limit": 150,
+     "discovery_paths": ("/fragrance", "/niche")},
+
     {"name": "Venba Fragrance", "domain": "www.venbafragrance.com",
      "default_url": "https://www.venbafragrance.com",
      "sitemaps": ["https://www.venbafragrance.com/sitemap.xml"],
@@ -1525,10 +1553,13 @@ class StoreHTML(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.links, self.scripts, self.meta = [], [], {}
         self.product_links, self.next_page, self.configs = [], None, []
+        self.size_choices = []
         self.active = False
         self.feed(source)
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "span" and "size-btn" in a.get("class", "").split() and a.get("data-product-id"):
+            self.size_choices.append(a)
         if tag == "a" and a.get("href"):
             self.links.append(a["href"])
             if "product-item-link" in a.get("class", "").split():
@@ -1623,6 +1654,51 @@ def ingest_public_shopify_product(html, url, cfg, bottles, decants):
             return
 
 
+def ingest_beautyliv_product(html, url, cfg, bottles, decants):
+    page = StoreHTML(html)
+    if page.meta.get("og:type") != "product" or page.meta.get("product:price:currency") != "USD":
+        return
+    active_ids = {size["data-product-id"] for size in page.size_choices if "active" in size.get("class", "").split()}
+    info = None
+    for block in page.configs:
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        if isinstance(data, list):
+            info = next((item for item in data if isinstance(item, dict)
+                         and str(item.get("item_id")) in active_ids and item.get("item_category") == "FRAGRANCE"), None)
+            if info:
+                break
+    if not info or not info.get("item_name") or not info.get("item_brand"):
+        return
+    variants, destinations = [], {}
+    for size in page.size_choices:
+        handle = size.get("data-product-link") or ""
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", handle):
+            continue
+        try:
+            available = int(size.get("data-stock", "0")) > 0
+        except ValueError:
+            continue
+        variant_id = size["data-product-id"]
+        destinations[variant_id] = cfg["default_url"] + "/product/" + handle
+        variants.append({
+            "id": variant_id, "title": size.get("data-size", ""), "available": available,
+            "price": size.get("data-price"), "compare_at_price": size.get("data-oldprice"),
+        })
+    photo = page.meta.get("og:image")
+    product = {"title": info["item_name"], "vendor": info["item_brand"],
+               "handle": url.rsplit("/", 1)[-1], "images": [photo] if photo else [], "variants": variants}
+    new_bottles, new_decants = [], []
+    _ingest_shopify_product(product, {**cfg, "is_affiliate": False, "badge": "Store"}, 1, new_bottles, new_decants)
+    for offer in [b["offer"] for b in new_bottles] + [d["option"] for d in new_decants]:
+        target = destinations[offer["sourceKey"].split(":", 1)[1]]
+        offer.update(url=target, productUrl=target)
+    bottles.extend(new_bottles)
+    decants.extend(new_decants)
+
+
 def scrape_public_store(cfg):
     bottles, decants = [], []
     base = cfg["default_url"]
@@ -1665,8 +1741,8 @@ def scrape_public_store(cfg):
         except Exception as exc: print(f"[{cfg['name']}] sitemap {u}: {exc}")
     # Public navigation and search pages supplement sitemap discovery.
     seeds = [] if cfg.get("shopify_product_pages") or cfg.get("product_sitemaps_only") else [
-        base, base + "/collections/all", base + "/search?q=creed",
-        base + "/search.php?search_query=creed", base + "/search?query=aventus",
+        base + path for path in cfg.get("discovery_paths", ("", "/collections/all", "/search?q=creed",
+                                                           "/search.php?search_query=creed", "/search?query=aventus"))
     ]
     for u in seeds:
         if not allowed(u): continue
@@ -1693,6 +1769,10 @@ def scrape_public_store(cfg):
         if not allowed(u): continue
         try:
             html = read(u)
+            if cfg["name"] == "BeautyLIV":
+                ingest_beautyliv_product(html, u, cfg, bottles, decants)
+                time.sleep(.25)
+                continue
             if cfg.get("shopify_product_pages"):
                 ingest_public_shopify_product(html, u, cfg, bottles, decants)
                 time.sleep(.5)
