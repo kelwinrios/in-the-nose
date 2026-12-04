@@ -50,6 +50,7 @@ ALL_VETTED_STORES = [
     "Fragrance.com",
     "Maple Prime",
     "Scent Syndicate",
+    "Lugxery",
 ]
 
 BOT_HEADERS = {
@@ -140,6 +141,16 @@ AFFILIATE_CONFIG = {
         "is_affiliate": False,
         "badge": "Vetted",
         "url_template": "https://www.scentsyndicate.com",
+        "append_to_product": False,
+        "shopify": True,
+        "currency": "USD",
+    },
+    "lugxery": {
+        "name": "Lugxery",
+        "domain": "lugxery.com",
+        "is_affiliate": False,
+        "badge": "Store",
+        "url_template": "https://lugxery.com",
         "append_to_product": False,
         "shopify": True,
         "currency": "USD",
