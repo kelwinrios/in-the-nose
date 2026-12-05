@@ -13,15 +13,19 @@ function bottleSizeKey(size) {
   return `${size.ml}-${size.isTester ? "tester" : "retail"}`;
 }
 
-function eligibleJomashopCoupon(offer) {
+function recordedJomashopCoupon(offer) {
   const coupon = offer.coupon;
-  return offer.store === "Jomashop" && !offer.stale && Number.isFinite(coupon?.price) &&
+  return offer.store === "Jomashop" && Number.isFinite(coupon?.price) &&
     coupon.price > 0 && coupon.price <= offer.price && typeof coupon.code === "string" &&
     /^[A-Z0-9_-]{2,32}$/.test(coupon.code) ? coupon : null;
 }
 
+function eligibleJomashopCoupon(offer) {
+  return offer.stale ? null : recordedJomashopCoupon(offer);
+}
+
 function offerPrice(offer) {
-  return eligibleJomashopCoupon(offer)?.price ?? offer.price;
+  return recordedJomashopCoupon(offer)?.price ?? offer.price;
 }
 
 function compareOfferPrices(a, b) {
@@ -29,8 +33,8 @@ function compareOfferPrices(a, b) {
 }
 
 function jomashopCouponLabel(offer) {
-  const coupon = eligibleJomashopCoupon(offer);
-  return coupon ? `<span class="block mt-1 text-xs font-bold text-hunter-700">After coupon <span class="font-mono">${coupon.code}</span></span>` : "";
+  const coupon = recordedJomashopCoupon(offer);
+  return coupon ? `<span class="block mt-1 text-xs font-bold text-hunter-700">${offer.stale ? "Last known after coupon" : "After coupon"} <span class="font-mono">${coupon.code}</span></span>` : "";
 }
 
 function checkedLabel(offer) {

@@ -241,6 +241,11 @@ class CatalogIntegrity(unittest.TestCase):
         item["promotext_data_info"]["promotext_platform"] = "app"
         self.assertNotIn("coupon", c.ingest_jomashop_items([item])[0][0]["offer"])
 
+    def test_rejects_hair_care_without_blocking_perfume_houses(self):
+        self.assertTrue(c.unsupported_format("T-Lab Coco Therapy Duo Mask 300ml Hair Care"))
+        self.assertTrue(c.unsupported_format("Deep Conditioning Hair-Masque"))
+        self.assertFalse(c.unsupported_format("Masque Milano Mandala Eau de Parfum"))
+
     def test_sensa_aventus_for_her_resolves_to_creed(self):
         title = "Aventus EDP For Women"
         house = c.resolve_house("Sensa Beauty", title)
