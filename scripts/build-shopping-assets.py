@@ -34,6 +34,17 @@ def audience_labels(name, offers):
     return evidence
 
 
+def comparison_price(offer):
+    price = offer["price"]
+    coupon = offer.get("coupon")
+    if offer["store"] == "Jomashop" and not offer.get("stale") and isinstance(coupon, dict):
+        code, coupon_price = coupon.get("code"), coupon.get("price")
+        if (isinstance(code, str) and re.fullmatch(r"[A-Z0-9_-]{2,32}", code)
+                and type(coupon_price) in (int, float) and 0 < coupon_price <= price):
+            return coupon_price
+    return price
+
+
 def publish_catalog(catalog, root, redirects):
     target = root / "shopping"
     target.mkdir(exist_ok=True)
@@ -54,7 +65,7 @@ def publish_catalog(catalog, root, redirects):
         audiences.setdefault(slug, set()).update(audience_labels(fragrance["name"], offers))
         detail[bucket(slug)].setdefault(slug, {})["bottle"] = fragrance
         for size in fragrance["sizes"]:
-            fresh = [offer["price"] for offer in size["offers"] if not offer.get("stale")]
+            fresh = [comparison_price(offer) for offer in size["offers"] if not offer.get("stale")]
             if fresh:
                 condition = "tester" if size["isTester"] else "retail"
                 alert_prices[f'{slug}:{size["ml"]:g}-{condition}'] = min(fresh)
