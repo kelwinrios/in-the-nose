@@ -201,6 +201,7 @@ async function saveTargetPrice(event) {
     status.textContent = "This browser could not save the target.";
     return;
   }
+  window.trackSiteEvent?.("price_alert_saved", { fragrance_id: id, bottle_size: size });
   watchlist.add(id);
   try { localStorage.setItem("itn_watchlist", JSON.stringify([...watchlist])); } catch {}
   updateWatchlistBadge();
