@@ -241,6 +241,14 @@ class CatalogIntegrity(unittest.TestCase):
         item["promotext_data_info"]["promotext_platform"] = "app"
         self.assertNotIn("coupon", c.ingest_jomashop_items([item])[0][0]["offer"])
 
+    def test_sensa_aventus_for_her_resolves_to_creed(self):
+        title = "Aventus EDP For Women"
+        house = c.resolve_house("Sensa Beauty", title)
+        self.assertEqual(house, "Creed")
+        self.assertEqual(c.normalize_title(title, house, "Sensa Beauty")[1], "creed-aventus-for-her")
+        self.assertEqual(c.identity("Sensa Beauty", "Aventus For Her EDP"),
+                         ("Creed", "Aventus For Her", "creed-aventus-for-her"))
+
     def test_creed_aventus_variants_keep_distinct_canonical_ids(self):
         cases = {
             "Creed Aventus EDP Men": "creed-aventus",

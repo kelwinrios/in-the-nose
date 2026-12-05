@@ -353,7 +353,7 @@ HIGH_END_BRANDS = {
 
 STORE_VENDOR_NAMES = {
     "aromatrail", "olfactory factory", "olfactory factory llc", "hdys parfums",
-    "fragflex", "perfumeonline", "aura fragrance", "venba fragrance",
+    "fragflex", "perfumeonline", "aura fragrance", "venba fragrance", "sensa beauty",
     "fragrance nevaeh", "fragrancelord", "scentsangel", "jomashop",
     "fragranceshop", "the perfume spot", "maxaroma", "fragrance.com",
     "ediscountperfumes", "maple prime", "scent syndicate", "scent syndicate llc", "scentsyndicate", "fragrance house", "designer house",
@@ -762,6 +762,8 @@ def normalize_listing_id(product_id):
 
 
 def identity(house, name):
+    if house.casefold() == "sensa beauty" and re.fullmatch(r"aventus (?:for her edp|edp for her)", name, re.I):
+        house = "Creed"
     # Only collapse repeated descriptors, not distinct gendered releases.
     for gender in ("Her", "Him"):
         pattern = rf"\bFor {gender}\b"
