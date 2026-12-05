@@ -1,6 +1,6 @@
 (() => {
   // Set to the Measurement ID of the inthenose.co GA4 web stream.
-  const measurementId = "";
+  const measurementId = "G-NJYL761909";
   if (location.hostname !== "inthenose.co" || !/^G-[A-Z0-9]+$/.test(measurementId)) return;
 
   window.dataLayer = window.dataLayer || [];
