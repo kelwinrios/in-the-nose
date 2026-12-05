@@ -1119,7 +1119,7 @@
         try { if (BLOCKED_VARIANTS.has(new URL(o.productUrl || o.url).searchParams.get("variant"))) return false; } catch (_) {}
       }
       const format = [o.rawTitle, o.rawVariant, o.productType].filter(Boolean).join(" ");
-      return !/\b(?:deo(?:dorant)?|anti[- ]?perspirant|hair\s*(?:spray|perfume|fragrance|mist)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|gift set|sample set)\b/i.test(format);
+      return !/\b(?:deo(?:dorant)?|anti[- ]?perspirant|hair[-\s]*(?:spray|perfume|fragrance|mist|care|mask|masque)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|gift set|sample set)\b/i.test(format);
     }
     function sanitizeFragrances(list) {
       const cleaned = list

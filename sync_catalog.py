@@ -611,7 +611,7 @@ def resolve_variant_size_ml(title: str, var_title: str = "", price: float = 0.0)
 
 
 def unsupported_format(text):
-    return bool(re.search(r"\b(?:deo(?:dorant)?(?:\s*[- ]?\s*(?:spray|stick|roll[- ]?on))?|anti[- ]?perspirant|hair\s*(?:spray|perfume|fragrance|mist)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|body oil|oil body|gift set|discovery set|sample set|pack of carded samples|multi[- ]pack)\b|\b\d+\s*(?:pcs?|pieces?)\b|\b\d+\s*[x×]\s*\d+(?:\.\d+)?\s*ml\b|\b\d+(?:\.\d+)?\s*ml\s*[x×]\s*\d+\b", text, re.I))
+    return bool(re.search(r"\b(?:deo(?:dorant)?(?:\s*[- ]?\s*(?:spray|stick|roll[- ]?on))?|anti[- ]?perspirant|hair[-\s]*(?:spray|perfume|fragrance|mist|care|mask|masque)|body\s*(?:spray|mist|perfume|fragrance|lotion|cream|wash)|after[- ]?shave|shower\s*gel|perfume oil|fragrance oil|body oil|oil body|gift set|discovery set|sample set|pack of carded samples|multi[- ]pack)\b|\b\d+\s*(?:pcs?|pieces?)\b|\b\d+\s*[x×]\s*\d+(?:\.\d+)?\s*ml\b|\b\d+(?:\.\d+)?\s*ml\s*[x×]\s*\d+\b", text, re.I))
 
 
 def is_valid_full_bottle(title: str, var_title: str, size_ml: int, price: float, tier: str) -> bool:
