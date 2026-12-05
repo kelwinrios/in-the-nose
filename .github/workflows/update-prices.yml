@@ -1,7 +1,8 @@
 name: Auto-Sync Fragrance Catalog & Prices
 on:
   schedule:
-    - cron: '15 * * * *'
+    # Retry later in the hour if GitHub skips a scheduled event.
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,9 +18,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Validate Python
-        run: python -m py_compile sync_catalog.py
+      - name: Check catalog freshness
+        id: freshness
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          git fetch origin main
+          git checkout --detach origin/main
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timedelta, timezone
+
+          with open("shopping/index.json", encoding="utf-8") as file:
+              updated_at = datetime.fromisoformat(json.load(file)["updatedAt"])
+          recent = datetime.now(timezone.utc) - updated_at < timedelta(minutes=20)
+          run_sync = os.environ["EVENT_NAME"] != "schedule" or not recent
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"run_sync={str(run_sync).lower()}", file=output)
+          PY
       - name: Sync catalog
+        if: steps.freshness.outputs.run_sync == 'true'
         env:
           PYTHONUNBUFFERED: '1'
           PUBLIC_PRODUCT_LIMIT: '500'
@@ -36,13 +55,16 @@ jobs:
           VENBA_FEED_URL: ${{ secrets.VENBA_FEED_URL }}
         run: python -u sync_catalog.py
       - name: Build shopping assets
+        if: steps.freshness.outputs.run_sync == 'true'
         run: python scripts/build-shopping-assets.py
       - name: Validate output
+        if: steps.freshness.outputs.run_sync == 'true'
         run: |
           for file in catalog.json price_history.json product_identities.json bottles.json bottles-more.json decants.json; do
             python -m json.tool "$file" > /dev/null
           done
       - name: Check Cloudflare asset sizes
+        if: steps.freshness.outputs.run_sync == 'true'
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -54,11 +76,14 @@ jobs:
                   raise SystemExit(f"{name} is {size:,} bytes, above Cloudflare's {max_bytes:,}-byte asset limit")
           PY
       - name: Commit catalog
+        if: steps.freshness.outputs.run_sync == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add catalog.json price_history.json product_identities.json bottles.json bottles-more.json decants.json shopping sitemap.xml
           if ! git diff --staged --quiet; then
             git commit -m 'chore: sync fragrance catalog v5'
-            git push
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
           fi
