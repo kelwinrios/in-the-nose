@@ -56,10 +56,11 @@ function renderPage(requestUrl, data, slug) {
       ? `<small>$${coupon.price.toFixed(2)} after coupon ${escape(coupon.code)}</small>` : "";
     return `<li><div><strong>${escape(offer.store)}</strong><small>${offer.stale ? "Last-known price · " : ""}${Number.isFinite(checked) ? `Checked ${escape(new Date(checked).toISOString().slice(0, 16).replace("T", " "))} UTC` : "Check time unavailable"}</small></div>
       <b>${Number.isFinite(offer.priceEur) ? "≈ " : ""}$${Number(offer.price).toFixed(2)}${Number.isFinite(offer.priceEur) ? ` <small>€${offer.priceEur.toFixed(2)}</small>` : ""}${discount}</b>
-      ${destination ? `<a class="buy" href="${escape(destination)}" rel="noopener noreferrer${offer.isAffiliate && destination === offer.url ? " sponsored" : ""}">Go to Store</a>` : ""}</li>`;
+      ${destination ? `<a class="buy" data-analytics-retailer="${escape(offer.store)}" data-analytics-section="fragrance_page" href="${escape(destination)}" rel="noopener noreferrer${offer.isAffiliate && destination === offer.url ? " sponsored" : ""}">Go to Store</a>` : ""}</li>`;
   }).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>${escape(title)} | In The Nose</title><meta name="description" content="${escape(description)}">
+    <script src="/analytics.js" defer></script>
     <link rel="canonical" href="${canonical}"><link rel="icon" href="/assets/in-the-nose-favicon.png">
     <meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
     <meta property="og:url" content="${canonical}">${image ? `<meta property="og:image" content="${escape(image)}">` : ""}

@@ -547,7 +547,7 @@
                 <div class="text-sm font-bold text-espresso-900">Jomashop <span class="text-xs text-brass-700">· Partner link</span></div>
                 <div class="text-xs text-espresso-700">See current price and availability at Jomashop</div>
               </div>
-              <a href="https://www.dpbolvw.net/click-101227765-17045057?url=https%3A%2F%2Fwww.jomashop.com%2Fcreed-mens-absolu-aventus-edp-spray-3-4-oz-fragrances-3508440004352.html" target="_blank" rel="sponsored noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
+              <a data-analytics-retailer="Jomashop" href="https://www.dpbolvw.net/click-101227765-17045057?url=https%3A%2F%2Fwww.jomashop.com%2Fcreed-mens-absolu-aventus-edp-spray-3-4-oz-fragrances-3508440004352.html" target="_blank" rel="sponsored noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
                 View at Jomashop
               </a>
             </div>
@@ -590,6 +590,7 @@
     </div>
   </div>
 
+  <script src="/analytics.js" defer></script>
   <script src="/shopping-tools.js"></script>
   <script>
     const MIN_BOTTLE_ML = 30;
@@ -1567,6 +1568,18 @@
       resetSearchLimitAndRender();
     }
 
+    const lastEmptySearch = new Map();
+
+    function trackEmptySearch(query, section, count) {
+      if (!query || count) {
+        lastEmptySearch.delete(section);
+        return;
+      }
+      if (lastEmptySearch.get(section) === query) return;
+      lastEmptySearch.set(section, query);
+      window.trackSiteEvent?.("search_no_results", { site_section: section });
+    }
+
     function renderSearchResults() {
       const audience = audienceFilter();
       const rawQ = document.getElementById("searchInput").value.trim();
@@ -1607,6 +1620,7 @@
       const grid = document.getElementById("searchResultsGrid");
       const loadWrap = document.getElementById("searchLoadMoreWrap");
 
+      if (fragrances.length) trackEmptySearch(q, activeMainTab, matches.length);
       if (!matches.length) {
         grid.innerHTML = `<div class="col-span-full rounded-xl bg-parchment-50 border border-parchment-300 p-6 text-center text-xs font-semibold text-espresso-800">No full-bottle matches for "${escapeHTML(rawQ)}".</div>`;
         loadWrap.classList.add("hidden");
@@ -1835,7 +1849,7 @@
             </div>
             ${jomashopCouponLabel(offer)}
           </div>
-          <a href="${escapeHTML(storeOfferUrl(offer))}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg bg-espresso-900 px-3 py-1.5 text-xs font-bold text-parchment-50 hover:bg-brass-600">Go to Store</a>
+          <a data-analytics-retailer="${escapeHTML(offer.store)}" data-analytics-section="decants" href="${escapeHTML(storeOfferUrl(offer))}" target="_blank" rel="noopener noreferrer" class="shrink-0 rounded-lg bg-espresso-900 px-3 py-1.5 text-xs font-bold text-parchment-50 hover:bg-brass-600">Go to Store</a>
         </div>
       `).join("");
     }
@@ -1883,6 +1897,7 @@
         rows.push({ item, bySize, activeSize, leadingOffer: bySize.get(activeSize)[0] });
       }
 
+      trackEmptySearch(tokens.join(" "), "decants", rows.length);
       rows.sort((a, b) => compare(a.leadingOffer, b.leadingOffer));
       const grid = document.getElementById("decantsGrid");
       const loadWrap = document.getElementById("decantsLoadMoreWrap");
@@ -2138,7 +2153,7 @@
             </div>
             <div class="flex items-center gap-3 ml-auto">
               <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
-              <a href="${escapeHTML(destination)}" target="_blank" rel="${tracked ? "sponsored " : ""}noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
+              <a data-analytics-retailer="${escapeHTML(offer.store)}" href="${escapeHTML(destination)}" target="_blank" rel="${tracked ? "sponsored " : ""}noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
                 Go to Store
               </a>
             </div>
