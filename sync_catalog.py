@@ -762,8 +762,8 @@ def normalize_listing_id(product_id):
 
 
 def identity(house, name):
-    if house.casefold() == "sensa beauty" and re.fullmatch(r"aventus (?:for her edp|edp for her)", name, re.I):
-        house = "Creed"
+    if house.casefold() == "sensa beauty" and re.fullmatch(r"aventus (?:for her edp|edp for her|cologne edp)", name, re.I):
+        house, name = "Creed", canonical_aventus(name)
     # Only collapse repeated descriptors, not distinct gendered releases.
     for gender in ("Her", "Him"):
         pattern = rf"\bFor {gender}\b"
