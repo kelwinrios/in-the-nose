@@ -92,7 +92,7 @@ async function fetchBottleDetails(id) {
   return result;
 }
 
-function openMatchingSamples(event, id, ml) {
+async function openMatchingSamples(event, id, ml) {
   event?.stopPropagation();
   closeDetailModal();
   requestedSampleId = id;
@@ -102,7 +102,11 @@ function openMatchingSamples(event, id, ml) {
   document.getElementById("decantHouseFilter").value = "all";
   document.getElementById("decantSizeFilter").value = "all";
   switchMainTab("decants");
-  document.getElementById("tab-decants").scrollIntoView({ block: "start" });
+  await ensureDecants();
+  if (activeMainTab !== "decants" || requestedSampleId !== id) return;
+  const match = document.querySelector(`[data-decant-id="${CSS.escape(id)}"] h3`);
+  match?.focus({ preventScroll: true });
+  (match || document.getElementById("tab-decants")).scrollIntoView({ block: "center" });
 }
 
 function openMatchingBottle(event, id) {

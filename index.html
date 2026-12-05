@@ -507,7 +507,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
-          <button id="modalSamplesBtn" type="button" onclick="openMatchingSamples(event, activeModalFragId)" class="underline">Try a Sample</button>
+          <button id="modalSamplesBtn" type="button" onclick="openMatchingSamples(event, activeModalFragId)" class="underline">View Samples &amp; Decants</button>
           <a id="modalShareLink" class="underline">Shareable fragrance page</a>
         </div>
         <div class="rounded-xl bg-parchment-100 border border-parchment-300 p-4">
@@ -1446,6 +1446,12 @@
       img.src = next;
     }
 
+    function renderSampleButton(id) {
+      return sampleIdentities.has(id)
+        ? `<button type="button" onclick="openMatchingSamples(event, '${escapeHTML(id)}')" class="rounded-lg border border-parchment-300 bg-parchment-50 px-3 py-1.5 text-xs font-bold text-hunter-700 hover:bg-parchment-100">View Samples &amp; Decants</button>`
+        : "";
+    }
+
     function buildBottleCardHTML(frag, index, scope = "all") {
       const activeIdx = selectedSizeIndex[frag.id] ?? 0;
       const sz = getActiveSizeObj(frag);
@@ -1529,7 +1535,7 @@
                 Compare
               </button>
             </div>
-            ${sampleIdentities.has(frag.id) ? `<button type="button" onclick="openMatchingSamples(event, '${frag.id}')" class="text-xs font-bold underline">Try a Sample</button>` : ""}
+            ${renderSampleButton(frag.id)}
           </div>
         </article>
       `;
@@ -1688,6 +1694,7 @@
       const feature = document.getElementById("featuredDeal");
       feature.hidden = !featured;
       feature.innerHTML = featured ? `
+        <div class="grid w-full max-w-xs justify-items-center gap-2">
         <button type="button" class="featured-bottle" onclick="openDetailModal('${featured.frag.id}', ${featured.idx})">
           ${renderCardPhoto(featured.frag.images, true)}
           <span class="block px-1.5 pb-1.5">
@@ -1697,6 +1704,8 @@
             ${jomashopCouponLabel(featured.best)}
           </span>
         </button>
+        ${renderSampleButton(featured.frag.id)}
+        </div>
       ` : "";
       if (!rankedDeals.length) {
         grid.innerHTML = `<div class="col-span-full text-sm text-espresso-800 py-4 text-center">${fragrances.length ? "No deals match this filter." : "Loading deals…"}</div>`;
@@ -1735,6 +1744,7 @@
               View
             </button>
           </div>
+          ${sampleIdentities.has(item.frag.id) ? `<div class="mt-2">${renderSampleButton(item.frag.id)}</div>` : ""}
         </div>
       `).join(""));
       renderedDealCount += next.length;
@@ -1916,7 +1926,7 @@
         <article data-decant-id="${escapeHTML(item.id)}" class="library-card rounded-xl p-4">
           ${renderCardPhoto(item.images, true)}
           <span class="text-[11px] font-bold uppercase tracking-wider text-brass-700">${escapeHTML(item.house)}</span>
-          <h3 class="font-serif text-2xl font-bold text-espresso-900">${escapeHTML(item.name)}</h3>
+          <h3 tabindex="-1" class="font-serif text-2xl font-bold text-espresso-900">${escapeHTML(item.name)}</h3>
           <div class="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Sample sizes">
             ${[...bySize.keys()].sort((a, b) => a - b).map(ml => `
               <button type="button" data-decant-size="${ml}" aria-pressed="${ml === activeSize}"
