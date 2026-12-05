@@ -254,6 +254,30 @@
       "acqua-di-parma-rosa-nobile-edp",
       "Rosa Nobile EDP"
     ],
+    "akro-awake": [
+      "akro-awake-edp",
+      "Awake EDP"
+    ],
+    "akro-bake": [
+      "akro-bake-edp",
+      "Bake EDP"
+    ],
+    "akro-breathe": [
+      "akro-breathe-edp",
+      "Breathe EDP"
+    ],
+    "akro-dark": [
+      "akro-dark-edp",
+      "Dark EDP"
+    ],
+    "akro-rise": [
+      "akro-rise-edp",
+      "Rise EDP"
+    ],
+    "akro-smile": [
+      "akro-smile-edp",
+      "Smile EDP"
+    ],
     "alfred-sung-hei-edt-m": [
       "alfred-sung-hei-edt",
       "Hei EDT"
@@ -341,6 +365,14 @@
     "atelier-des-ors-novae-vanilla": [
       "atelier-des-ors-novae-vanilla-edp",
       "Novae Vanilla EDP"
+    ],
+    "atelier-des-ors-riviera-drive": [
+      "atelier-des-ors-riviera-drive-edp",
+      "RIVIERA DRIVE EDP"
+    ],
+    "atelier-des-ors-villa-primerose": [
+      "atelier-des-ors-villa-primerose-edp",
+      "Villa Primerose EDP"
     ],
     "atkinsons-lavender-on-rocks-edp-u": [
       "atkinsons-lavender-on-rocks-edp",
@@ -482,6 +514,26 @@
       "bcbg-max-azria-bon-genre-for-her-edp",
       "Bon Genre For Her EDP"
     ],
+    "bdk-parfums-312-saint-honore": [
+      "bdk-parfums-312-saint-honore-edp",
+      "312 SAINT HONORE EDP"
+    ],
+    "bdk-parfums-citrus-riviera": [
+      "bdk-parfums-citrus-riviera-edp",
+      "CITRUS RIVIERA EDP"
+    ],
+    "bdk-parfums-creme-de-cuir": [
+      "bdk-parfums-creme-de-cuir-edp",
+      "CREME DE CUIR EDP"
+    ],
+    "bdk-parfums-vanille-caviar": [
+      "bdk-parfums-vanille-caviar-edp",
+      "VANILLE CAVIAR EDP"
+    ],
+    "bdk-parfums-vanille-leather": [
+      "bdk-parfums-vanille-leather-edp",
+      "VANILLE LEATHER EDP"
+    ],
     "benetton-cold-edt-m": [
       "benetton-cold-edt",
       "Cold EDT"
@@ -569,6 +621,34 @@
     "bond-no-9-sutton-place-edp-new": [
       "bond-no-9-sutton-place-edp",
       "Sutton Place EDP"
+    ],
+    "borntostandout-be-my-cookie": [
+      "borntostandout-be-my-cookie-edp",
+      "Be My Cookie EDP"
+    ],
+    "borntostandout-dirty-milk": [
+      "borntostandout-dirty-milk-edp",
+      "Dirty Milk EDP"
+    ],
+    "borntostandout-drunk-maple": [
+      "borntostandout-drunk-maple-edp",
+      "Drunk Maple EDP"
+    ],
+    "borntostandout-fig-porn": [
+      "borntostandout-fig-porn-edp",
+      "Fig Porn EDP"
+    ],
+    "borntostandout-filthy-musk": [
+      "borntostandout-filthy-musk-edp",
+      "Filthy Musk EDP"
+    ],
+    "borntostandout-fugazzi": [
+      "borntostandout-fugazzi-edp",
+      "Fugazzi EDP"
+    ],
+    "borntostandout-indecent-cherry": [
+      "borntostandout-indecent-cherry-edp",
+      "Indecent Cherry EDP"
     ],
     "boucheron-quatre-edt-m": [
       "boucheron-quatre-edt",
@@ -858,6 +938,14 @@
       "creed-bois-du-portugal-edp",
       "Bois Du Portugal EDP"
     ],
+    "creed-centaurus": [
+      "creed-centaurus-edp",
+      "Centaurus EDP"
+    ],
+    "creed-delphinus": [
+      "creed-delphinus-edp",
+      "Delphinus EDP"
+    ],
     "creed-green-irish-tweed-edp-m": [
       "creed-green-irish-tweed-edp",
       "Green Irish Tweed EDP"
@@ -882,6 +970,10 @@
       "creed-original-vetiver-edp",
       "Original Vetiver EDP"
     ],
+    "creed-oud-zarian": [
+      "creed-oud-zarian-edp",
+      "Oud Zarian EDP"
+    ],
     "creed-royal-oud-edp-u": [
       "creed-royal-oud-edp",
       "Royal Oud EDP"
@@ -890,9 +982,13 @@
       "creed-royal-princess-oud-edp",
       "Royal Princess Oud EDP"
     ],
+    "creed-silver-mountain-water": [
+      "creed-silver-mountain-water-edp",
+      "Silver Mountain Water EDP"
+    ],
     "creed-silver-mountain-water-official": [
-      "creed-silver-mountain-water",
-      "Silver Mountain Water"
+      "creed-silver-mountain-water-edp",
+      "Silver Mountain Water EDP"
     ],
     "creed-viking-cologne-edp-men": [
       "creed-viking-cologne-edp",
@@ -909,6 +1005,14 @@
     "d-orsay-a-c-ur-perdu-l-b-edp": [
       "d-orsay-a-cur-perdu-l-b-edp",
       "A C\u0153ur Perdu L B EDP"
+    ],
+    "d-s-durga-amber-kiso": [
+      "d-s-durga-amber-kiso-edp",
+      "Amber Kiso EDP"
+    ],
+    "d-s-durga-radio-bombay": [
+      "d-s-durga-radio-bombay-edp",
+      "Radio Bombay EDP"
     ],
     "daddy-yankee-dyamante-edp-w": [
       "daddy-yankee-dyamante-edp",
@@ -1222,6 +1326,50 @@
       "escada-magnetism-edp",
       "Magnetism EDP"
     ],
+    "escentric-molecules-escentric-01": [
+      "escentric-molecules-escentric-01-edt",
+      "Escentric 01 EDT"
+    ],
+    "escentric-molecules-escentric-03": [
+      "escentric-molecules-escentric-03-edt",
+      "Escentric 03 EDT"
+    ],
+    "escentric-molecules-escentric-04": [
+      "escentric-molecules-escentric-04-edt",
+      "Escentric 04 EDT"
+    ],
+    "escentric-molecules-molecule-03": [
+      "escentric-molecules-molecule-03-edt",
+      "Molecule 03 EDT"
+    ],
+    "escentric-molecules-molecule-05": [
+      "escentric-molecules-molecule-05-edt",
+      "Molecule 05 EDT"
+    ],
+    "essential-parfums-divine-vanille": [
+      "essential-parfums-divine-vanille-edp",
+      "Divine Vanille EDP"
+    ],
+    "essential-parfums-mon-vetiver": [
+      "essential-parfums-mon-vetiver-edp",
+      "Mon Vetiver EDP"
+    ],
+    "essential-parfums-neroli-botanica": [
+      "essential-parfums-neroli-botanica-edp",
+      "Neroli Botanica EDP"
+    ],
+    "essential-parfums-orange-x-santal": [
+      "essential-parfums-orange-x-santal-edp",
+      "Orange X Santal EDP"
+    ],
+    "essential-parfums-patchouli-mania": [
+      "essential-parfums-patchouli-mania-edp",
+      "Patchouli Mania EDP"
+    ],
+    "essential-parfums-rose-magnetic": [
+      "essential-parfums-rose-magnetic-edp",
+      "Rose Magnetic EDP"
+    ],
     "estee-lauder-knowing-edp-w": [
       "estee-lauder-knowing-edp",
       "Knowing EDP"
@@ -1238,9 +1386,89 @@
       "estee-lauder-spellbound-edp",
       "Spellbound EDP"
     ],
+    "etat-libre-d-orange-500-years": [
+      "etat-libre-d-orange-500-years-edp",
+      "500 Years EDP"
+    ],
+    "etat-libre-d-orange-above-waves": [
+      "etat-libre-d-orange-above-waves-edp",
+      "Above Waves EDP"
+    ],
+    "etat-libre-d-orange-clean-suede": [
+      "etat-libre-d-orange-clean-suede-edp",
+      "Clean Suede EDP"
+    ],
+    "etat-libre-d-orange-eau-de-protection": [
+      "etat-libre-d-orange-eau-de-protection-edp",
+      "Eau De Protection EDP"
+    ],
+    "etat-libre-d-orange-exit-king": [
+      "etat-libre-d-orange-exit-king-edp",
+      "Exit King EDP"
+    ],
+    "etat-libre-d-orange-experimentum-crucis": [
+      "etat-libre-d-orange-experimentum-crucis-edp",
+      "Experimentum Crucis EDP"
+    ],
+    "etat-libre-d-orange-fat-electrician": [
+      "etat-libre-d-orange-fat-electrician-edp",
+      "Fat Electrician EDP"
+    ],
+    "etat-libre-d-orange-frustration": [
+      "etat-libre-d-orange-frustration-edp",
+      "Frustration EDP"
+    ],
+    "etat-libre-d-orange-ghost-in-shell": [
+      "etat-libre-d-orange-ghost-in-shell-edp",
+      "Ghost In Shell EDP"
+    ],
+    "etat-libre-d-orange-hermann": [
+      "etat-libre-d-orange-hermann-edp",
+      "Hermann EDP"
+    ],
+    "etat-libre-d-orange-i-am-trash-les-fleurs-du-dechet": [
+      "etat-libre-d-orange-i-am-trash-les-fleurs-du-dechet-edp",
+      "I Am Trash Les Fleurs Du Dechet EDP"
+    ],
+    "etat-libre-d-orange-jasmin-et-cigarette": [
+      "etat-libre-d-orange-jasmin-et-cigarette-edp",
+      "Jasmin et Cigarette EDP"
+    ],
+    "etat-libre-d-orange-let-s-pretend": [
+      "etat-libre-d-orange-let-s-pretend-edp",
+      "Let s Pretend EDP"
+    ],
+    "etat-libre-d-orange-nostos": [
+      "etat-libre-d-orange-nostos-edp",
+      "Nostos EDP"
+    ],
     "etat-libre-d-orange-nostos-edp-new": [
       "etat-libre-d-orange-nostos-edp",
       "Nostos EDP"
+    ],
+    "etat-libre-d-orange-remarkable-people": [
+      "etat-libre-d-orange-remarkable-people-edp",
+      "Remarkable People EDP"
+    ],
+    "etat-libre-d-orange-she-was-an-anomaly": [
+      "etat-libre-d-orange-she-was-an-anomaly-edp",
+      "She Was An Anomaly EDP"
+    ],
+    "etat-libre-d-orange-sous-le-pont-mirabeau": [
+      "etat-libre-d-orange-sous-le-pont-mirabeau-edp",
+      "Sous Le Pont Mirabeau EDP"
+    ],
+    "etat-libre-d-orange-story-of-your-life": [
+      "etat-libre-d-orange-story-of-your-life-edp",
+      "Story of Your Life EDP"
+    ],
+    "etat-libre-d-orange-uruk-chronicles": [
+      "etat-libre-d-orange-uruk-chronicles-edp",
+      "Uruk Chronicles EDP"
+    ],
+    "etat-libre-d-orange-you-or-someone-like-you": [
+      "etat-libre-d-orange-you-or-someone-like-you-edp",
+      "You Or Someone Like You EDP"
     ],
     "eva-longoria-eva-edp-w": [
       "eva-longoria-eva-edp",
@@ -1285,6 +1513,38 @@
     "geoffrey-beene-grey-flannel-edt-m": [
       "geoffrey-beene-grey-flannel-edt",
       "Grey Flannel EDT"
+    ],
+    "giardini-di-toscana-almafolia": [
+      "giardini-di-toscana-almafolia-edp",
+      "ALMAFOLIA EDP"
+    ],
+    "giardini-di-toscana-blu-indaco": [
+      "giardini-di-toscana-blu-indaco-edp",
+      "BLU INDACO EDP"
+    ],
+    "giardini-di-toscana-blu-mare": [
+      "giardini-di-toscana-blu-mare-edp",
+      "Blu Mare EDP"
+    ],
+    "giardini-di-toscana-borabora": [
+      "giardini-di-toscana-borabora-edp",
+      "Borabora EDP"
+    ],
+    "giardini-di-toscana-celeste": [
+      "giardini-di-toscana-celeste-edp",
+      "CELESTE EDP"
+    ],
+    "giardini-di-toscana-ricordami": [
+      "giardini-di-toscana-ricordami-edp",
+      "RICORDAMI EDP"
+    ],
+    "giardini-di-toscana-shabby-chic": [
+      "giardini-di-toscana-shabby-chic-edp",
+      "SHABBY CHIC EDP"
+    ],
+    "giardini-di-toscana-verde-respiro": [
+      "giardini-di-toscana-verde-respiro-edp",
+      "VERDE RESPIRO EDP"
     ],
     "giorgio-armani-acqua-di-gio-absolu-edp-m": [
       "giorgio-armani-acqua-di-gio-absolu-edp",
@@ -1417,6 +1677,18 @@
     "gloria-vanderbilt-vanderbilt-edt-w": [
       "gloria-vanderbilt-vanderbilt-edt",
       "Vanderbilt EDT"
+    ],
+    "goldfield-banks-ingenious-ginger": [
+      "goldfield-banks-ingenious-ginger-edp",
+      "Ingenious Ginger EDP"
+    ],
+    "goldfield-banks-pacific-rock-flower": [
+      "goldfield-banks-pacific-rock-flower-edp",
+      "Pacific Rock Flower EDP"
+    ],
+    "goldfield-banks-rose-magnitude": [
+      "goldfield-banks-rose-magnitude-edp",
+      "Rose Magnitude EDP"
     ],
     "gres-cabotine-edt-w": [
       "gres-cabotine-edt",
@@ -1597,6 +1869,10 @@
     "iceberg-eau-de-wild-rose-edt-w": [
       "iceberg-eau-de-wild-rose-edt",
       "Eau De Wild Rose EDT"
+    ],
+    "initio-parfums-prives-oud-for-greatness": [
+      "initio-parfums-prives-oud-for-greatness-edp",
+      "Oud For Greatness EDP"
     ],
     "issey-miyake-intense-edt-m": [
       "issey-miyake-intense-edt",
@@ -1802,9 +2078,25 @@
       "juicy-couture-viva-la-juicy-rose-edp",
       "Viva La Juicy Rose EDP"
     ],
+    "juliette-has-a-gun-banana-rush": [
+      "juliette-has-a-gun-banana-rush-edp",
+      "Banana Rush EDP"
+    ],
+    "juliette-has-a-gun-ex-vetiver": [
+      "juliette-has-a-gun-ex-vetiver-edp",
+      "Ex Vetiver EDP"
+    ],
     "juliette-has-a-gun-ex-vetiver-edp-new": [
       "juliette-has-a-gun-ex-vetiver-edp",
       "Ex Vetiver EDP"
+    ],
+    "juliette-has-a-gun-juliette": [
+      "juliette-has-a-gun-juliette-edp",
+      "Juliette EDP"
+    ],
+    "juliette-has-a-gun-lady-vengeance": [
+      "juliette-has-a-gun-lady-vengeance-edp",
+      "Lady Vengeance EDP"
     ],
     "juliette-has-a-gun-lady-vengeance-edp-w": [
       "juliette-has-a-gun-lady-vengeance-edp",
@@ -1814,13 +2106,77 @@
       "juliette-has-a-gun-lili-fantasy-edp",
       "Lili Fantasy EDP"
     ],
+    "juliette-has-a-gun-liquid-illusion": [
+      "juliette-has-a-gun-liquid-illusion-edp",
+      "Liquid Illusion EDP"
+    ],
+    "juliette-has-a-gun-lust-for-sun": [
+      "juliette-has-a-gun-lust-for-sun-edp",
+      "Lust For Sun EDP"
+    ],
+    "juliette-has-a-gun-madeleine-imperiale": [
+      "juliette-has-a-gun-madeleine-imperiale-edp",
+      "Madeleine Imperiale EDP"
+    ],
+    "juliette-has-a-gun-miami-shake": [
+      "juliette-has-a-gun-miami-shake-edp",
+      "Miami Shake EDP"
+    ],
+    "juliette-has-a-gun-mmmm": [
+      "juliette-has-a-gun-mmmm-edp",
+      "MMMM EDP"
+    ],
+    "juliette-has-a-gun-moscow-mule": [
+      "juliette-has-a-gun-moscow-mule-edp",
+      "Moscow Mule EDP"
+    ],
+    "juliette-has-a-gun-musc-invisible": [
+      "juliette-has-a-gun-musc-invisible-edp",
+      "Musc invisible EDP"
+    ],
     "juliette-has-a-gun-musc-invisible-edp-w": [
       "juliette-has-a-gun-musc-invisible-edp",
       "Musc invisible EDP"
     ],
+    "juliette-has-a-gun-not-a-perfume": [
+      "juliette-has-a-gun-not-a-perfume-edp",
+      "Not a Perfume EDP"
+    ],
     "juliette-has-a-gun-not-a-perfume-edp-w": [
       "juliette-has-a-gun-not-a-perfume-edp",
       "Not a Perfume EDP"
+    ],
+    "juliette-has-a-gun-not-a-perfume-superdose": [
+      "juliette-has-a-gun-not-a-perfume-superdose-edp",
+      "Not a Perfume Superdose EDP"
+    ],
+    "juliette-has-a-gun-ode-to-dullness": [
+      "juliette-has-a-gun-ode-to-dullness-edp",
+      "Ode To Dullness EDP"
+    ],
+    "juliette-has-a-gun-oil-fiction": [
+      "juliette-has-a-gun-oil-fiction-edp",
+      "Oil Fiction EDP"
+    ],
+    "juliette-has-a-gun-pear-inc": [
+      "juliette-has-a-gun-pear-inc-edp",
+      "Pear Inc EDP"
+    ],
+    "juliette-has-a-gun-purple-trouble": [
+      "juliette-has-a-gun-purple-trouble-edp",
+      "Purple Trouble EDP"
+    ],
+    "juliette-has-a-gun-sunny-side-up": [
+      "juliette-has-a-gun-sunny-side-up-edp",
+      "Sunny Side Up EDP"
+    ],
+    "juliette-has-a-gun-vanilla-vibes": [
+      "juliette-has-a-gun-vanilla-vibes-edp",
+      "Vanilla Vibes EDP"
+    ],
+    "juliette-has-a-gun-white-spirit": [
+      "juliette-has-a-gun-white-spirit-edp",
+      "White Spirit EDP"
     ],
     "karl-lagerfeld-fleur-de-pivoine-for-her-edp-new": [
       "karl-lagerfeld-fleur-de-pivoine-edp",
@@ -2082,9 +2438,97 @@
       "l-t-piver-reve-d-or-cologne",
       "Reve D or Cologne"
     ],
+    "maison-crivelli-absinthe-boreale": [
+      "maison-crivelli-absinthe-boreale-edp",
+      "Absinthe Boreale EDP"
+    ],
+    "maison-crivelli-bois-datchai": [
+      "maison-crivelli-bois-datchai-edp",
+      "Bois Datchai EDP"
+    ],
+    "maison-crivelli-lys-solaberg": [
+      "maison-crivelli-lys-solaberg-edp",
+      "Lys Solaberg EDP"
+    ],
+    "maison-crivelli-neroli-nasimba": [
+      "maison-crivelli-neroli-nasimba-edp",
+      "Neroli Nasimba EDP"
+    ],
+    "maison-crivelli-papyrus-moleculaire": [
+      "maison-crivelli-papyrus-moleculaire-edp",
+      "Papyrus Moleculaire EDP"
+    ],
+    "maison-crivelli-rose-saltifolia": [
+      "maison-crivelli-rose-saltifolia-edp",
+      "Rose Saltifolia EDP"
+    ],
+    "maison-crivelli-santal-volcanique": [
+      "maison-crivelli-santal-volcanique-edp",
+      "Santal Volcanique EDP"
+    ],
+    "maison-francis-kurkdjian-724": [
+      "maison-francis-kurkdjian-724-edp",
+      "724 EDP"
+    ],
+    "maison-francis-kurkdjian-a-la-rose": [
+      "maison-francis-kurkdjian-a-la-rose-edp",
+      "A la rose EDP"
+    ],
+    "maison-francis-kurkdjian-amyris-homme": [
+      "maison-francis-kurkdjian-amyris-homme-edt",
+      "Amyris Homme EDT"
+    ],
+    "maison-francis-kurkdjian-apom": [
+      "maison-francis-kurkdjian-apom-edp",
+      "Apom EDP"
+    ],
+    "maison-francis-kurkdjian-aqua-media-cologne-forte": [
+      "maison-francis-kurkdjian-aqua-media-cologne-forte-edp",
+      "Aqua Media Cologne Forte EDP"
+    ],
+    "maison-francis-kurkdjian-aqua-universalis": [
+      "maison-francis-kurkdjian-aqua-universalis-edt",
+      "Aqua Universalis EDT"
+    ],
+    "maison-francis-kurkdjian-aqua-universalis-cologne-forte": [
+      "maison-francis-kurkdjian-aqua-universalis-cologne-forte-edp",
+      "Aqua Universalis Cologne Forte EDP"
+    ],
+    "maison-francis-kurkdjian-feminin-pluriel": [
+      "maison-francis-kurkdjian-feminin-pluriel-edp",
+      "Feminin Pluriel EDP"
+    ],
+    "maison-francis-kurkdjian-gentle-fluidity-silver-edition": [
+      "maison-francis-kurkdjian-gentle-fluidity-silver-edition-edp",
+      "Gentle Fluidity Silver Edition EDP"
+    ],
+    "maison-francis-kurkdjian-grand-soir": [
+      "maison-francis-kurkdjian-grand-soir-edp",
+      "Grand Soir EDP"
+    ],
+    "maison-francis-kurkdjian-l-eau-a-la-rose": [
+      "maison-francis-kurkdjian-l-eau-a-la-rose-edt",
+      "l eau A la rose EDT"
+    ],
+    "maison-francis-kurkdjian-l-homme-a-la-rose": [
+      "maison-francis-kurkdjian-l-homme-a-la-rose-edp",
+      "L Homme A La Rose EDP"
+    ],
+    "maison-francis-kurkdjian-masculin-pluriel": [
+      "maison-francis-kurkdjian-masculin-pluriel-edt",
+      "Masculin Pluriel EDT"
+    ],
+    "maison-francis-kurkdjian-petit-matin": [
+      "maison-francis-kurkdjian-petit-matin-edp",
+      "Petit Matin EDP"
+    ],
     "mancera-cedrat-boise-intense-extrait-men": [
       "mancera-cedrat-boise-intense-extrait",
       "Cedrat Boise Intense Extrait"
+    ],
+    "marc-antoine-barrois-encelade": [
+      "marc-antoine-barrois-encelade-edp",
+      "Encelade EDP"
     ],
     "marc-ecko-ecko-edt-m": [
       "marc-ecko-ecko-edt",
@@ -2150,6 +2594,30 @@
       "marvel-captain-america-edt",
       "Captain America EDT"
     ],
+    "matiere-premiere-bois-d-ebene": [
+      "matiere-premiere-bois-d-ebene-edp",
+      "Bois d Ebene EDP"
+    ],
+    "matiere-premiere-cologne-cedrat": [
+      "matiere-premiere-cologne-cedrat-edp",
+      "Cologne Cedrat EDP"
+    ],
+    "matiere-premiere-french-flower": [
+      "matiere-premiere-french-flower-edp",
+      "French Flower EDP"
+    ],
+    "matiere-premiere-metal-lavender": [
+      "matiere-premiere-metal-lavender-edp",
+      "Metal Lavender EDP"
+    ],
+    "matiere-premiere-neroli-oranger": [
+      "matiere-premiere-neroli-oranger-edp",
+      "Neroli Oranger EDP"
+    ],
+    "matiere-premiere-parisian-musc": [
+      "matiere-premiere-parisian-musc-edp",
+      "Parisian Musc EDP"
+    ],
     "memo-paris-abu-dhabi-edp-new": [
       "memo-paris-abu-dhabi-edp",
       "Abu Dhabi EDP"
@@ -2193,6 +2661,10 @@
     "mind-games-kingside-extrait-men": [
       "mind-games-kingside-extrait",
       "Kingside Extrait"
+    ],
+    "mizensir-tres-chere": [
+      "mizensir-tres-chere-edp",
+      "Tres Chere EDP"
     ],
     "mont-blanc-emblem-absolu-edt": [
       "montblanc-emblem-absolu-edt",
@@ -2562,6 +3034,10 @@
       "parfums-de-marly-oriana-edp",
       "Oriana EDP"
     ],
+    "parfums-de-marly-palatine": [
+      "parfums-de-marly-palatine-edp",
+      "Palatine EDP"
+    ],
     "parfums-de-marly-pegasus-edp-men": [
       "parfums-de-marly-pegasus-edp",
       "Pegasus EDP"
@@ -2854,9 +3330,37 @@
       "rochas-man-edt",
       "Man EDT"
     ],
+    "roja-apex-eau-intense": [
+      "roja-apex-eau-intense-edp",
+      "Apex Eau Intense EDP"
+    ],
+    "roja-burlington-1819": [
+      "roja-burlington-1819-edp",
+      "Burlington 1819 EDP"
+    ],
     "roja-danger-edp-men": [
       "roja-danger-edp",
       "Danger EDP"
+    ],
+    "roja-elixir-for-her-essence": [
+      "roja-elixir-for-her-essence-edp",
+      "Elixir For Her Essence EDP"
+    ],
+    "roja-elysium-absolue-for-her": [
+      "roja-elysium-absolue-for-her-edp",
+      "Elysium Absolue For Her EDP"
+    ],
+    "roja-elysium-cologne": [
+      "roja-elysium-cologne-edp",
+      "Elysium Cologne EDP"
+    ],
+    "roja-elysium-noir": [
+      "roja-elysium-noir-edp",
+      "ELYSIUM NOIR EDP"
+    ],
+    "room-1015-wavechild": [
+      "room-1015-wavechild-edp",
+      "WAVECHILD EDP"
     ],
     "salvador-dali-laguna-edt-w": [
       "salvador-dali-laguna-edt",
@@ -3098,6 +3602,70 @@
       "viktor-rolf-spicebomb-night-vision-edt",
       "Spicebomb Night Vision EDT"
     ],
+    "vilhelm-parfumerie-basilico-fellini": [
+      "vilhelm-parfumerie-basilico-fellini-edp",
+      "Basilico Fellini EDP"
+    ],
+    "vilhelm-parfumerie-black-citrus": [
+      "vilhelm-parfumerie-black-citrus-edp",
+      "Black citrus EDP"
+    ],
+    "vilhelm-parfumerie-chimilka": [
+      "vilhelm-parfumerie-chimilka-edp",
+      "Chimilka EDP"
+    ],
+    "vilhelm-parfumerie-dear-lord": [
+      "vilhelm-parfumerie-dear-lord-edp",
+      "Dear Lord EDP"
+    ],
+    "vilhelm-parfumerie-dear-polly": [
+      "vilhelm-parfumerie-dear-polly-edp",
+      "Dear Polly EDP"
+    ],
+    "vilhelm-parfumerie-faces-of-francis": [
+      "vilhelm-parfumerie-faces-of-francis-edp",
+      "Faces Of Francis EDP"
+    ],
+    "vilhelm-parfumerie-great-lord": [
+      "vilhelm-parfumerie-great-lord-edp",
+      "Great Lord EDP"
+    ],
+    "vilhelm-parfumerie-moon-carnival": [
+      "vilhelm-parfumerie-moon-carnival-edp",
+      "Moon Carnival EDP"
+    ],
+    "vilhelm-parfumerie-morning-chess": [
+      "vilhelm-parfumerie-morning-chess-edp",
+      "Morning Chess EDP"
+    ],
+    "vilhelm-parfumerie-opus-kore": [
+      "vilhelm-parfumerie-opus-kore-edp",
+      "Opus Kore EDP"
+    ],
+    "vilhelm-parfumerie-purple-fig": [
+      "vilhelm-parfumerie-purple-fig-edp",
+      "Purple Fig EDP"
+    ],
+    "vilhelm-parfumerie-room-service": [
+      "vilhelm-parfumerie-room-service-edp",
+      "Room Service EDP"
+    ],
+    "vilhelm-parfumerie-smoke-show": [
+      "vilhelm-parfumerie-smoke-show-edp",
+      "Smoke Show EDP"
+    ],
+    "vilhelm-parfumerie-sparkling-jo": [
+      "vilhelm-parfumerie-sparkling-jo-edp",
+      "Sparkling Jo EDP"
+    ],
+    "vilhelm-parfumerie-stockholm-1978": [
+      "vilhelm-parfumerie-stockholm-1978-edp",
+      "Stockholm 1978 EDP"
+    ],
+    "vilhelm-parfumerie-sun-cities": [
+      "vilhelm-parfumerie-sun-cities-edp",
+      "Sun Cities EDP"
+    ],
     "vince-camuto-capri-edp-w": [
       "vince-camuto-capri-edp",
       "Capri EDP"
@@ -3125,6 +3693,82 @@
     "worth-je-reviens-edt-w": [
       "worth-je-reviens-edt",
       "Je Reviens EDT"
+    ],
+    "xerjoff-accento": [
+      "xerjoff-accento-edp",
+      "Accento EDP"
+    ],
+    "xerjoff-accento-overdose": [
+      "xerjoff-accento-overdose-edp",
+      "Accento Overdose EDP"
+    ],
+    "xerjoff-casamorati-dama-bianca": [
+      "xerjoff-casamorati-dama-bianca-edp",
+      "Casamorati Dama Bianca EDP"
+    ],
+    "xerjoff-casamorati-italica": [
+      "xerjoff-casamorati-italica-edp",
+      "Casamorati Italica EDP"
+    ],
+    "xerjoff-casamorati-lira": [
+      "xerjoff-casamorati-lira-edp",
+      "Casamorati Lira EDP"
+    ],
+    "xerjoff-casamorati-mefisto": [
+      "xerjoff-casamorati-mefisto-edp",
+      "Casamorati Mefisto EDP"
+    ],
+    "xerjoff-casamorati-mefisto-gentiluomo": [
+      "xerjoff-casamorati-mefisto-gentiluomo-edp",
+      "Casamorati Mefisto Gentiluomo EDP"
+    ],
+    "xerjoff-casamorati-tempio-d-acqua": [
+      "xerjoff-casamorati-tempio-d-acqua-edp",
+      "Casamorati Tempio d Acqua EDP"
+    ],
+    "xerjoff-coro": [
+      "xerjoff-coro-edp",
+      "Coro EDP"
+    ],
+    "xerjoff-erba-gold": [
+      "xerjoff-erba-gold-edp",
+      "Erba Gold EDP"
+    ],
+    "xerjoff-louis-xv-1722": [
+      "xerjoff-louis-xv-1722-edp",
+      "Louis XV 1722 EDP"
+    ],
+    "xerjoff-louis-xv-1722-rose": [
+      "xerjoff-louis-xv-1722-rose-edp",
+      "Louis XV 1722 Rose EDP"
+    ],
+    "xerjoff-naxos": [
+      "xerjoff-naxos-edp",
+      "Naxos EDP"
+    ],
+    "xerjoff-purple-accento": [
+      "xerjoff-purple-accento-edp",
+      "Purple Accento EDP"
+    ],
+    "xerjoff-renaissance": [
+      "xerjoff-renaissance-edp",
+      "Renaissance EDP"
+    ],
+    "xerjoff-torino21": [
+      "xerjoff-torino21-edp",
+      "Torino21 EDP"
+    ],
+    "xerjoff-torino22": [
+      "xerjoff-torino22-edp",
+      "Torino22 EDP"
+    ],
+    "xerjoff-torino24": [
+      "xerjoff-torino24-edp",
+      "Torino24 EDP"
+    ],
+    "xerjoff-torino25": [
+      "xerjoff-torino25-edp",
+      "Torino25 EDP"
     ],
     "xerjoff-xerjoff1861-naxos-edp": [
       "xerjoff-1861-naxos-edp",
