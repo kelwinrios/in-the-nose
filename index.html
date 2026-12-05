@@ -1051,7 +1051,7 @@
       src.sizes.forEach(sz => {
         const matchSz = dst.sizes.find(s => s.ml === sz.ml && Boolean(s.isTester) === Boolean(sz.isTester));
         if (!matchSz) {
-          dst.sizes.push({ ...sz, offers: [...sz.offers].sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price) });
+          dst.sizes.push({ ...sz, offers: [...sz.offers].sort(compareOfferPrices) });
         } else {
           matchSz.retail = Math.max(matchSz.retail, sz.retail);
           if (sz.historyQuarantined) {
@@ -1062,12 +1062,12 @@
             if (idx === -1) matchSz.offers.push(off);
             else {
               const existing = matchSz.offers[idx];
-              if ((!off.stale && existing.stale) || Boolean(off.stale) === Boolean(existing.stale) && off.price < existing.price) {
+              if (compareOfferPrices(off, existing) < 0) {
                 matchSz.offers[idx] = off;
               }
             }
           });
-          matchSz.offers.sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
+          matchSz.offers.sort(compareOfferPrices);
         }
       });
     }
@@ -1130,7 +1130,7 @@
               ...s,
               offers: (s.offers || [])
                 .filter(o => isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
-                .map(normalizeOffer).sort((a,b) => Number(!!a.stale)-Number(!!b.stale) || a.price-b.price)
+                .map(normalizeOffer).sort(compareOfferPrices)
             }))
             .filter(s => s.offers.length > 0);
           for (const size of validSizes) {
@@ -1231,8 +1231,13 @@
       if (!size || size.offers.some(offer => offer.store === "Jomashop" && !offer.stale)) return;
       const url = document.querySelector("#jomashopAbsoluAventus a").href;
       size.offers = size.offers.filter(offer => offer.store !== "Jomashop");
-      size.offers.push({ store: "Jomashop", price: snapshot.price, isAffiliate: true, badge: "Partner", url, lastSeenAt: snapshot.updatedAt });
-      size.offers.sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
+      size.offers.push({
+        store: "Jomashop", price: snapshot.price, isAffiliate: true, badge: "Partner", url,
+        lastSeenAt: snapshot.updatedAt,
+        // The product-page snapshot already records the asking price after any advertised coupon.
+        coupon: snapshot.coupon ? { code: snapshot.coupon.code, price: snapshot.price } : null
+      });
+      size.offers.sort(compareOfferPrices);
     }
 
     async function loadLiveCatalog() {
@@ -1292,9 +1297,10 @@
           if (!Object.hasOwn(STORE_MAP, option.store) || EXCLUDED_STORES.has(option.store.toLowerCase().trim()) ||
               !isPerfumeOffer(option) || !Number.isFinite(price) || price <= 0 || !Number.isFinite(ml) || ml <= 0) continue;
           const key = JSON.stringify([ml, option.store]);
-          const offer = { ...normalizeOffer(option), ml, price, ppml: price / ml };
+          const offer = { ...normalizeOffer(option), ml };
+          offer.ppml = offerPrice(offer) / ml;
           const current = group.options.get(key);
-          if (!current || (Number(!!offer.stale) - Number(!!current.stale) || offer.price - current.price) < 0) {
+          if (!current || compareOfferPrices(offer, current) < 0) {
             group.options.set(key, offer);
           }
         }
@@ -1413,9 +1419,9 @@
       const offers = getFilteredOffers(sizeObj, activeScope);
       if (!offers.length) return null;
       const best = offers[0];
-      const avg = sizeObj.rollingAvg || best.price;
-      const pctBelowAvg = !best.stale && avg > 0 ? Math.round(((avg - best.price) / avg) * 100) : 0;
-      const ppml = best.price / (sizeObj.ml || 100);
+      const avg = sizeObj.rollingAvg || offerPrice(best);
+      const pctBelowAvg = !best.stale && avg > 0 ? Math.round(((avg - offerPrice(best)) / avg) * 100) : 0;
+      const ppml = offerPrice(best) / (sizeObj.ml || 100);
       return { best, offers, avg, pctBelowAvg, ppml, ppmlStr: ppml.toFixed(2) };
     }
 
@@ -1492,7 +1498,7 @@
               <div>
                 <span class="text-[11px] uppercase tracking-wider font-bold text-espresso-700 block">${m.best.stale ? "Last-known price (stale)" : "Lowest current price"}</span>
                 <div class="flex items-baseline gap-2">
-                  <span class="font-mono text-[26px] font-bold text-espresso-900">$${m.best.price.toFixed(2)}</span>
+                  <span class="font-mono text-[26px] font-bold text-espresso-900">$${offerPrice(m.best).toFixed(2)}</span>
                   <span class="font-mono text-xs font-semibold text-espresso-800">($${m.ppmlStr}/ml)</span>
                 </div>
               </div>
@@ -1610,8 +1616,8 @@
 
       matches.sort((a, b) => {
         if (!!a.m.best.stale !== !!b.m.best.stale) return Number(!!a.m.best.stale)-Number(!!b.m.best.stale);
-        if (sort === "priceAsc") return a.m.best.price - b.m.best.price;
-        if (sort === "priceDesc") return b.m.best.price - a.m.best.price;
+        if (sort === "priceAsc") return offerPrice(a.m.best) - offerPrice(b.m.best);
+        if (sort === "priceDesc") return offerPrice(b.m.best) - offerPrice(a.m.best);
         if (sort === "ppml") return a.m.ppml - b.m.ppml;
         return b.m.pctBelowAvg - a.m.pctBelowAvg;
       });
@@ -1664,10 +1670,10 @@
           if (sz.ml < MIN_BOTTLE_ML) continue;
           const metrics = getDealMetrics(frag, sz, scope);
           if (!metrics || metrics.best.stale || sz.historyQuarantined || metrics.pctBelowAvg < 1) continue;
-          if (activeDealTab === "under120" && metrics.best.price > 120) continue;
+          if (activeDealTab === "under120" && offerPrice(metrics.best) > 120) continue;
           const score = activeDealTab === "pct"
             ? metrics.pctBelowAvg
-            : (metrics.pctBelowAvg * 1.4 + Math.max(0, sz.retail - metrics.best.price) * 0.1);
+            : (metrics.pctBelowAvg * 1.4 + Math.max(0, sz.retail - offerPrice(metrics.best)) * 0.1);
           if (!bestForBottle || score > bestForBottle.score) {
             bestForBottle = { frag, sz, idx, score, ...metrics };
           }
@@ -1687,7 +1693,8 @@
           <span class="block px-1.5 pb-1.5">
             <span class="block text-xs font-semibold text-hunter-700">Featured deal</span>
             <span class="block font-serif text-xl font-bold leading-tight">${escapeHTML(featured.frag.name)}</span>
-            <span class="block mt-1 text-xs font-semibold">${escapeHTML(featured.sz.label)} · $${featured.best.price.toFixed(2)}</span>
+            <span class="block mt-1 text-xs font-semibold">${escapeHTML(featured.sz.label)} · $${offerPrice(featured.best).toFixed(2)}</span>
+            ${jomashopCouponLabel(featured.best)}
           </span>
         </button>
       ` : "";
@@ -1716,7 +1723,7 @@
           <div class="mt-3 pt-2.5 border-t border-parchment-200 flex items-end justify-between gap-2">
             <div>
               <div class="flex items-baseline gap-1.5">
-                <span class="font-mono text-xl font-bold text-espresso-900">$${item.best.price.toFixed(2)}</span>
+                <span class="font-mono text-xl font-bold text-espresso-900">$${offerPrice(item.best).toFixed(2)}</span>
                 <span class="font-mono text-xs font-medium text-espresso-700 line-through">$${item.avg}</span>
               </div>
               <div class="text-xs font-semibold text-espresso-800 truncate max-w-[155px]">
@@ -1784,8 +1791,8 @@
       filtered.sort((a, b) => {
         if (!!a.m.best.stale !== !!b.m.best.stale) return Number(!!a.m.best.stale)-Number(!!b.m.best.stale);
         if (sort === "pctAsc") return a.m.pctBelowAvg - b.m.pctBelowAvg;
-        if (sort === "priceAsc") return a.m.best.price - b.m.best.price;
-        if (sort === "priceDesc") return b.m.best.price - a.m.best.price;
+        if (sort === "priceAsc") return offerPrice(a.m.best) - offerPrice(b.m.best);
+        if (sort === "priceDesc") return offerPrice(b.m.best) - offerPrice(a.m.best);
         if (sort === "ppml") return a.m.ppml - b.m.ppml;
         if (sort === "name") return `${a.frag.house} ${a.frag.name}`.localeCompare(`${b.frag.house} ${b.frag.name}`);
         return b.m.pctBelowAvg - a.m.pctBelowAvg;
@@ -1829,8 +1836,8 @@
     function compareDecantOffers(a, b, sort) {
       const freshness = Number(!!a.stale) - Number(!!b.stale);
       if (freshness) return freshness;
-      if (sort === "priceAsc") return a.price - b.price;
-      if (sort === "priceDesc") return b.price - a.price;
+      if (sort === "priceAsc") return offerPrice(a) - offerPrice(b);
+      if (sort === "priceDesc") return offerPrice(b) - offerPrice(a);
       return a.ppml - b.ppml;
     }
 
@@ -1844,7 +1851,7 @@
           <div>
             <div class="text-xs font-semibold text-espresso-800">${escapeHTML(offer.store)}${offer.stale ? " · Last-known (stale)" : ""}</div>
             <div class="text-xs text-espresso-700">${checkedLabel(offer)}</div>
-            <div class="font-mono text-sm font-bold text-espresso-900">$${offer.price.toFixed(2)}
+            <div class="font-mono text-sm font-bold text-espresso-900">$${offerPrice(offer).toFixed(2)}
               <span class="text-xs font-medium text-hunter-700">($${offer.ppml.toFixed(2)}/ml)${convertedPriceLabel(offer)}</span>
             </div>
             ${jomashopCouponLabel(offer)}
@@ -1934,7 +1941,7 @@
       const verifiedCodes = new Map();
       for (const frag of fragrances) {
         for (const size of frag.sizes) {
-          const offer = size.offers.find(item => jomashopCouponLabel(item));
+          const offer = size.offers.find(item => eligibleJomashopCoupon(item));
           if (offer && !verifiedCodes.has(offer.coupon.code)) {
             verifiedCodes.set(offer.coupon.code, {
               store: "Jomashop",
@@ -2126,7 +2133,7 @@
       `).join("");
 
       document.getElementById("modalHistLow").textContent = sz.historyQuarantined ? "Rebuilding" : `$${sz.histLow}`;
-      document.getElementById("modalBestNow").textContent = `$${m.best.price.toFixed(2)}${m.best.stale ? " (stale)" : ""}`;
+      document.getElementById("modalBestNow").textContent = `$${offerPrice(m.best).toFixed(2)}${m.best.stale ? " (stale)" : ""}`;
       document.getElementById("modalHistAvg").textContent = `$${sz.rollingAvg}`;
       document.getElementById("modalRetail").textContent = sz.retail > 0 ? `$${sz.retail}` : "Unavailable";
       document.getElementById("modalSavingsBadge").textContent = m.best.stale ? "Last-known price — availability unverified" : m.pctBelowAvg > 0
@@ -2138,7 +2145,7 @@
       document.getElementById("jomashopAbsoluAventus").classList.toggle("hidden", !showJomashopLink);
 
       document.getElementById("modalOffersList").innerHTML = m.offers.map((offer, i) => {
-        const ppml = (offer.price / (sz.ml || 100)).toFixed(2);
+        const ppml = (offerPrice(offer) / (sz.ml || 100)).toFixed(2);
         const destination = storeOfferUrl(offer);
         const tracked = offer.isAffiliate && destination === safeHttpsUrl(offer.url);
         return `
@@ -2153,7 +2160,7 @@
               ${jomashopCouponLabel(offer)}
             </div>
             <div class="flex items-center gap-3 ml-auto">
-              <span class="font-mono text-base font-bold text-espresso-900">$${offer.price.toFixed(2)}</span>
+              <span class="font-mono text-base font-bold text-espresso-900">$${offerPrice(offer).toFixed(2)}</span>
               <a data-analytics-retailer="${escapeHTML(offer.store)}" href="${escapeHTML(destination)}" target="_blank" rel="${tracked ? "sponsored " : ""}noopener noreferrer" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 hover:bg-brass-600 text-parchment-50 text-xs font-bold transition">
                 Go to Store
               </a>
@@ -2186,7 +2193,7 @@
       const key = document.getElementById("targetPriceForm").dataset.size;
       const sz = frag.sizes.find(size => bottleSizeKey(size) === key) || frag.sizes[0];
       const m = getDealMetrics(frag, sz) || getDealMetrics(frag, sz, "all");
-      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — ${m.best.stale ? "Last-known price (stale)" : "Lowest vetted price"}: $${m.best.price.toFixed(2)} at ${m.best.store} (tracked avg: $${sz.rollingAvg}) → ${location.origin}${fragrancePath(frag.id, bottleSizeKey(sz))}`;
+      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — ${m.best.stale ? "Last-known price (stale)" : "Lowest vetted price"}: $${offerPrice(m.best).toFixed(2)} at ${m.best.store}${eligibleJomashopCoupon(m.best) ? ` with code ${m.best.coupon.code}` : ""} (tracked avg: $${sz.rollingAvg}) → ${location.origin}${fragrancePath(frag.id, bottleSizeKey(sz))}`;
       navigator.clipboard.writeText(text);
       const btn = document.getElementById("copySummaryBtn");
       btn.textContent = "Copied ✓";

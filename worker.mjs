@@ -46,14 +46,18 @@ function renderPage(requestUrl, data, slug) {
   const description = `Compare retailer prices for ${title}. Browse available bottle and sample sizes.`;
   const image = (images || []).map(https).find(url => url && !/placeholder|coming.?soon|no.?image/i.test(url));
   const appQuery = new URLSearchParams({ fragrance: slug, size: active.key });
-  const offers = active.offers.slice().sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
+  const offers = active.offers.map(offer => {
+    const coupon = offer.coupon;
+    return offer.store === "Jomashop" && !offer.stale && Number.isFinite(coupon?.price) &&
+      coupon.price > 0 && coupon.price <= offer.price && typeof coupon.code === "string" &&
+      /^[A-Z0-9_-]{2,32}$/.test(coupon.code)
+      ? { ...offer, price: coupon.price, couponCode: coupon.code }
+      : offer;
+  }).sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
   const rows = offers.map(offer => {
     const destination = offerLink(offer);
     const checked = Date.parse(offer.lastSeenAt);
-    const coupon = offer.coupon;
-    const discount = offer.store === "Jomashop" && !offer.stale && Number.isFinite(coupon?.price) &&
-      coupon.price > 0 && coupon.price < offer.price && /^[A-Z0-9_-]{2,32}$/.test(coupon.code)
-      ? `<small>$${coupon.price.toFixed(2)} after coupon ${escape(coupon.code)}</small>` : "";
+    const discount = offer.couponCode ? `<small>After coupon ${escape(offer.couponCode)}</small>` : "";
     return `<li><div><strong>${escape(offer.store)}</strong><small>${offer.stale ? "Last-known price · " : ""}${Number.isFinite(checked) ? `Checked ${escape(new Date(checked).toISOString().slice(0, 16).replace("T", " "))} UTC` : "Check time unavailable"}</small></div>
       <b>${Number.isFinite(offer.priceEur) ? "≈ " : ""}$${Number(offer.price).toFixed(2)}${Number.isFinite(offer.priceEur) ? ` <small>€${offer.priceEur.toFixed(2)}</small>` : ""}${discount}</b>
       ${destination ? `<a class="buy" data-analytics-retailer="${escape(offer.store)}" data-analytics-section="fragrance_page" href="${escape(destination)}" rel="noopener noreferrer${offer.isAffiliate && destination === offer.url ? " sponsored" : ""}">Go to Store</a>` : ""}</li>`;
