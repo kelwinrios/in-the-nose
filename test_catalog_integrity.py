@@ -285,6 +285,12 @@ class CatalogIntegrity(unittest.TestCase):
                          [(100, 165.0, url)])
         self.assertFalse(decants)
 
+    def test_retailer_suffix_aliases_keep_gendered_editions_separate(self):
+        self.assertEqual(c.identity("Dior", "Eau Sauvage EDT m"), c.identity("Dior", "Eau Sauvage EDT"))
+        self.assertEqual(c.identity("Montblanc", "Legend Spirit EDT m"), c.identity("Montblanc", "Legend Spirit EDT"))
+        self.assertNotEqual(c.identity("Gucci", "Guilty Absolute EDP m")[2],
+                            c.identity("Gucci", "Guilty Absolute EDP w")[2])
+
     def test_quarantine_history(self):
         key = "xerjoff-erba-pura:100_retail"
         good = "xerjoff-erba-pura:100_tester"
