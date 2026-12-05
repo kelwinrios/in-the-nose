@@ -2020,6 +2020,7 @@
         decantsDisplayLimit = PAGE_BATCH_SIZE;
         renderSearchResults();
         if (activeMainTab === "decants") renderDecantsGrid();
+        if (document.getElementById("searchInput").value.trim()) window.scrollTo(0, 0);
       }, 140);
     }
 
