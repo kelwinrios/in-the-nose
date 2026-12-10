@@ -1,5 +1,7 @@
 import json
 import unittest
+from pathlib import Path
+from runpy import run_path
 from collections import Counter
 from datetime import datetime, timezone, timedelta
 from unittest.mock import patch
@@ -12,6 +14,27 @@ class CatalogIntegrity(unittest.TestCase):
         c.DEGRADED.clear()
         c.IDENTITIES.clear()
         c.NOW = datetime.now(timezone.utc).isoformat()
+
+    def test_bottle_publish_merge_and_duplicate_gate(self):
+        assets = run_path(str(Path(__file__).with_name("scripts") / "build-shopping-assets.py"))
+        def bottle(slug, name, store, ml, tester=False):
+            return dict(id=slug, name=name, house="Kilian", sizes=[
+                dict(ml=ml, isTester=tester, retail=100, offers=[dict(store=store, price=50)])
+            ])
+
+        original = bottle("angels-share", "Angels Share EDP", "A", 50)
+        alternate = bottle("angel-s-share", "Angel s Share EDP", "B", 50)
+        tester = bottle("angel-s-share", "Angel s Share EDP", "A", 50, tester=True)
+        edition = bottle("angels-share-extrait", "Angels Share Extrait", "A", 50)
+        redirects = {}
+        with self.assertRaisesRegex(ValueError, "Duplicate bottle card"):
+            assets["verify_unique_bottles"]([original, alternate])
+        merged = assets["consolidate_bottles"]([original, alternate, tester, edition], redirects, {})
+        assets["verify_unique_bottles"](merged)
+        self.assertEqual([row["id"] for row in merged], ["angels-share", "angels-share-extrait"])
+        self.assertEqual(redirects, {"angel-s-share": "angels-share"})
+        self.assertEqual([o["store"] for o in merged[0]["sizes"][0]["offers"]], ["A", "B"])
+        self.assertTrue(merged[0]["sizes"][1]["isTester"])
 
     def test_concentration_and_flankers(self):
         ids = {c.normalize_title("Armaf Club De Nuit Intense", "Armaf", "Armaf", v)[1]
