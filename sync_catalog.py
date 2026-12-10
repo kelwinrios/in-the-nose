@@ -870,17 +870,21 @@ def quarantine_contaminated_history(history):
             print("[History quarantine]", key)
 
 
-def can_restore_offer(offer, previous):
+def can_restore_offer(offer, previous, *, jomashop_unavailable=False):
     if offer.get("sourceKey") in OBSERVED_SOURCE_KEYS or is_blocked_offer(offer): return False
     timestamp = offer.get("lastSeenAt") or previous.get("updatedAt")
     try:
         age = datetime.fromisoformat(NOW.replace("Z", "+00:00")) - datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        # Keep the last verified Jomashop snapshot visible during a storefront outage.
+        # Observed out-of-stock products are still excluded above.
+        if jomashop_unavailable and offer.get("store") == "Jomashop":
+            return age.total_seconds() >= 0
         return 0 <= age.total_seconds() <= STALE_MAX_HOURS * 3600
     except (ValueError, TypeError, AttributeError):
         return False
 
 
-def restore_stale(previous, bottles, decants):
+def restore_stale(previous, bottles, decants, *, jomashop_unavailable=False):
     fresh_keys = {e['offer'].get('sourceKey') for e in bottles if e['offer'].get('sourceKey')}
     counts = Counter((e['offer']['store'],e['slug'],e['size_ml'],e['is_tester']) for e in bottles)
     old_counts = Counter(o['store'] for f in previous.get('fragrances',[]) for s in f['sizes'] for o in s['offers']  )
@@ -893,7 +897,7 @@ def restore_stale(previous, bottles, decants):
         for s in f['sizes']:
             for o in s['offers']:
                 k=(o['store'],fid,s['ml'],s['isTester'])
-                if o['store'] not in DEGRADED or k in counts or o.get('sourceKey') in fresh_keys or not can_restore_offer(o, previous): continue
+                if o['store'] not in DEGRADED or k in counts or o.get('sourceKey') in fresh_keys or not can_restore_offer(o, previous, jomashop_unavailable=jomashop_unavailable): continue
                 offer={**o,'stale':True,'lastSeenAt':o.get('lastSeenAt') or previous.get('updatedAt')}
                 bottles.append(dict(slug=fid,house=house,name=name,tier=f['tier'],notes=f.get('notes',[]),images=f.get('images',[]),size_ml=s['ml'],is_tester=s['isTester'],retail=s.get('retail',0),offer=offer)); counts[k]+=1
     fresh_decant_keys = {d['option'].get('sourceKey') for d in decants if d['option'].get('sourceKey')}
@@ -903,7 +907,7 @@ def restore_stale(previous, bottles, decants):
         slug = "decant-" + fid
         for o in d['options']:
             k=(slug,o['store'],o['ml'])
-            if o['store'] in DEGRADED and k not in seen and o.get('sourceKey') not in fresh_decant_keys and not excluded_condition(d['name']) and can_restore_offer(o, previous):
+            if o['store'] in DEGRADED and k not in seen and o.get('sourceKey') not in fresh_decant_keys and not excluded_condition(d['name']) and can_restore_offer(o, previous, jomashop_unavailable=jomashop_unavailable):
                 decants.append(dict(slug=slug,house=house,name=name,notes=d.get('notes',[]),images=d.get('images',[]),option={**o,'stale':True,'lastSeenAt':o.get('lastSeenAt') or previous.get('updatedAt')})); seen.add(k)
     print('[Degraded retailers]', sorted(DEGRADED))
 
@@ -2099,6 +2103,7 @@ def build_catalog(jomashop_only=False):
         all_decants.extend(pub_d)
 
     joma_b, joma_d = fetch_jomashop()
+    jomashop_unavailable = "Jomashop" in DEGRADED
     if jomashop_only and not joma_b:
         raise RuntimeError("Jomashop refresh did not return bottle stock; existing catalog retained")
     if jomashop_only:
@@ -2121,7 +2126,7 @@ def build_catalog(jomashop_only=False):
         d['option']['lastSeenAt'] = NOW
         remember_identity(dict(offer=d['option'], house=d['house'], name=d['name'], slug=d['slug'], size_ml=d['option']['ml'], is_tester=False))
     if not jomashop_only:
-        restore_stale(previous, all_bottles, all_decants)
+        restore_stale(previous, all_bottles, all_decants, jomashop_unavailable=jomashop_unavailable)
     grouped_bottles = {}
     for entry in all_bottles:
         slug = entry["slug"]

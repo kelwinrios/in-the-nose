@@ -46,6 +46,15 @@ class CatalogIntegrity(unittest.TestCase):
         expired = {"lastSeenAt":(datetime.now(timezone.utc)-timedelta(hours=49)).isoformat()}
         self.assertFalse(c.can_restore_offer(expired, {}))
 
+    def test_jomashop_outage_preserves_last_seen_offer(self):
+        old = {"store": "Jomashop", "sourceKey": "Jomashop:example",
+               "lastSeenAt": (datetime.now(timezone.utc) - timedelta(days=5)).isoformat()}
+        self.assertFalse(c.can_restore_offer(old, {}))
+        self.assertTrue(c.can_restore_offer(old, {}, jomashop_unavailable=True))
+        self.assertFalse(c.can_restore_offer({**old, "store": "Other"}, {}, jomashop_unavailable=True))
+        c.OBSERVED_SOURCE_KEYS.add(old["sourceKey"])
+        self.assertFalse(c.can_restore_offer(old, {}, jomashop_unavailable=True))
+
     def test_scent_syndicate_config(self):
         cfg = c.AFFILIATE_CONFIG["scentsyndicate"]
         self.assertIn("Scent Syndicate", c.ALL_VETTED_STORES)
