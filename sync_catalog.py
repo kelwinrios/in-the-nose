@@ -273,8 +273,9 @@ PUBLIC_STORES = [
     {
         "name": "The Perfume Spot",
         "domain": "theperfumespot.com",
-        "sitemaps": ["https://theperfumespot.com/sitemap.xml", "https://theperfumespot.com/sitemap.php"],
-        "url_include": (".html", "/product", "-by-"),
+        "sitemaps": ["https://theperfumespot.com/xmlsitemap.php?type=products&page=1"],
+        "product_sitemaps_only": True,
+        "url_include": ("-edp-", "-edt-", "-edc-", "-parfum-", "-cologne-", "-extrait-"),
         "default_url": "https://theperfumespot.com",
     },
     {
@@ -1824,6 +1825,8 @@ def scrape_public_store(cfg):
             if isinstance(exc, urllib.error.HTTPError) and exc.code in (403, 429):
                 DEGRADED.add(cfg["name"]); break
         time.sleep(.25)
+    if not bottles and not decants:
+        DEGRADED.add(cfg["name"])
     print(f"[{cfg['name']}] public discovered={len(urls)} limit={limit} failures={failures} bottles={len(bottles)} samples={len(decants)}")
     return bottles, decants
 
@@ -2045,24 +2048,24 @@ def fetch_jomashop():
         return [], []
 
 
-def carry_forward_other_retailers(previous):
+def carry_forward_other_retailers(previous, retailer):
     bottles = [
         dict(slug=frag["id"], house=frag["house"], name=frag["name"], tier=frag["tier"],
              notes=frag.get("notes", []), images=frag.get("images", []), size_ml=size["ml"],
              is_tester=size["isTester"], retail=size["retail"], offer=offer)
         for frag in previous["fragrances"] for size in frag["sizes"] for offer in size["offers"]
-        if offer["store"] != "Jomashop"
+        if offer["store"] != retailer
     ]
     decants = [
         dict(slug=sample["id"], house=sample["house"], name=sample["name"],
              notes=sample.get("notes", []), images=sample.get("images", []), option=offer)
         for sample in previous["decants"] for offer in sample["options"]
-        if offer["store"] != "Jomashop"
+        if offer["store"] != retailer
     ]
     return bottles, decants
 
 
-def build_catalog(jomashop_only=False):
+def build_catalog(only_retailer=None):
     global NOW
     NOW = datetime.now(timezone.utc).isoformat()
     DEGRADED.clear(); IDENTITIES.clear(); OBSERVED_SOURCE_KEYS.clear()
@@ -2076,9 +2079,9 @@ def build_catalog(jomashop_only=False):
         with open(HISTORY_FILE, "r", encoding="utf-8") as f:
             history = json.load(f)
 
-    if jomashop_only:
-        all_bottles, all_decants = carry_forward_other_retailers(previous)
-        DEGRADED.update(set(previous.get("degradedStores", [])) - {"Jomashop"})
+    if only_retailer:
+        all_bottles, all_decants = carry_forward_other_retailers(previous, only_retailer)
+        DEGRADED.update(set(previous.get("degradedStores", [])) - {only_retailer})
     else:
         cad_to_usd = get_cad_to_usd_rate()
         all_bottles = []
@@ -2102,30 +2105,35 @@ def build_catalog(jomashop_only=False):
         all_bottles.extend(pub_b)
         all_decants.extend(pub_d)
 
-    joma_b, joma_d = fetch_jomashop()
+    refreshed_retailer = only_retailer or "Jomashop"
+    if refreshed_retailer == "Jomashop":
+        new_bottles, new_decants = fetch_jomashop()
+    else:
+        cfg = next(cfg for cfg in PUBLIC_STORES if cfg["name"] == refreshed_retailer)
+        new_bottles, new_decants = scrape_public_store(cfg)
     jomashop_unavailable = "Jomashop" in DEGRADED
-    if jomashop_only and not joma_b:
-        raise RuntimeError("Jomashop refresh did not return bottle stock; existing catalog retained")
-    if jomashop_only:
+    if only_retailer and (not new_bottles or only_retailer in DEGRADED):
+        raise RuntimeError(f"{only_retailer} refresh incomplete; existing catalog retained")
+    if only_retailer:
         NOW = datetime.now(timezone.utc).isoformat()
-    if joma_b or joma_d:
-        all_bottles = [e for e in all_bottles if e["offer"]["store"] != "Jomashop"] + joma_b
-        all_decants = [d for d in all_decants if d["option"]["store"] != "Jomashop"] + joma_d
+    if new_bottles or new_decants:
+        all_bottles = [e for e in all_bottles if e["offer"]["store"] != refreshed_retailer] + new_bottles
+        all_decants = [d for d in all_decants if d["option"]["store"] != refreshed_retailer] + new_decants
 
     all_bottles = [e for e in all_bottles if not is_blocked_offer(e["offer"])]
     all_decants = [d for d in all_decants if not is_blocked_offer(d["option"])]
     quarantine_contaminated_history(history)
-    for e in (joma_b if jomashop_only else all_bottles):
+    for e in (new_bottles if only_retailer else all_bottles):
         e['offer']['lastSeenAt'] = NOW
         remember_identity(e)
-    if not jomashop_only:
+    if not only_retailer:
         match_gtins(all_bottles)
-    for d in (joma_d if jomashop_only else all_decants):
+    for d in (new_decants if only_retailer else all_decants):
         house, name, fid = identity(d["house"], d["name"])
         d.update(house=house, name=name, slug="decant-" + fid)
         d['option']['lastSeenAt'] = NOW
         remember_identity(dict(offer=d['option'], house=d['house'], name=d['name'], slug=d['slug'], size_ml=d['option']['ml'], is_tester=False))
-    if not jomashop_only:
+    if not only_retailer:
         restore_stale(previous, all_bottles, all_decants, jomashop_unavailable=jomashop_unavailable)
     grouped_bottles = {}
     for entry in all_bottles:
@@ -2202,7 +2210,7 @@ def build_catalog(jomashop_only=False):
             rolling_avg = round(((prev["avg"] * (samples - 1)) + low_now) / samples, 2)
             hist_low = min(prev["low"], low_now)
             hist_high = max(prev["high"], high_now)
-            if not jomashop_only and fresh and not any(o.get("stale") for o in offers) and not any(o["store"] in DEGRADED for o in fresh): history[hist_key] = {"low": hist_low, "high": hist_high, "avg": rolling_avg, "samples": samples}
+            if not only_retailer and fresh and not any(o.get("stale") for o in offers) and not any(o["store"] in DEGRADED for o in fresh): history[hist_key] = {"low": hist_low, "high": hist_high, "avg": rolling_avg, "samples": samples}
             else: hist_low, hist_high, rolling_avg = prev["low"], prev["high"], prev["avg"]
 
             sizes_list.append({
@@ -2268,7 +2276,7 @@ def build_catalog(jomashop_only=False):
             raise RuntimeError("Catalog quality gate: more than 30% of cards lost; previous files retained")
 
     payload = {
-        "updatedAt": previous["updatedAt"] if jomashop_only else datetime.now(timezone.utc).isoformat(),
+        "updatedAt": previous["updatedAt"] if only_retailer else datetime.now(timezone.utc).isoformat(),
         "totalFragrances": len(final_fragrances),
         "totalDecants": len(final_decants),
         "storeCounts": store_offer_counts,
@@ -2304,4 +2312,9 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--jomashop-only", action="store_true", help="Refresh Jomashop against the existing catalog")
-    build_catalog(jomashop_only=parser.parse_args().jomashop_only)
+    parser.add_argument("--perfume-spot-only", action="store_true", help="Refresh The Perfume Spot against the existing catalog")
+    args = parser.parse_args()
+    if args.jomashop_only and args.perfume_spot_only:
+        parser.error("Choose one retailer per targeted refresh")
+    retailer = "Jomashop" if args.jomashop_only else "The Perfume Spot" if args.perfume_spot_only else None
+    build_catalog(only_retailer=retailer)

@@ -36,6 +36,29 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertEqual([o["store"] for o in merged[0]["sizes"][0]["offers"]], ["A", "B"])
         self.assertTrue(merged[0]["sizes"][1]["isTester"])
 
+    def test_perfume_spot_imports_from_product_sitemap(self):
+        cfg = next(cfg for cfg in c.PUBLIC_STORES if cfg["name"] == "The Perfume Spot")
+        root = "https://theperfumespot.com"
+        product_url = root + "/aventus-by-creed-3-4-oz-edp-spray-for-men/"
+        sitemap = root + "/xmlsitemap.php?type=products&page=1"
+        product = {
+            "@type": "Product", "name": "Creed Aventus 100 ml Eau de Parfum",
+            "brand": {"name": "Creed"},
+            "offers": {"@type": "Offer", "price": "299.99", "priceCurrency": "USD",
+                       "availability": "https://schema.org/InStock"},
+        }
+        responses = {
+            root + "/robots.txt": "User-agent: *\nDisallow:",
+            sitemap: f"<urlset><url><loc>{product_url}</loc></url></urlset>",
+            product_url: f'<script type="application/ld+json">{json.dumps(product)}</script>',
+        }
+        with patch.object(c, "_read_url_bytes", side_effect=lambda url, **_: responses[url].encode()), patch.object(c.time, "sleep"):
+            bottles, samples = c.scrape_public_store(cfg)
+        self.assertEqual(len(bottles), 1)
+        self.assertEqual(bottles[0]["offer"]["url"], product_url)
+        self.assertEqual(bottles[0]["offer"]["price"], 299.99)
+        self.assertEqual(samples, [])
+
     def test_mancera_cedrat_boise_keeps_two_releases(self):
         for house in ("Mancera", "Mancera Parfums"):
             for name in ("Cedrat Boisé", "Cedrat Boise EDP"):
