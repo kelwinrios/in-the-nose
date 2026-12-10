@@ -1,5 +1,6 @@
 {
   "houses": {
+    "manceraparfums": "Mancera",
     "24scentstory": "24 ScentStory",
     "abercrombiefitch": "Abercrombie & Fitch",
     "adnanb": "Adnan B",
@@ -106,6 +107,17 @@
     "zadigvoltaire": "Zadig & Voltaire"
   },
   "listings": {
+    "mancera-cedrat-boise": ["mancera-cedrat-boise-edp", "Cedrat Boise EDP"],
+    "mancera-parfums-cedrat-boise": ["mancera-cedrat-boise-edp", "Cedrat Boise EDP"],
+    "mancera-parfums-cedrat-boise-edp": ["mancera-cedrat-boise-edp", "Cedrat Boise EDP"],
+    "mancera-cedrat-boise-intense": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
+    "mancera-cedrat-boise-intense-edp": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
+    "mancera-cedrat-boise-intense-extrait": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
+    "mancera-intense-cedrat-boise": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
+    "mancera-intense-cedrat-boise-edp": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
+    "mancera-parfums-intense-cedrat-boise": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
+    "mancera-parfums-intense-cedrat-boise-edp": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
+    "mancera-parfums-intense-cedrat-boise-extrait": ["mancera-intense-cedrat-boise-extrait", "Intense Cedrat Boise Extrait"],
     "amouage-outlands-edp": ["amouage-outlands-essence-de-parfum", "Outlands Essence de Parfum"],
     "burberry-goddess-for-her-edp": ["burberry-goddess-edp", "Goddess EDP"],
     "chloe-edp-for-her-new": ["chloe-edp", "Chloe EDP"],
@@ -2543,8 +2555,8 @@
       "Petit Matin EDP"
     ],
     "mancera-cedrat-boise-intense-extrait-men": [
-      "mancera-cedrat-boise-intense-extrait",
-      "Cedrat Boise Intense Extrait"
+      "mancera-intense-cedrat-boise-extrait",
+      "Intense Cedrat Boise Extrait"
     ],
     "marc-antoine-barrois-encelade": [
       "marc-antoine-barrois-encelade-edp",

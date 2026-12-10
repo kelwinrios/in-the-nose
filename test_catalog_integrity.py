@@ -36,6 +36,14 @@ class CatalogIntegrity(unittest.TestCase):
         self.assertEqual([o["store"] for o in merged[0]["sizes"][0]["offers"]], ["A", "B"])
         self.assertTrue(merged[0]["sizes"][1]["isTester"])
 
+    def test_mancera_cedrat_boise_keeps_two_releases(self):
+        for house in ("Mancera", "Mancera Parfums"):
+            for name in ("Cedrat Boisé", "Cedrat Boise EDP"):
+                self.assertEqual(c.identity(house, name), ("Mancera", "Cedrat Boise EDP", "mancera-cedrat-boise-edp"))
+            for name in ("Cedrat Boise Intense EDP", "Cedrat Boise Intense Extrait", "Intense Cedrat Boise", "Intense Cedrat Boise EDP"):
+                self.assertEqual(c.identity(house, name),
+                                 ("Mancera", "Intense Cedrat Boise Extrait", "mancera-intense-cedrat-boise-extrait"))
+
     def test_concentration_and_flankers(self):
         ids = {c.normalize_title("Armaf Club De Nuit Intense", "Armaf", "Armaf", v)[1]
                for v in ("EDT 105ml", "EDP 105ml", "Pure Parfum 105ml")}
