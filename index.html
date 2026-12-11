@@ -1129,7 +1129,7 @@
             .map(s => ({
               ...s,
               offers: (s.offers || [])
-                .filter(o => !o.stale && isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
+                .filter(o => isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
                 .map(normalizeOffer).sort(compareOfferPrices)
             }))
             .filter(s => s.offers.length > 0);
@@ -1294,7 +1294,7 @@
         for (const option of item.options || []) {
           const price = Number(option.price);
           const ml = Number(option.ml);
-          if (option.stale || !Object.hasOwn(STORE_MAP, option.store) || EXCLUDED_STORES.has(option.store.toLowerCase().trim()) ||
+          if (!Object.hasOwn(STORE_MAP, option.store) || EXCLUDED_STORES.has(option.store.toLowerCase().trim()) ||
               !isPerfumeOffer(option) || !Number.isFinite(price) || price <= 0 || !Number.isFinite(ml) || ml <= 0) continue;
           const key = JSON.stringify([ml, option.store]);
           const offer = { ...normalizeOffer(option), ml };
@@ -1502,16 +1502,14 @@
           <div class="mt-4 pt-3.5 border-t border-parchment-200 space-y-3">
             <div class="flex items-baseline justify-between gap-2">
               <div>
-                <span class="text-[11px] uppercase tracking-wider font-bold text-espresso-700 block">${m.best.stale ? "Last-known price (stale)" : "Lowest current price"}</span>
+                <span class="text-[11px] uppercase tracking-wider font-bold text-espresso-700 block">${m.best.stale ? "Listed price" : "Lowest current price"}</span>
                 <div class="flex items-baseline gap-2">
                   <span class="font-mono text-[26px] font-bold text-espresso-900">$${offerPrice(m.best).toFixed(2)}</span>
                   <span class="font-mono text-xs font-semibold text-espresso-800">($${m.ppmlStr}/ml)</span>
                 </div>
               </div>
               <div class="text-right">
-                <span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold">
-                  ${m.best.stale ? "Not refreshed" : m.pctBelowAvg > 0 ? m.pctBelowAvg + "% below avg" : "At avg"}
-                </span>
+                ${m.best.stale ? "" : `<span class="inline-block px-2 py-0.5 rounded bg-hunter-50 text-hunter-700 text-xs font-bold">${m.pctBelowAvg > 0 ? m.pctBelowAvg + "% below avg" : "At avg"}</span>`}
                 <div class="text-xs text-espresso-700 font-medium mt-0.5">
                   Avg <span class="font-mono font-bold">$${m.avg}</span> • ${sz.retail > 0 ? `<span class="font-mono">Ref. $${sz.retail}</span>` : ""}
                 </div>
@@ -1859,7 +1857,7 @@
       return offers.map(offer => `
         <div class="flex items-center justify-between gap-2 border-t border-parchment-200 py-2.5">
           <div>
-            <div class="text-xs font-semibold text-espresso-800">${escapeHTML(offer.store)}${offer.stale ? " · Last-known (stale)" : ""}</div>
+            <div class="text-xs font-semibold text-espresso-800">${escapeHTML(offer.store)}</div>
             <div class="text-xs text-espresso-700">${checkedLabel(offer)}</div>
             <div class="font-mono text-sm font-bold text-espresso-900">$${offerPrice(offer).toFixed(2)}
               <span class="text-xs font-medium text-hunter-700">($${offer.ppml.toFixed(2)}/ml)${convertedPriceLabel(offer)}</span>
@@ -2143,10 +2141,10 @@
       `).join("");
 
       document.getElementById("modalHistLow").textContent = sz.historyQuarantined ? "Rebuilding" : `$${sz.histLow}`;
-      document.getElementById("modalBestNow").textContent = `$${offerPrice(m.best).toFixed(2)}${m.best.stale ? " (stale)" : ""}`;
+      document.getElementById("modalBestNow").textContent = `$${offerPrice(m.best).toFixed(2)}`;
       document.getElementById("modalHistAvg").textContent = `$${sz.rollingAvg}`;
       document.getElementById("modalRetail").textContent = sz.retail > 0 ? `$${sz.retail}` : "Unavailable";
-      document.getElementById("modalSavingsBadge").textContent = m.best.stale ? "Last-known price — availability unverified" : m.pctBelowAvg > 0
+      document.getElementById("modalSavingsBadge").textContent = m.best.stale ? checkedLabel(m.best) : m.pctBelowAvg > 0
         ? `${m.pctBelowAvg}% below tracked avg`
         : "Current lowest listed price";
 
@@ -2163,7 +2161,7 @@
             <div>
               <div class="flex items-center gap-2">
                 ${i === 0 && !offer.stale ? `<span class="px-1.5 py-0.5 rounded bg-hunter-700 text-parchment-50 text-[11px] font-bold uppercase">Lowest</span>` : ""}
-                <span class="text-sm font-bold text-espresso-900">${offer.store}${offer.stale ? " · Last-known (stale)" : ""}</span>
+                <span class="text-sm font-bold text-espresso-900">${offer.store}</span>
                 ${tracked ? `<span class="text-xs text-brass-700 font-bold">• ${offer.badge}</span>` : ""}
               </div>
               <div class="text-xs font-medium text-espresso-700 mt-0.5"><span class="font-mono font-semibold">$${ppml}/ml</span>${convertedPriceLabel(offer)} · ${checkedLabel(offer)}</div>
@@ -2203,7 +2201,7 @@
       const key = document.getElementById("targetPriceForm").dataset.size;
       const sz = frag.sizes.find(size => bottleSizeKey(size) === key) || frag.sizes[0];
       const m = getDealMetrics(frag, sz) || getDealMetrics(frag, sz, "all");
-      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — ${m.best.stale ? "Last-known price (stale)" : "Lowest vetted price"}: $${offerPrice(m.best).toFixed(2)} at ${m.best.store}${eligibleJomashopCoupon(m.best) ? ` with code ${m.best.coupon.code}` : ""} (tracked avg: $${sz.rollingAvg}) → ${location.origin}${fragrancePath(frag.id, bottleSizeKey(sz))}`;
+      const text = `[In The Nose] ${frag.house} ${frag.name} (${sz.label}) — ${m.best.stale ? "Listed price" : "Lowest vetted price"}: $${offerPrice(m.best).toFixed(2)} at ${m.best.store}${eligibleJomashopCoupon(m.best) ? ` with code ${m.best.coupon.code}` : ""} (tracked avg: $${sz.rollingAvg}) → ${location.origin}${fragrancePath(frag.id, bottleSizeKey(sz))}`;
       navigator.clipboard.writeText(text);
       const btn = document.getElementById("copySummaryBtn");
       btn.textContent = "Copied ✓";
