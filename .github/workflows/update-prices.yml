@@ -57,6 +57,40 @@ jobs:
       - name: Build shopping assets
         if: steps.freshness.outputs.run_sync == 'true'
         run: python scripts/build-shopping-assets.py
+      - name: Report retailer coverage
+        if: steps.freshness.outputs.run_sync == 'true'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from collections import Counter
+          from sync_catalog import ALL_VETTED_STORES
+
+          with open("catalog.json", encoding="utf-8") as file:
+              catalog = json.load(file)
+          bottles = Counter((offer["store"], bool(offer.get("stale")))
+                            for fragrance in catalog["fragrances"] for size in fragrance["sizes"]
+                            for offer in size["offers"])
+          samples = Counter((offer["store"], bool(offer.get("stale")))
+                            for sample in catalog["decants"] for offer in sample["options"])
+          degraded = set(catalog.get("degradedStores", []))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              print("## Retailer coverage", file=summary)
+              print(f"Catalog snapshot: {catalog['updatedAt']} (UTC)", file=summary)
+              print("", file=summary)
+              print("| Retailer | Fresh bottles | Fresh samples | Last-known offers | Status |", file=summary)
+              print("| --- | ---: | ---: | ---: | --- |", file=summary)
+              for store in sorted(ALL_VETTED_STORES, key=str.casefold):
+                  fresh_bottles, fresh_samples = bottles[store, False], samples[store, False]
+                  stale = bottles[store, True] + samples[store, True]
+                  if not (fresh_bottles or fresh_samples):
+                      status = "No fresh offers"
+                  elif store in degraded:
+                      status = "Partial import"
+                  else:
+                      status = "Fresh offers available"
+                  print(f"| {store} | {fresh_bottles} | {fresh_samples} | {stale} | {status} |", file=summary)
+          PY
       - name: Validate output
         if: steps.freshness.outputs.run_sync == 'true'
         run: |
