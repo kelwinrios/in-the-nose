@@ -1129,7 +1129,7 @@
             .map(s => ({
               ...s,
               offers: (s.offers || [])
-                .filter(o => isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
+                .filter(o => !o.stale && isPerfumeOffer(o) && Object.prototype.hasOwnProperty.call(STORE_MAP, o.store) && Number.isFinite(Number(o.price)) && Number(o.price) > 0)
                 .map(normalizeOffer).sort(compareOfferPrices)
             }))
             .filter(s => s.offers.length > 0);
@@ -1294,7 +1294,7 @@
         for (const option of item.options || []) {
           const price = Number(option.price);
           const ml = Number(option.ml);
-          if (!Object.hasOwn(STORE_MAP, option.store) || EXCLUDED_STORES.has(option.store.toLowerCase().trim()) ||
+          if (option.stale || !Object.hasOwn(STORE_MAP, option.store) || EXCLUDED_STORES.has(option.store.toLowerCase().trim()) ||
               !isPerfumeOffer(option) || !Number.isFinite(price) || price <= 0 || !Number.isFinite(ml) || ml <= 0) continue;
           const key = JSON.stringify([ml, option.store]);
           const offer = { ...normalizeOffer(option), ml };

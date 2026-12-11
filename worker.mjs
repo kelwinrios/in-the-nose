@@ -29,37 +29,38 @@ function offerLink(offer) {
 
 function renderPage(requestUrl, data, slug) {
   const bottle = data.bottle;
-  const samples = (data.samples || []).flatMap(item => item.options);
+  const samples = (data.samples || []).flatMap(item => item.options).filter(offer => !offer.stale);
   const variants = (bottle?.sizes || []).map(size => ({
     key: `${size.ml}-${size.isTester ? "tester" : "retail"}`, label: `${size.ml} mL${size.isTester ? " Tester" : ""}`,
-    offers: size.offers,
-  }));
+    offers: size.offers.filter(offer => !offer.stale),
+  })).filter(variant => variant.offers.length);
   for (const ml of [...new Set(samples.map(offer => offer.ml))].sort((a, b) => a - b)) {
     variants.push({ key: `${ml}-sample`, label: `${ml} mL Sample`, offers: samples.filter(o => o.ml === ml) });
   }
-  if (!variants.length) return null;
+  const fragrance = bottle || data.samples?.[0];
+  if (!fragrance) return null;
   const active = variants.find(variant => variant.key === requestUrl.searchParams.get("size")) || variants[0];
-  const { name, house, images } = bottle || data.samples[0];
+  const { name, house, images } = fragrance;
   const title = `${house} ${name}`;
   const path = `/fragrance/${slug}`;
   const canonical = SITE + path;
   const description = `Compare retailer prices for ${title}. Browse available bottle and sample sizes.`;
   const image = (images || []).map(https).find(url => url && !/placeholder|coming.?soon|no.?image/i.test(url));
-  const appQuery = new URLSearchParams({ fragrance: slug, size: active.key });
+  const appQuery = new URLSearchParams({ fragrance: slug, ...(active ? { size: active.key } : {}) });
   const firstSample = variants.find(variant => variant.key.endsWith("-sample"));
-  const offers = active.offers.map(offer => {
+  const offers = (active?.offers || []).map(offer => {
     const coupon = offer.coupon;
     return offer.store === "Jomashop" && Number.isFinite(coupon?.price) &&
       coupon.price > 0 && coupon.price <= offer.price && typeof coupon.code === "string" &&
       /^[A-Z0-9_-]{2,32}$/.test(coupon.code)
       ? { ...offer, price: coupon.price, couponCode: coupon.code }
       : offer;
-  }).sort((a, b) => Number(!!a.stale) - Number(!!b.stale) || a.price - b.price);
+  }).sort((a, b) => a.price - b.price);
   const rows = offers.map(offer => {
     const destination = offerLink(offer);
     const checked = Date.parse(offer.lastSeenAt);
-    const discount = offer.couponCode ? `<small>${offer.stale ? "Last known after coupon" : "After coupon"} ${escape(offer.couponCode)}</small>` : "";
-    return `<li><div><strong>${escape(offer.store)}</strong><small>${offer.stale ? "Last-known price · " : ""}${Number.isFinite(checked) ? `Checked ${escape(new Date(checked).toISOString().slice(0, 16).replace("T", " "))} UTC` : "Check time unavailable"}</small></div>
+    const discount = offer.couponCode ? `<small>After coupon ${escape(offer.couponCode)}</small>` : "";
+    return `<li><div><strong>${escape(offer.store)}</strong><small>${Number.isFinite(checked) ? `Checked ${escape(new Date(checked).toISOString().slice(0, 16).replace("T", " "))} UTC` : "Check time unavailable"}</small></div>
       <b>${Number.isFinite(offer.priceEur) ? "≈ " : ""}$${Number(offer.price).toFixed(2)}${Number.isFinite(offer.priceEur) ? ` <small>€${offer.priceEur.toFixed(2)}</small>` : ""}${discount}</b>
       ${destination ? `<a class="buy" data-analytics-retailer="${escape(offer.store)}" data-analytics-section="fragrance_page" href="${escape(destination)}" rel="noopener noreferrer${offer.isAffiliate && destination === offer.url ? " sponsored" : ""}">Go to Store</a>` : ""}</li>`;
   }).join("");
@@ -82,8 +83,8 @@ function renderPage(requestUrl, data, slug) {
     </style></head><body><header><a href="/">In The Nose</a></header><main>
     <div class="hero">${image ? `<img src="${escape(image)}" alt="${escape(title)}">` : ""}<div><h1>${escape(title)}</h1><p>Compare bottle and sample prices</p></div></div>
     <nav aria-label="Available sizes">${variants.map(variant => `<a href="${path}?size=${variant.key}"${variant === active ? ' aria-current="page"' : ""}>${escape(variant.label)}</a>`).join("")}</nav>
-    ${firstSample && !active.key.endsWith("-sample") ? `<p><a href="${path}?size=${firstSample.key}#offers">View Samples &amp; Decants</a></p>` : ""}
-    <h2 id="offers">${escape(active.label)} offers</h2><ul>${rows}</ul>
+    ${firstSample && !active?.key.endsWith("-sample") ? `<p><a href="${path}?size=${firstSample.key}#offers">View Samples &amp; Decants</a></p>` : ""}
+    ${active ? `<h2 id="offers">${escape(active.label)} offers</h2><ul>${rows}</ul>` : "<p>No current offers available.</p>"}
     <div class="actions"><a href="/?${escape(appQuery)}">Open in catalog</a></div>
     </main></body></html>`;
 }
