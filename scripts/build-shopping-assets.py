@@ -126,14 +126,11 @@ def publish_catalog(catalog, root, redirects):
     detail = {f"{index:02x}": {} for index in range(64)}
     index = []
     sample_ids = set()
-    available_sample_ids = set()
     alert_prices = {}
     audiences = {}
     for sample in catalog["decants"]:
         slug = sample["id"].removeprefix("decant-")
         sample_ids.add(slug)
-        if any(not offer.get("stale") for offer in sample["options"]):
-            available_sample_ids.add(slug)
         audiences.setdefault(slug, set()).update(audience_labels(sample["name"], sample["options"]))
         detail[bucket(slug)].setdefault(slug, {}).setdefault("samples", []).append(sample)
 
@@ -165,7 +162,7 @@ def publish_catalog(catalog, root, redirects):
     slugs = {row[0] for row in index} | sample_ids
     redirects = {alias: target for alias, target in redirects.items() if target in slugs and alias not in slugs}
     write(target / "index.json", {
-        "updatedAt": catalog["updatedAt"], "bottles": index, "sampleIds": sorted(available_sample_ids),
+        "updatedAt": catalog["updatedAt"], "bottles": index, "sampleIds": sorted(sample_ids),
         "redirects": redirects,
         "audiences": {slug: sorted(labels) for slug, labels in audiences.items() if labels},
     })

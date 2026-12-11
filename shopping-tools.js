@@ -34,7 +34,7 @@ function compareOfferPrices(a, b) {
 
 function jomashopCouponLabel(offer) {
   const coupon = recordedJomashopCoupon(offer);
-  return coupon ? `<span class="block mt-1 text-xs font-bold text-hunter-700">${offer.stale ? "Last known after coupon" : "After coupon"} <span class="font-mono">${coupon.code}</span></span>` : "";
+  return coupon ? `<span class="block mt-1 text-xs font-bold text-hunter-700">After coupon <span class="font-mono">${coupon.code}</span></span>` : "";
 }
 
 function checkedLabel(offer) {
