@@ -69,11 +69,14 @@ function renderPage(requestUrl, data, slug) {
     <link rel="canonical" href="${canonical}"><link rel="icon" href="/assets/in-the-nose-favicon.png">
     <meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
     <meta property="og:url" content="${canonical}">${image ? `<meta property="og:image" content="${escape(image)}">` : ""}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400..900;1,400..900&amp;display=swap">
     <style>
-    *{box-sizing:border-box}body{margin:0;background:#f5f1e8;color:#271d16;font:16px system-ui,sans-serif}
-    header{background:#172b25;padding:16px 24px}header a{color:white;font-weight:700;text-decoration:none}
-    main{max-width:900px;margin:auto;padding:28px 18px}h1{font:700 clamp(2rem,5vw,3.4rem) Georgia,serif;margin:4px 0 12px}
-    h2{font-family:Georgia,serif}.hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+    *{box-sizing:border-box}body{margin:0;background:#f5f1e8;color:#271d16;font:16px Fraunces,Georgia,serif}
+    header{background:#172b25;padding:16px 24px}header a{color:white;font-weight:900;text-decoration:none}
+    main{max-width:900px;margin:auto;padding:28px 18px}h1{font-size:clamp(2rem,5vw,3.4rem);margin:4px 0 12px}
+    h1,h2{font-weight:900}.hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
     img{width:130px;height:150px;object-fit:contain;background:white;border-radius:10px;padding:8px}
     nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}nav a,.buy{border-radius:8px;padding:9px 12px;border:1px solid #cbbca6;text-decoration:none;font-weight:700}
     a{color:#254536}nav [aria-current],.buy{background:#254536;color:white;border-color:#254536}
